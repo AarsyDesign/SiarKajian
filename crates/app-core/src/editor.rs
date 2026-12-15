@@ -1,8 +1,10 @@
-//! Editor rekaman Kalam: waveform asli dari berkas WAV, potong
-//! awal/akhir, fade masuk/keluar, normalisasi puncak, ekspor WAV
-//! baru dan MP3 bertag lewat FFmpeg pendamping.
+//! Editor rekaman Kalam: waveform asli dari berkas M4A, MP3,
+//! FLAC, atau WAV, potong awal/akhir, fade masuk/keluar,
+//! normalisasi puncak, ekspor WAV baru dan MP3 bertag lewat
+//! FFmpeg pendamping. WAV dibaca langsung; format lain
+//! didekode mengalir lewat FFmpeg pendamping.
 //!
-//! Berkas WAV asli tidak pernah diubah atau ditimpa: hasil selalu
+//! Berkas asli tidak pernah diubah atau ditimpa: hasil selalu
 //! berkas baru di folder rekaman yang sama. Penanda bab dan
 //! metadata judul/pemateri/tanggal tersimpan di berkas pendamping
 //! `<nama>.kalam.json` di samping rekaman, jadi ikut terbawa saat
@@ -47,6 +49,8 @@ pub struct RecordingMeta {
 #[derive(Debug, Clone, Serialize)]
 pub struct EditorInfo {
     pub file_name: String,
+    /// Label format berkas sumber: M4A, MP3, FLAC, atau WAV.
+    pub kind: String,
     pub title: String,
     pub speaker: String,
     pub date: String,
@@ -110,13 +114,6 @@ impl WavInfo {
             0
         } else {
             self.data_bytes / self.frame_bytes()
-        }
-    }
-    fn duration(&self) -> f64 {
-        if self.sample_rate == 0 {
-            0.0
-        } else {
-            self.frames() as f64 / self.sample_rate as f64
         }
     }
 }
@@ -255,11 +252,209 @@ fn stream_frames<F: FnMut(u64, &[f32]) -> Result<(), String>>(
     Ok(())
 }
 
+// ------------------------------------------------------------ sumber semua format
+
+/// Info sumber editor untuk semua format rekaman. WAV dibaca
+/// langsung dari header; M4A/MP3/FLAC diprobe dan didekode
+/// mengalir lewat FFmpeg pendamping.
+struct SourceInfo {
+    sample_rate: u32,
+    channels: u16,
+    frames: u64,
+    wav: Option<WavInfo>,
+}
+
+impl SourceInfo {
+    fn duration(&self) -> f64 {
+        if self.sample_rate == 0 {
+            0.0
+        } else {
+            self.frames as f64 / self.sample_rate as f64
+        }
+    }
+}
+
+fn open_source(path: &Path, ext: &str) -> Result<SourceInfo, String> {
+    open_source_with(path, ext, find_ffmpeg())
+}
+
+fn open_source_with(path: &Path, ext: &str, ffmpeg: Option<PathBuf>) -> Result<SourceInfo, String> {
+    if ext == "wav" {
+        let info = parse_wav(path)?;
+        return Ok(SourceInfo {
+            sample_rate: info.sample_rate,
+            channels: info.channels,
+            frames: info.frames(),
+            wav: Some(info),
+        });
+    }
+    let label = ext.to_ascii_uppercase();
+    let Some(ffmpeg) = ffmpeg else {
+        return Err(format!(
+            "Editor membutuhkan FFmpeg untuk membuka rekaman {label}. Pasang FFmpeg di Pengaturan, atau edit rekaman WAV yang jalan tanpa FFmpeg."
+        ));
+    };
+    let (sample_rate, channels, duration) = probe_ffmpeg(&ffmpeg, path, &label)?;
+    Ok(SourceInfo {
+        sample_rate,
+        channels,
+        frames: (duration * sample_rate as f64).round() as u64,
+        wav: None,
+    })
+}
+
+/// Baca durasi, sample rate, dan kanal dari keluaran
+/// `ffmpeg -i` (ffprobe tidak ikut dibundel).
+fn probe_ffmpeg(ffmpeg: &Path, path: &Path, label: &str) -> Result<(u32, u16, f64), String> {
+    let output = hidden_command(ffmpeg)
+        .arg("-hide_banner")
+        .arg("-nostdin")
+        .arg("-i")
+        .arg(path)
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .output()
+        .map_err(|e| format!("FFmpeg gagal dijalankan: {e}"))?;
+    let text = String::from_utf8_lossy(&output.stderr);
+    let mut duration: Option<f64> = None;
+    let mut sample_rate: Option<u32> = None;
+    let mut channels: Option<u16> = None;
+    for line in text.lines() {
+        let line = line.trim();
+        if let Some(rest) = line.strip_prefix("Duration:") {
+            let stamp = rest.split(',').next().unwrap_or("").trim();
+            let parts: Vec<&str> = stamp.split(':').collect();
+            if parts.len() == 3 {
+                let h: f64 = parts[0].parse().unwrap_or(0.0);
+                let m: f64 = parts[1].parse().unwrap_or(0.0);
+                let sec: f64 = parts[2].parse().unwrap_or(0.0);
+                duration = Some(h * 3600.0 + m * 60.0 + sec);
+            }
+        }
+        if line.contains("Audio:") {
+            for field in line.split(',') {
+                let field = field.trim();
+                if let Some(hz) = field.strip_suffix(" Hz") {
+                    sample_rate = hz.trim().parse().ok();
+                } else {
+                    channels = match field {
+                        "mono" => Some(1),
+                        "stereo" => Some(2),
+                        "2.1" => Some(3),
+                        "3.0" => Some(3),
+                        "4.0" => Some(4),
+                        "5.0" => Some(5),
+                        "5.1" | "5.1(side)" => Some(6),
+                        "7.1" => Some(8),
+                        _ => channels,
+                    };
+                }
+            }
+        }
+    }
+    match (sample_rate, channels, duration) {
+        (Some(rate), Some(ch), Some(dur)) if rate > 0 && ch > 0 && dur > 0.0 => Ok((rate, ch, dur)),
+        _ => Err(format!(
+            "rekaman {label} tidak terbaca sebagai audio yang valid"
+        )),
+    }
+}
+
+/// Alirkan frame sumber format apa pun ke `on_block`, sama
+/// seperti `stream_frames` untuk WAV.
+fn stream_source<F: FnMut(u64, &[f32]) -> Result<(), String>>(
+    path: &Path,
+    info: &SourceInfo,
+    start_frame: u64,
+    count: u64,
+    mut on_block: F,
+) -> Result<(), String> {
+    if let Some(wav) = &info.wav {
+        return stream_frames(path, wav, start_frame, count, on_block);
+    }
+    let ffmpeg = find_ffmpeg().ok_or_else(|| {
+        "Editor membutuhkan FFmpeg untuk membuka rekaman ini. Pasang FFmpeg di Pengaturan."
+            .to_string()
+    })?;
+    let start_seconds = start_frame as f64 / info.sample_rate.max(1) as f64;
+    let mut child = hidden_command(&ffmpeg)
+        .arg("-hide_banner")
+        .arg("-loglevel")
+        .arg("error")
+        .arg("-nostdin")
+        .arg("-ss")
+        .arg(format!("{start_seconds:.3}"))
+        .arg("-i")
+        .arg(path)
+        .arg("-vn")
+        .arg("-f")
+        .arg("s16le")
+        .arg("-ac")
+        .arg(info.channels.to_string())
+        .arg("-ar")
+        .arg(info.sample_rate.to_string())
+        .arg("pipe:1")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("FFmpeg gagal dijalankan: {e}"))?;
+    let mut stdout = child
+        .stdout
+        .take()
+        .ok_or_else(|| "pipa FFmpeg editor tidak tersedia".to_string())?;
+    let channels = info.channels.max(1) as usize;
+    const BLOCK_FRAMES: u64 = 8192;
+    let mut done = 0u64;
+    let mut raw = vec![0u8; BLOCK_FRAMES as usize * channels * 2];
+    let mut result: Result<(), String> = Ok(());
+    while done < count {
+        let want = BLOCK_FRAMES.min(count - done);
+        let want_bytes = want as usize * channels * 2;
+        // Baca tepat want_bytes; EOF lebih awal berarti berkas
+        // sedikit lebih pendek dari probe, berhenti jujur di sana.
+        let mut filled = 0usize;
+        while filled < want_bytes {
+            match stdout.read(&mut raw[filled..want_bytes]) {
+                Ok(0) => break,
+                Ok(n) => filled += n,
+                Err(e) => {
+                    result = Err(format!("gagal mendekode rekaman: {e}"));
+                    break;
+                }
+            }
+        }
+        if result.is_err() {
+            break;
+        }
+        let got_frames = (filled / (channels * 2)) as u64;
+        if got_frames == 0 {
+            break;
+        }
+        let samples: Vec<f32> = raw[..got_frames as usize * channels * 2]
+            .chunks_exact(2)
+            .map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32768.0)
+            .collect();
+        if let Err(e) = on_block(start_frame + done, &samples) {
+            result = Err(e);
+            break;
+        }
+        done += got_frames;
+        if filled < want_bytes {
+            break;
+        }
+    }
+    drop(stdout);
+    let _ = child.kill();
+    let _ = child.wait();
+    result
+}
+
 // ------------------------------------------------------------ nama aman
 
-/// Hanya nama berkas WAV polos di folder rekaman yang boleh
-/// diedit; jalur dan nama tersembunyi ditolak.
-fn safe_wav_path(dir: &Path, file_name: &str) -> Result<PathBuf, String> {
+/// Hanya nama berkas rekaman polos (M4A/MP3/FLAC/WAV) di
+/// folder rekaman yang boleh diedit; jalur dan nama
+/// tersembunyi ditolak.
+fn safe_recording_path(dir: &Path, file_name: &str) -> Result<PathBuf, String> {
     let name = file_name.trim();
     if name.is_empty()
         || name.contains(['/', '\\'])
@@ -273,10 +468,8 @@ fn safe_wav_path(dir: &Path, file_name: &str) -> Result<PathBuf, String> {
         .and_then(|e| e.to_str())
         .unwrap_or("")
         .to_ascii_lowercase();
-    if ext != "wav" {
-        return Err(
-            "editor hanya membuka rekaman WAV; MP3 hasil ekspor tidak diedit ulang".to_string(),
-        );
+    if !crate::RECORDING_EXTENSIONS.contains(&ext.as_str()) {
+        return Err("editor hanya membuka rekaman M4A, MP3, FLAC, atau WAV".to_string());
     }
     let path = dir.join(name);
     let (Ok(canon_dir), Ok(canon_path)) = (dir.canonicalize(), path.canonicalize()) else {
@@ -286,6 +479,14 @@ fn safe_wav_path(dir: &Path, file_name: &str) -> Result<PathBuf, String> {
         return Err("rekaman di luar folder rekaman".to_string());
     }
     Ok(canon_path)
+}
+
+fn extension_of(file_name: &str) -> String {
+    Path::new(file_name)
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase()
 }
 
 fn sidecar_path(wav_path: &Path) -> PathBuf {
@@ -363,16 +564,25 @@ fn defaults_from_name(file_name: &str) -> (String, String) {
 // ------------------------------------------------------------ muat editor
 
 pub fn load_editor(dir: &Path, file_name: &str) -> Result<EditorInfo, String> {
-    let path = safe_wav_path(dir, file_name)?;
-    let info = parse_wav(&path)?;
-    let frames = info.frames();
+    load_editor_with(dir, file_name, find_ffmpeg())
+}
+
+fn load_editor_with(
+    dir: &Path,
+    file_name: &str,
+    ffmpeg: Option<PathBuf>,
+) -> Result<EditorInfo, String> {
+    let path = safe_recording_path(dir, file_name)?;
+    let ext = extension_of(file_name);
+    let info = open_source_with(&path, &ext, ffmpeg)?;
+    let frames = info.frames;
     if frames == 0 {
-        return Err("rekaman WAV kosong, tidak ada audio untuk diedit".to_string());
+        return Err("rekaman kosong, tidak ada audio untuk diedit".to_string());
     }
     let buckets = PEAK_BUCKETS.min(frames as usize).max(1);
     let mut peaks = vec![0f32; buckets];
     let mut peak = 0f32;
-    stream_frames(&path, &info, 0, frames, |frame0, samples| {
+    stream_source(&path, &info, 0, frames, |frame0, samples| {
         let channels = info.channels as usize;
         for (i, frame) in samples.chunks_exact(channels).enumerate() {
             let idx = ((frame0 + i as u64) as usize * buckets / frames as usize).min(buckets - 1);
@@ -393,6 +603,7 @@ pub fn load_editor(dir: &Path, file_name: &str) -> Result<EditorInfo, String> {
     let duration = info.duration();
     Ok(EditorInfo {
         file_name: file_name.to_string(),
+        kind: ext.to_ascii_uppercase(),
         title: if meta.title.trim().is_empty() {
             default_title
         } else {
@@ -419,15 +630,22 @@ pub fn load_editor(dir: &Path, file_name: &str) -> Result<EditorInfo, String> {
 }
 
 /// Simpan penanda bab + metadata bersama rekaman (berkas
-/// pendamping), tanpa menyentuh audio WAV-nya.
+/// pendamping), tanpa menyentuh audionya.
 pub fn save_meta(dir: &Path, file_name: &str, meta: &RecordingMeta) -> Result<(), String> {
-    let path = safe_wav_path(dir, file_name)?;
-    let info = parse_wav(&path)?;
+    let path = safe_recording_path(dir, file_name)?;
+    let ext = extension_of(file_name);
+    // Durasi untuk menjepit penanda; tanpa FFmpeg format
+    // terkompresi memakai durasi header berkasnya.
+    let duration = open_source(&path, &ext)
+        .map(|info| info.duration())
+        .ok()
+        .or_else(|| crate::recording_duration_seconds(&path, &ext))
+        .unwrap_or(0.0);
     let cleaned = RecordingMeta {
         title: meta.title.trim().to_string(),
         speaker: meta.speaker.trim().to_string(),
         date: meta.date.trim().to_string(),
-        chapters: clean_chapters(&meta.chapters, info.duration()),
+        chapters: clean_chapters(&meta.chapters, duration),
     };
     write_meta(&path, &cleaned)
 }
@@ -442,7 +660,7 @@ struct Selection {
     gain: f32,
 }
 
-fn selection(path: &Path, info: &WavInfo, req: &EditRequest) -> Result<Selection, String> {
+fn selection(path: &Path, info: &SourceInfo, req: &EditRequest) -> Result<Selection, String> {
     let duration = info.duration();
     if !req.start_seconds.is_finite() || !req.end_seconds.is_finite() {
         return Err("waktu potongan tidak valid".to_string());
@@ -454,7 +672,7 @@ fn selection(path: &Path, info: &WavInfo, req: &EditRequest) -> Result<Selection
     }
     let rate = info.sample_rate as f64;
     let start_frame = (start * rate).round() as u64;
-    let end_frame = ((end * rate).round() as u64).min(info.frames());
+    let end_frame = ((end * rate).round() as u64).min(info.frames);
     let frames = end_frame.saturating_sub(start_frame);
     if frames == 0 {
         return Err("potongan kosong".to_string());
@@ -465,7 +683,7 @@ fn selection(path: &Path, info: &WavInfo, req: &EditRequest) -> Result<Selection
     let mut gain = 1.0f32;
     if req.normalize {
         let mut peak = 0f32;
-        stream_frames(path, info, start_frame, frames, |_, samples| {
+        stream_source(path, info, start_frame, frames, |_, samples| {
             for &s in samples {
                 peak = peak.max(s.abs());
             }
@@ -489,7 +707,7 @@ fn selection(path: &Path, info: &WavInfo, req: &EditRequest) -> Result<Selection
 /// power) agar terdengar halus.
 fn write_processed_wav(
     path: &Path,
-    info: &WavInfo,
+    info: &SourceInfo,
     sel: &Selection,
     out_path: &Path,
 ) -> Result<(), String> {
@@ -497,7 +715,7 @@ fn write_processed_wav(
         .map_err(|e| format!("berkas hasil tidak bisa dibuat: {e}"))?;
     let channels = info.channels as usize;
     let total = sel.frames;
-    let result = stream_frames(
+    let result = stream_source(
         path,
         info,
         sel.start_frame,
@@ -565,9 +783,9 @@ fn output_meta(req: &EditRequest, duration: f64) -> RecordingMeta {
     }
 }
 
-fn prepare(dir: &Path, req: &EditRequest) -> Result<(PathBuf, WavInfo, Selection), String> {
-    let path = safe_wav_path(dir, &req.file_name)?;
-    let info = parse_wav(&path)?;
+fn prepare(dir: &Path, req: &EditRequest) -> Result<(PathBuf, SourceInfo, Selection), String> {
+    let path = safe_recording_path(dir, &req.file_name)?;
+    let info = open_source(&path, &extension_of(&req.file_name))?;
     let sel = selection(&path, &info, req)?;
     // Metadata + penanda sumber ikut tersimpan bersama rekaman asli.
     let _ = save_meta(
@@ -613,7 +831,7 @@ pub fn export_wav(dir: &Path, req: &EditRequest) -> Result<EditResult, String> {
 
 /// Ekspor potongan ke MP3 bertag judul/pemateri/tanggal memakai
 /// FFmpeg pendamping. Tanpa FFmpeg: galat jujur yang mengarahkan
-/// ke tombol Pasang FFmpeg; potong WAV tetap bisa.
+/// ke tombol Pasang FFmpeg; potong WAV dari sumber WAV tetap bisa.
 pub fn export_mp3(dir: &Path, req: &EditRequest) -> Result<EditResult, String> {
     export_mp3_with(dir, req, find_ffmpeg())
 }
@@ -863,6 +1081,84 @@ mod tests {
         assert!(!dir
             .join(format!(".kalam-edit-sementara-{}.wav", std::process::id()))
             .exists());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn editor_membuka_semua_format_dan_ekspor_dari_m4a() {
+        let Some(ffmpeg) = find_ffmpeg() else {
+            return;
+        };
+        let dir = temp_dir("semua-format");
+        let wav = sample_wav(&dir);
+        // Buat M4A, MP3, FLAC dari WAV contoh memakai FFmpeg,
+        // seperti hasil rekaman format masing-masing.
+        for (ext, codec) in [
+            ("m4a", vec!["-codec:a", "aac", "-b:a", "128k", "-f", "mp4"]),
+            ("mp3", vec!["-codec:a", "libmp3lame", "-b:a", "128k"]),
+            ("flac", vec!["-codec:a", "flac"]),
+        ] {
+            let out = dir.join(format!("2026-12-15_2225_kajian-format.{ext}"));
+            let mut cmd = hidden_command(&ffmpeg);
+            cmd.arg("-hide_banner")
+                .arg("-loglevel")
+                .arg("error")
+                .arg("-nostdin")
+                .arg("-n")
+                .arg("-i")
+                .arg(dir.join(&wav));
+            for a in codec {
+                cmd.arg(a);
+            }
+            let status = cmd.arg(&out).status().unwrap();
+            assert!(status.success(), "buat {ext} gagal");
+            let name = out.file_name().unwrap().to_string_lossy().into_owned();
+            let info = load_editor(&dir, &name).unwrap();
+            assert_eq!(info.kind, ext.to_ascii_uppercase());
+            assert!(
+                (info.duration_seconds - 3.0).abs() < 0.25,
+                "{ext} durasi {}",
+                info.duration_seconds
+            );
+            assert!(!info.peaks.is_empty());
+            let mid = info.peaks[info.peaks.len() / 2];
+            assert!(mid > 0.35, "{ext} waveform tengah {mid}");
+            // Penanda tersimpan bersama rekaman format apa pun.
+            save_meta(
+                &dir,
+                &name,
+                &RecordingMeta {
+                    title: "Kajian Format".to_string(),
+                    speaker: "Ust. Contoh".to_string(),
+                    date: "2026-12-15".to_string(),
+                    chapters: vec![ChapterMark {
+                        seconds: 1.0,
+                        label: "Bab satu".to_string(),
+                    }],
+                },
+            )
+            .unwrap();
+            assert_eq!(load_editor(&dir, &name).unwrap().chapters.len(), 1);
+        }
+        // Ekspor potongan WAV dari sumber M4A, asli utuh.
+        let m4a = "2026-12-15_2225_kajian-format.m4a";
+        let original = fs::read(dir.join(m4a)).unwrap();
+        let result = export_wav(&dir, &request(m4a)).unwrap();
+        assert_eq!(result.kind, "WAV");
+        assert!((result.duration_seconds - 2.0).abs() < 0.25);
+        assert_eq!(fs::read(dir.join(m4a)).unwrap(), original);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn editor_m4a_tanpa_ffmpeg_jujur_wav_tetap_jalan() {
+        let dir = temp_dir("m4a-tanpa-ffmpeg");
+        let wav = sample_wav(&dir);
+        fs::write(dir.join("kajian.m4a"), b"\0\0\0\x18ftypM4A ").unwrap();
+        let err = load_editor_with(&dir, "kajian.m4a", None).unwrap_err();
+        assert!(err.contains("membutuhkan FFmpeg"), "{err}");
+        assert!(err.contains("M4A"), "{err}");
+        assert!(load_editor_with(&dir, &wav, None).is_ok());
         let _ = fs::remove_dir_all(&dir);
     }
 

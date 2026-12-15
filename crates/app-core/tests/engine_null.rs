@@ -16,7 +16,14 @@ fn mesin_rekam_wav_dari_perangkat_null() {
     .expect("capture perangkat null");
     let dir = std::env::temp_dir().join(format!("siarkajian-engine-{}", std::process::id()));
     let info = engine
-        .start_recording(&dir, false, "Uji Mesin", "Penguji")
+        .start_recording(
+            &dir,
+            false,
+            app_core::RecordingFormat::Wav,
+            None,
+            "Uji Mesin",
+            "Penguji",
+        )
         .expect("mulai rekam");
     std::thread::sleep(Duration::from_millis(1200));
     let summary = engine.stop_recording().expect("berhenti rekam");

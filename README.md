@@ -62,7 +62,7 @@ Tidak ada yang diunduh atau dipasang tanpa klik operator.
 
 | Fitur | Status |
 |---|---|
-| Rekam lokal WAV ke folder pilihan operator (bawaan `Documents/Kalam/rekaman`, bisa diganti lewat Pengaturan; rekaman lama tidak dipindah otomatis), pilihan perangkat input (mic bawaan laptop atau receiver wireless yang terbaca Windows), level meter langsung, penanda bab saat merekam | ✅ Berfungsi, terbukti di Windows |
+| Rekam lokal ke folder pilihan operator (bawaan `Documents/Kalam/rekaman`, bisa diganti lewat Pengaturan; rekaman lama tidak dipindah otomatis) dengan pilihan format **M4A AAC 128 kbps (bawaan, ±58 MB/jam)**, MP3 128 kbps (±58 MB/jam), FLAC tanpa hilang kualitas (±310 MB/jam), atau WAV penuh (±690 MB/jam, jalan tanpa FFmpeg), pilihan perangkat input (mic bawaan laptop atau receiver wireless yang terbaca Windows), level meter langsung, penanda bab saat merekam | ✅ Berfungsi, terbukti di Windows |
 | Pemutaran rekaman di aplikasi: putar, jeda, lompat posisi, dari daftar arsip maupun bar pemutar bawah | ✅ Berfungsi |
 | Tujuan siaran **Icecast** bernama bebas (misalnya AzuraCast): host, port, mount, username source/DJ, kata sandi, bitrate MP3 32–192 kbps, reconnect otomatis bertahap | ✅ Teruji lokal, belum teruji live ke server sungguhan |
 | Tujuan siaran **RTMP multi-stream** bernama bebas (misalnya Telegram): banyak tujuan sekaligus dari suara yang sama, alamat server, Stream Key, bitrate audio mulai 32 kbps, poster JPG/PNG atau poster bawaan dengan **pratinjau gambar** setelah dipilih | ✅ Teruji lokal, belum teruji live ke server sungguhan |
@@ -71,8 +71,9 @@ Tidak ada yang diunduh atau dipasang tanpa klik operator.
 | FFmpeg essentials **dibundel** bersama Kalam: installer punya halaman pilihan komponen (Kalam wajib, FFmpeg tercentang bawaan dan bisa dimatikan, pilihan tersimpan untuk update berikutnya), exe portabel didampingi `ffmpeg.exe`; tombol pasang winget tetap jadi cadangan | ✅ Berfungsi |
 | Panel **Tentang** di Pengaturan: versi, Written in Rust, pengembang Aarsy Digital Media, tautan repo dan rilis, lisensi ringkas | ✅ Berfungsi |
 | Rahasia aman: kata sandi source dan Stream Key diisi operator di aplikasi, tersimpan di Windows Credential Manager, tidak pernah ditulis di repo/log/berkas pengaturan, tidak ditampilkan lagi | ✅ Berfungsi |
-| Shoutcast dan SRT | 🛠 Struktur siap, mesin belum aktif, tombol menolak dengan jujur |
-| Editor rekaman: waveform asli, potong awal/akhir, fade, normalisasi, penanda bab tersimpan bersama rekaman, ekspor WAV baru dan MP3 bertag judul/pemateri/tanggal (FFmpeg pendamping) | ✅ Berfungsi, berkas asli tidak ditimpa |
+| Tujuan siaran **Shoutcast DNAS 1 dan 2**: host, port pendengar (sumber otomatis ke port di atasnya), Stream ID, login DJ opsional atau kata sandi sumber saja, bitrate MP3 32–192 kbps, metadata judul kajian terkirim dan diperbarui saat judul berubah, menunggu dengan status jelas bila stream masih dipakai putaran harian | ✅ Teruji lokal ke DNAS tiruan, belum teruji live ke server sungguhan |
+| SRT | 🛠 Struktur siap, mesin belum aktif, tombol menolak dengan jujur |
+| Editor rekaman M4A/MP3/FLAC/WAV: waveform asli, potong awal/akhir, fade, normalisasi, penanda bab tersimpan bersama rekaman, ekspor WAV baru dan MP3 bertag judul/pemateri/tanggal (FFmpeg pendamping) | ✅ Berfungsi, berkas asli tidak ditimpa |
 | Terjadwal | 🛠 Pratinjau belum berfungsi, berlabel jelas |
 
 Nama tujuan siaran ditentukan operator mengikuti server yang dicolok —
@@ -91,8 +92,9 @@ palsu di aplikasi.
 
 ## FFmpeg pendamping
 
-Rekaman lokal, pemutaran, dan ekspor WAV hasil edit jalan tanpa FFmpeg.
-Untuk **siaran** Icecast/RTMP dan **ekspor MP3** dari editor, Kalam
+Rekaman WAV, pemutaran, dan ekspor WAV hasil edit dari sumber WAV
+jalan tanpa FFmpeg. Untuk format rekaman **M4A/MP3/FLAC**, **siaran**
+Icecast/Shoutcast/RTMP, dan **ekspor MP3** dari editor, Kalam
 memakai FFmpeg — dan sekarang **dibundel sekalian**, jadi sekali
 pasang langsung bisa siaran tanpa memasang apa pun lagi:
 
@@ -120,9 +122,10 @@ winget install --id Gyan.FFmpeg -e
 ```
 
 Status FFmpeg tampil di Pengaturan, termasuk keterangan **bawaan**
-bila yang dipakai adalah bundel Kalam. Tanpa FFmpeg tujuan siaran
-dan ekspor MP3 menolak mulai dengan alasan yang jelas, sedangkan
-rekaman lokal tetap jalan. Rincian: [docs/SIARAN.md](docs/SIARAN.md).
+bila yang dipakai adalah bundel Kalam. Tanpa FFmpeg tujuan siaran,
+format rekaman M4A/MP3/FLAC, dan ekspor MP3 menolak mulai dengan
+alasan yang jelas, sedangkan rekaman WAV tetap jalan. Rincian:
+[docs/SIARAN.md](docs/SIARAN.md).
 
 ## Cara kerja
 
@@ -130,7 +133,7 @@ rekaman lokal tetap jalan. Rincian: [docs/SIARAN.md](docs/SIARAN.md).
 Mic wireless -> receiver -> laptop
         |
 Capture audio (cpal + WASAPI) -> hub audio -> level meter
-        |-- Rekaman lokal: WAV di folder pilihan operator
+        |-- Rekaman lokal: M4A/MP3/FLAC/WAV di folder pilihan operator
         |-- Editor: waveform, potong, fade, normalisasi, ekspor WAV/MP3
         |-- Tujuan Icecast bernama bebas: MP3 32-192 kbps, reconnect
         `-- Tujuan RTMP bernama bebas (banyak sekaligus): AAC + poster

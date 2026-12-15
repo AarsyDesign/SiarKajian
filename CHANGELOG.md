@@ -15,6 +15,34 @@ tanggalnya, dan catatan rilis GitHub diambil dari bagian tersebut.
 
 ### Ditambahkan
 
+- Pilihan **format rekaman lokal** di Pengaturan: **M4A (AAC
+  128 kbps, bawaan, ±58 MB/jam)** yang ramping, jernih untuk
+  kajian, dan langsung cocok dibagikan termasuk ke Telegram;
+  **MP3 128 kbps (±58 MB/jam)**; **FLAC tanpa hilang kualitas
+  (±310 MB/jam)** untuk arsip; dan **WAV penuh (±690 MB/jam)**
+  yang jalan tanpa FFmpeg. Perkiraan ukuran per jam tampil di
+  pilihan. Format terkompresi ditulis FFmpeg pendamping sebagai
+  cabang independen yang tidak bergantung internet, M4A
+  terfragmentasi agar tetap bisa diputar walau aplikasi tertutup
+  mendadak, judul/pemateri/tanggal tertulis sebagai metadata,
+  dan tanpa FFmpeg format selain WAV menolak mulai dengan pesan
+  jujur. Arsip, pemutar, dan editor mengenali M4A, MP3, FLAC,
+  dan WAV: filter per format, durasi terbaca dari header berkas,
+  waveform asli dan potong/fade/normalisasi untuk semua format.
+- Mesin siaran **Shoutcast DNAS 1 dan 2** yang berfungsi: host,
+  port pendengar (Kalam menyambung sumber ke port di atasnya secara
+  otomatis), Stream ID, login DJ opsional atau kata sandi sumber
+  saja, bitrate MP3 mulai 32 kbps, cabang independen seperti
+  Icecast dan RTMP sehingga rekaman lokal tidak berhenti bila
+  Shoutcast putus. Judul kajian beserta pemateri terkirim sebagai
+  metadata judul yang sedang diputar, diperbarui saat judul diubah
+  di aplikasi, dan disegarkan berkala. Kata sandi yang ditolak
+  berhenti dengan pesan perbaikan; bila stream masih dipakai
+  putaran harian (Liquidsoap/AutoDJ), Kalam menunggu dengan status
+  jelas dan menyambung ulang sendiri begitu stream bebas, tanpa
+  menendang sumber lain. Formulir Shoutcast menjelaskan kolom
+  sesuai DNAS dan cara mengambil alih dari putaran harian, dalam
+  bahasa Indonesia dan Arab.
 - FFmpeg essentials resmi Gyan sekarang **dibundel bersama Kalam**
   (versi dipin, checksum SHA-256 diverifikasi saat build), jadi
   sekali pasang siaran dan ekspor MP3 langsung jalan tanpa memasang

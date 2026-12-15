@@ -1,8 +1,9 @@
 //! Lapisan Tauri Kalam.
 //!
-//! Perintah UI: perangkat mic, monitor level, rekam WAV lokal,
+//! Perintah UI: perangkat mic, monitor level, rekam lokal
+//! M4A/MP3/FLAC/WAV,
 //! daftar rekaman, tujuan siaran generik (Icecast/RTMP bernama
-//! bebas, struktur Shoutcast/SRT disiapkan), poster RTMP, status
+//! bebas, Shoutcast DNAS 1 dan 2, struktur SRT disiapkan), poster RTMP, status
 //! FFmpeg pendamping, dan pemeriksa update. Rahasia tujuan diisi
 //! operator di aplikasi dan disimpan brankas kredensial sistem;
 //! tidak pernah dikembalikan ke UI.
@@ -12,7 +13,8 @@ use std::path::{Component, Path};
 use std::sync::Mutex;
 
 use app_core::broadcast::{
-    check_update, ffmpeg_status, install_ffmpeg, poster_preview, save_poster, AudioHub,
+    check_update, ffmpeg_status, find_ffmpeg, install_ffmpeg, poster_preview, save_poster,
+    AudioHub,
     BranchRuntime, BroadcastManager, Destination, FfmpegInstallResult, FfmpegStatus, Protocol,
     UpdateCheck,
 };
@@ -20,7 +22,7 @@ use app_core::editor::{EditRequest, EditResult, EditorInfo, RecordingMeta};
 use app_core::{
     default_recordings_dir, effective_recordings_dir, list_input_devices, list_recordings,
     recordings_dir_problem, validate_recordings_dir, Engine, EngineStatus, LevelEvent,
-    RecordingFile, RecordingStatus, RecordingSummary,
+    RecordingFile, RecordingFormat, RecordingStatus, RecordingSummary,
 };
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -69,6 +71,8 @@ struct SettingsView {
     /// "missing" / "not_directory" bila folder pilihan operator
     /// bermasalah, agar UI menampilkannya jujur.
     recordings_dir_problem: Option<String>,
+    /// Format rekaman lokal terpilih: "m4a" | "mp3" | "flac" | "wav".
+    recording_format: RecordingFormat,
     destinations: Vec<DestinationView>,
     statuses: Vec<BranchRuntime>,
     ffmpeg: FfmpegStatus,
@@ -94,6 +98,7 @@ fn settings_view(state: &AppState) -> SettingsView {
         },
         recordings_dir: recordings_dir.to_string_lossy().into_owned(),
         recordings_dir_custom,
+        recording_format: settings.recording_format,
         recordings_dir_default: default_recordings_dir().to_string_lossy().into_owned(),
         destinations: settings
             .destinations
@@ -213,7 +218,31 @@ fn start_recording(
         .as_ref()
         .ok_or_else(|| "mic belum dipantau; pilih perangkat dulu".to_string())?;
     let (dir, custom_dir) = recordings_choice(&state);
-    engine.start_recording(&dir, custom_dir, &title, &speaker)
+    let format = state.broadcast.store.settings().recording_format;
+    engine.start_recording(&dir, custom_dir, format, find_ffmpeg(), &title, &speaker)
+}
+
+/// Ganti format rekaman lokal. Berlaku untuk rekaman
+/// berikutnya; tidak bisa diganti di tengah rekaman berjalan.
+#[tauri::command]
+fn set_recording_format(
+    state: State<'_, AppState>,
+    format: RecordingFormat,
+) -> Result<SettingsView, String> {
+    let guard = state
+        .engine
+        .lock()
+        .map_err(|_| "state terkunci".to_string())?;
+    if let Some(engine) = guard.as_ref() {
+        if engine.status().recording.is_some() {
+            return Err(
+                "Berhenti merekam dulu sebelum mengganti format rekaman.".to_string(),
+            );
+        }
+    }
+    drop(guard);
+    state.broadcast.store.set_recording_format(format)?;
+    Ok(settings_view(&state))
 }
 
 #[tauri::command]
@@ -310,7 +339,8 @@ fn reset_recordings_folder(state: State<'_, AppState>) -> Result<SettingsView, S
 // ------------------------------------------------------------ pemutaran rekaman
 //
 // Protokol khusus `kalam-audio` menyajikan berkas rekaman ke elemen
-// <audio> di UI. Hanya nama berkas (tanpa jalur) berekstensi .wav/.mp3
+// <audio> di UI. Hanya nama berkas (tanpa jalur) berekstensi
+// .m4a/.mp3/.flac/.wav
 // di dalam folder rekaman yang dilayani; permintaan Range didukung
 // agar durasi terbaca dan posisi bisa dilompat. Berkas tidak pernah
 // diubah. Di Windows WebView2 URL-nya http://kalam-audio.localhost/…,
@@ -336,7 +366,8 @@ fn percent_decode(input: &str) -> Option<String> {
     String::from_utf8(out).ok()
 }
 
-/// Nama berkas rekaman yang aman: satu komponen nama, .wav/.mp3 saja.
+/// Nama berkas rekaman yang aman: satu komponen nama,
+/// .m4a/.mp3/.flac/.wav saja.
 fn safe_recording_name(raw_path: &str) -> Option<String> {
     let decoded = percent_decode(raw_path.trim_start_matches('/'))?;
     let path = Path::new(&decoded);
@@ -353,7 +384,7 @@ fn safe_recording_name(raw_path: &str) -> Option<String> {
         .and_then(|e| e.to_str())
         .unwrap_or("")
         .to_ascii_lowercase();
-    if ext != "wav" && ext != "mp3" {
+    if !app_core::RECORDING_EXTENSIONS.contains(&ext.as_str()) {
         return None;
     }
     Some(name)
@@ -442,8 +473,13 @@ fn serve_recording_audio(
             &[],
         );
     }
-    let content_type = if name.to_ascii_lowercase().ends_with(".mp3") {
+    let lower = name.to_ascii_lowercase();
+    let content_type = if lower.ends_with(".mp3") {
         "audio/mpeg"
+    } else if lower.ends_with(".m4a") {
+        "audio/mp4"
+    } else if lower.ends_with(".flac") {
+        "audio/flac"
     } else {
         "audio/wav"
     };
@@ -517,6 +553,14 @@ mod audio_protocol_tests {
         assert_eq!(
             safe_recording_name("/nama%20berkas.MP3").as_deref(),
             Some("nama berkas.MP3")
+        );
+        assert_eq!(
+            safe_recording_name("/2026-12-16_kajian.m4a").as_deref(),
+            Some("2026-12-16_kajian.m4a")
+        );
+        assert_eq!(
+            safe_recording_name("/2026-12-16_kajian.FLAC").as_deref(),
+            Some("2026-12-16_kajian.FLAC")
         );
         assert!(safe_recording_name("/../rahasia.wav").is_none());
         assert!(safe_recording_name("/sub/berkas.wav").is_none());
@@ -653,9 +697,15 @@ fn capture_format(state: &AppState) -> Result<(u32, u16), String> {
 }
 
 #[tauri::command]
-fn start_destination(state: State<'_, AppState>, id: String) -> Result<SettingsView, String> {
+fn start_destination(
+    state: State<'_, AppState>,
+    id: String,
+    now_playing: Option<String>,
+) -> Result<SettingsView, String> {
     let (rate, channels) = capture_format(&state)?;
-    state.broadcast.start_destination(&id, rate, channels)?;
+    state
+        .broadcast
+        .start_destination(&id, rate, channels, now_playing)?;
     Ok(settings_view(&state))
 }
 
@@ -669,14 +719,24 @@ fn stop_destination(state: State<'_, AppState>, id: String) -> SettingsView {
 fn start_enabled_destinations(
     state: State<'_, AppState>,
     protocol: Option<Protocol>,
+    now_playing: Option<String>,
 ) -> Result<SettingsView, String> {
     let (rate, channels) = capture_format(&state)?;
-    let errors = state.broadcast.start_enabled(protocol, rate, channels);
+    let errors = state
+        .broadcast
+        .start_enabled(protocol, rate, channels, now_playing);
     if errors.is_empty() {
         Ok(settings_view(&state))
     } else {
         Err(errors.join("\n"))
     }
+}
+
+/// Judul kajian berubah di UI: cabang Shoutcast yang live
+/// mengirimnya sebagai metadata judul tanpa putus audio.
+#[tauri::command]
+fn set_now_playing(state: State<'_, AppState>, title: Option<String>) {
+    state.broadcast.set_now_playing(title);
 }
 
 #[tauri::command]
@@ -766,6 +826,7 @@ pub fn run() {
             editor_export_mp3,
             pick_recordings_folder,
             reset_recordings_folder,
+            set_recording_format,
             save_destination,
             set_destination_enabled,
             delete_destination,
@@ -773,6 +834,7 @@ pub fn run() {
             stop_destination,
             start_enabled_destinations,
             broadcast_status,
+            set_now_playing,
             save_poster_image,
             poster_preview_image,
             install_ffmpeg_one_click,

@@ -9,6 +9,7 @@ description = "Mesin sesi Kalam: monitor mic, rekam WAV lokal, AzuraCast, Telegr
 audio-core = { path = "../audio-core" }
 recorder = { path = "../recorder" }
 icecast-client = { path = "../icecast-client" }
+shoutcast-client = { path = "../shoutcast-client" }
 telegram-rtmp = { path = "../telegram-rtmp" }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 serde = { version = "1", features = ["derive"] }

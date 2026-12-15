@@ -4,6 +4,7 @@ members = [
     "crates/audio-core",
     "crates/recorder",
     "crates/icecast-client",
+    "crates/shoutcast-client",
     "crates/telegram-rtmp",
     "crates/siarkajian-spike",
     "crates/app-core",

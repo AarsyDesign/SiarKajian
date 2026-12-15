@@ -12,12 +12,12 @@ nama tujuan pilihan operator.
 | --- | --- | --- |
 | Icecast | Berfungsi | AzuraCast (DJ/streamer), Icecast lain |
 | RTMP | Berfungsi, multi-stream | Live Stream Telegram, server RTMP lain |
-| Shoutcast | Struktur siap, mesin belum aktif | — |
+| Shoutcast | Berfungsi (DNAS 1 dan 2) | Radio Shoutcast, panel DJ/AutoDJ |
 | SRT | Struktur siap, mesin belum aktif | — |
 
-Shoutcast/SRT bisa disimpan sebagai tujuan dan dilaporkan jujur
-belum diaktifkan; tombol mulai menolak dengan alasan itu, bukan
-pura-pura terhubung.
+SRT bisa disimpan sebagai tujuan dan dilaporkan jujur belum
+diaktifkan; tombol mulai menolak dengan alasan itu, bukan pura-pura
+terhubung.
 
 ## Cara mengisi
 
@@ -28,6 +28,16 @@ Di **Pengaturan → Tujuan Siaran → Tambah Tujuan**:
   bitrate 32–192 kbps (minimum 32 kbps untuk koneksi sempit). Nilai persisnya dari kotak *Connection
   Information* server stream kamu (di AzuraCast: halaman
   Streamers/DJ Accounts).
+- **Shoutcast**: nama bebas, host server, **port pendengar**
+  (biasanya 8000; Kalam menyambung sumber ke port di atasnya,
+  8001, secara otomatis), **Stream ID** (DNAS 2 dari panel,
+  biasanya 1; DNAS 1 selalu 1), nama pengguna DJ **boleh kosong**
+  (isi hanya bila panel memberi login DJ; kosongkan bila server
+  hanya memberi kata sandi sumber), kata sandi sumber, bitrate
+  32–192 kbps. Judul kajian beserta pemateri terkirim sebagai
+  judul yang sedang diputar (metadata) saat tersambung, diperbarui
+  saat judul diubah di aplikasi, dan disegarkan berkala; kegagalan
+  metadata tidak memutuskan audio.
 - **RTMP**: nama bebas, alamat server RTMP (tanpa Stream Key),
   Stream Key sesi Live Stream, poster JPG/PNG (kosong memakai
   poster bawaan), bitrate audio. Tambah beberapa tujuan RTMP
@@ -48,12 +58,34 @@ hub audio. Tiap tujuan punya thread, antrean, encoder, dan
 reconnect sendiri (backoff 2/5/10/30 detik; RTMP maksimal 5 kali
 coba ulang). Internet putus atau satu tujuan gagal tidak
 menghentikan rekaman lokal dan tujuan lain. Penolakan
-kredensial Icecast (401/403/404) berhenti dengan pesan perbaikan,
-tidak retry membabi buta.
+kredensial Icecast (401/403/404) dan kata sandi sumber Shoutcast
+yang ditolak berhenti dengan pesan perbaikan, tidak retry membabi
+buta. Bila stream Shoutcast masih dipakai putaran harian
+(Liquidsoap/AutoDJ), Kalam menunggu dengan status jelas dan
+menyambung ulang sendiri begitu stream bebas.
+
+## Mengambil alih dari putaran harian (Shoutcast)
+
+Radio yang memutar audio seharian biasanya sumbernya terhubung
+terus dari Liquidsoap/AutoDJ, dan satu stream hanya menerima satu
+sumber. Urutan live yang benar:
+
+1. Jeda atau hentikan putaran harian dari panel radio, **atau**
+   pakai login DJ prioritas bila panel menyediakannya (login DJ
+   prioritas menendang putaran harian sesuai aturan panel).
+2. Mulai tujuan Shoutcast di Kalam. Bila langkah 1 terlewat,
+   status kartu menunjukkan stream masih dipakai dan Kalam
+   menyambung ulang sendiri setelah putaran harian berhenti —
+   tidak perlu menekan tombol lagi.
+3. Selesai kajian, hentikan tujuan Shoutcast di Kalam, lalu
+   nyalakan lagi putaran harian dari panel.
+
+Kalam tidak menendang sumber lain dan tidak meminta kata sandi
+admin server.
 
 ## FFmpeg pendamping
 
-Encoder MP3 (Icecast) dan poster+AAC RTMP memakai **FFmpeg** sebagai
+Encoder MP3 (Icecast/Shoutcast) dan poster+AAC RTMP memakai **FFmpeg** sebagai
 proses terpisah. FFmpeg essentials resmi Gyan **dibundel bersama
 Kalam**: installer punya halaman pilihan komponen — Kalam wajib,
 FFmpeg pendamping tercentang bawaan dan bisa dimatikan operator yang

@@ -1179,7 +1179,7 @@
     <div class="side-status">
       <div class="tag"><b>Status</b></div>
       <div class="row" data-tip="Rekaman lokal" role="img" aria-label="Status rekaman lokal"><span class="dot" id="side-dot-rec"></span>Lokal<b id="side-rec">Siap</b></div>
-      <div class="row" data-tip="Tujuan Icecast" role="img" aria-label="Status tujuan Icecast"><span class="dot" id="side-dot-radio"></span>Icecast<b id="side-radio">—</b></div>
+      <div class="row" data-tip="Tujuan radio" role="img" aria-label="Status tujuan radio"><span class="dot" id="side-dot-radio"></span>Radio<b id="side-radio">—</b></div>
       <div class="row" data-tip="Tujuan RTMP" role="img" aria-label="Status tujuan RTMP"><span class="dot" id="side-dot-tele"></span>RTMP<b id="side-tele">—</b></div>
     </div>
     <div class="side-foot">
@@ -1210,7 +1210,7 @@
         <div class="branch glass" id="branch-rec">
           <div class="b-head">
             <div class="b-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1" /> <circle cx="12" cy="12" r="10" /></svg></div>
-            <div><h3>Rekaman Lokal</h3><div class="b-sub">WAV di laptop pondok</div></div>
+            <div><h3>Rekaman Lokal</h3><div class="b-sub" id="rec-format-sub">M4A di laptop pondok</div></div>
           </div>
           <div class="b-state state-ready" id="state-rec"><span class="dot"></span>Siap merekam</div>
           <div class="b-detail" id="detail-rec">Tersimpan di folder rekaman laptop ini, tanpa internet.</div>
@@ -1218,10 +1218,10 @@
         <div class="branch glass" id="branch-radio">
           <div class="b-head">
             <div class="b-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478" /> <path d="M19.075 4.933a10 10 0 0 1 0 14.134" /> <path d="M4.925 19.067a10 10 0 0 1 0-14.134" /> <path d="M7.753 16.239a6 6 0 0 1 0-8.478" /> <circle cx="12" cy="12" r="2" /></svg></div>
-            <div><h3 id="branch-radio-title">Tujuan Icecast</h3><div class="b-sub">Server stream pilihanmu</div></div>
+            <div><h3 id="branch-radio-title">Tujuan Radio</h3><div class="b-sub">Server stream pilihanmu</div></div>
           </div>
           <div class="b-state state-off" id="state-radio"><span class="dot"></span>Belum ada tujuan</div>
-          <div class="b-detail" id="detail-radio">Tambahkan di Pengaturan, misalnya untuk server AzuraCast.</div>
+          <div class="b-detail" id="detail-radio">Tambahkan di Pengaturan, misalnya server AzuraCast atau Shoutcast DNAS.</div>
           <div class="b-actions"><button class="btn" id="btn-icecast-all" disabled>Belum ada tujuan aktif</button></div>
         </div>
         <div class="branch glass" id="branch-tele">
@@ -1243,12 +1243,12 @@
         <div class="wire" id="wire-1"><i></i></div>
         <div class="node" id="node-1">
           <div class="n-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.65 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v10.35" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M8 20v-7l3 1.474" /> <circle cx="6" cy="20" r="2" /></svg></div>
-          <div><b>Rekaman WAV</b><small>Di laptop ini</small></div>
+          <div><b id="rec-format-node">Rekaman M4A</b><small>Di laptop ini</small></div>
         </div>
         <div class="wire" id="wire-2"><i></i></div>
         <div class="node" id="node-2">
           <div class="n-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478" /> <path d="M19.075 4.933a10 10 0 0 1 0 14.134" /> <path d="M4.925 19.067a10 10 0 0 1 0-14.134" /> <path d="M7.753 16.239a6 6 0 0 1 0-8.478" /> <circle cx="12" cy="12" r="2" /></svg></div>
-          <div><b>Icecast</b><small>Tujuan server stream</small></div>
+          <div><b>Radio</b><small>Icecast / Shoutcast</small></div>
         </div>
         <div class="wire" id="wire-3"><i></i></div>
         <div class="node" id="node-3">
@@ -1319,7 +1319,7 @@
         <div>
           <div class="tag">[ <b>Editor</b> ]</div>
           <h2 style="margin-top:8px">Editor Rekaman</h2>
-          <p>Pilih rekaman WAV, seret waveform untuk memilih potongan, lalu simpan hasilnya sebagai berkas baru.</p>
+          <p>Pilih rekaman M4A, MP3, FLAC, atau WAV, seret waveform untuk memilih potongan, lalu simpan hasilnya sebagai berkas baru.</p>
         </div>
         <div class="head-actions">
           <button class="btn" id="btn-editor-wav">Simpan WAV Potongan</button>
@@ -1329,7 +1329,7 @@
       <div class="glass editor-card">
         <div class="editor-top">
           <div class="form-field">
-            <label for="editor-select">Rekaman WAV</label>
+            <label for="editor-select">Rekaman</label>
             <select id="editor-select" data-no-translate></select>
           </div>
           <button class="btn" id="btn-editor-open-rec">Buka Arsip Rekaman</button>
@@ -1337,7 +1337,7 @@
         <div class="editor-file" id="editor-file" data-no-translate></div>
         <div class="wave-wrap" id="editor-wave-wrap" dir="ltr">
           <canvas id="editor-wave"></canvas>
-          <div class="wave-empty" id="editor-wave-empty">Pilih rekaman WAV di atas, atau tekan Edit pada baris rekaman di arsip.</div>
+          <div class="wave-empty" id="editor-wave-empty">Pilih rekaman di atas, atau tekan Edit pada baris rekaman di arsip.</div>
         </div>
         <p class="wave-hint">Klik untuk memindah posisi putar. Seret untuk memilih potongan, seret garis hijau untuk menggeser batasnya.</p>
         <div class="editor-grid">
@@ -1405,8 +1405,10 @@
       </div>
       <div style="display:flex;gap:9px;align-items:center">
         <button class="btn filter-chip on" data-filter="all" style="padding:8px 15px">Semua</button>
-        <button class="btn filter-chip" data-filter="WAV" style="padding:8px 15px">WAV</button>
+        <button class="btn filter-chip" data-filter="M4A" style="padding:8px 15px">M4A</button>
         <button class="btn filter-chip" data-filter="MP3" style="padding:8px 15px">MP3</button>
+        <button class="btn filter-chip" data-filter="FLAC" style="padding:8px 15px">FLAC</button>
+        <button class="btn filter-chip" data-filter="WAV" style="padding:8px 15px">WAV</button>
         <span style="margin-left:auto;font-size:14px;color:var(--muted)" id="rec-count"></span>
       </div>
       <div class="glass" style="padding:10px;flex:1;overflow:hidden" id="rec-list"></div>
@@ -1437,7 +1439,7 @@
         <div class="glass empty-state">
           <div class="tag">[ <b>Draf</b> ]</div>
           <h3>Belum ada draf</h3>
-          <p>Hasil potongan editor tersimpan sebagai berkas baru di arsip Rekaman. Berkas WAV asli tetap utuh.</p>
+          <p>Hasil potongan editor tersimpan sebagai berkas baru di arsip Rekaman. Berkas asli tetap utuh.</p>
           <div class="empty-tools">
             <button class="btn lime" data-goto="rekaman">Lihat Rekaman</button>
           </div>
@@ -1475,6 +1477,16 @@
                 <p class="folder-note">Rekaman berikutnya tersimpan di sini. Rekaman lama tidak dipindah, dan daftar Rekaman hanya menampilkan berkas di folder ini.</p>
                 <p class="folder-error" id="settings-folder-error" hidden></p>
               </div>
+              <div class="device-row">
+                <label for="recording-format-select">Format rekaman</label>
+                <select id="recording-format-select">
+                  <option value="m4a">M4A (AAC 128 kbps) — ±58 MB/jam</option>
+                  <option value="mp3">MP3 (128 kbps) — ±58 MB/jam</option>
+                  <option value="flac">FLAC (tanpa hilang) — ±310 MB/jam</option>
+                  <option value="wav">WAV (penuh) — ±690 MB/jam</option>
+                </select>
+                <p class="folder-note" id="recording-format-note">M4A ramping dan jernih untuk kajian, langsung cocok dibagikan termasuk ke Telegram.</p>
+              </div>
               <div class="device-row device-row-inline">
                 <label for="lang-select">Bahasa antarmuka</label>
                 <select id="lang-select"><option value="id">Indonesia</option><option value="ar">العربية</option></select>
@@ -1487,7 +1499,7 @@
               <h3 class="ffmpeg-title" id="ffmpeg-title">Memeriksa FFmpeg…</h3>
               <span class="ffmpeg-version" id="ffmpeg-version" dir="ltr" data-no-translate></span>
             </div>
-            <p class="ffmpeg-detail" id="ffmpeg-detail" hidden>Dibutuhkan untuk siaran Icecast/RTMP dan ekspor MP3. Rekaman lokal tidak membutuhkannya.</p>
+            <p class="ffmpeg-detail" id="ffmpeg-detail" hidden>Dibutuhkan untuk siaran Icecast/Shoutcast/RTMP, format rekaman M4A/MP3/FLAC, dan ekspor MP3. Rekaman WAV tidak membutuhkannya.</p>
             <div class="ffmpeg-install" id="ffmpeg-install-wrap" hidden>
               <button class="btn lime" id="btn-install-ffmpeg">Pasang FFmpeg</button>
               <p class="ffmpeg-note">Satu klik lewat winget resmi Windows, perlu internet. Tidak ada yang dipasang sebelum kamu menyetujui.</p>
@@ -1509,7 +1521,7 @@
             <div class="tag">[ <b>Tujuan Siaran</b> ]</div>
             <button class="btn lime" id="btn-add-dest" aria-expanded="false" aria-controls="dest-form-wrap">+ Tambah Tujuan</button>
           </div>
-          <p class="settings-intro">Beri nama bebas, misalnya Radio Pondok. Pilih protokol sesuai server: Icecast untuk AzuraCast, RTMP untuk Telegram. Shoutcast dan SRT belum bisa disiarkan, pengaturannya baru bisa disimpan.</p>
+          <p class="settings-intro">Beri nama bebas, misalnya Radio Pondok. Pilih protokol sesuai server: Icecast untuk AzuraCast, Shoutcast untuk DNAS 1 dan 2, RTMP untuk Telegram. SRT belum bisa disiarkan, pengaturannya baru bisa disimpan.</p>
           <div class="dest-list" id="dest-list"><div class="empty-note">Belum ada tujuan. Tekan + Tambah Tujuan untuk mulai.</div></div>
 
           <div id="dest-form-wrap" hidden>
@@ -1525,7 +1537,7 @@
                 <select id="dest-protocol">
                   <option value="icecast">Icecast (termasuk AzuraCast)</option>
                   <option value="rtmp">RTMP (termasuk Telegram)</option>
-                  <option value="shoutcast">Shoutcast (belum aktif)</option>
+                  <option value="shoutcast">Shoutcast (DNAS 1 &amp; 2)</option>
                   <option value="srt">SRT (belum aktif)</option>
                 </select>
               </div>
@@ -1533,19 +1545,26 @@
               <div class="form-field" data-protos="icecast shoutcast">
                 <label>Host server</label>
                 <input id="dest-host" placeholder="radio.contoh.id" autocomplete="off" dir="ltr">
-                <small>Tanpa https://. Contoh: radio.pondok.id</small>
+                <small id="dest-host-note">Tanpa https://. Contoh: radio.contoh.id</small>
               </div>
               <div class="form-field" data-protos="icecast shoutcast">
-                <label>Port</label>
+                <label id="dest-port-label">Port</label>
                 <input id="dest-port" type="number" min="1" max="65535" placeholder="8005" dir="ltr">
+                <small id="dest-port-note" hidden></small>
               </div>
-              <div class="form-field" data-protos="icecast shoutcast">
+              <div class="form-field" data-protos="icecast">
                 <label>Mount</label>
                 <input id="dest-mount" placeholder="/" autocomplete="off" dir="ltr">
               </div>
-              <div class="form-field" data-protos="icecast">
-                <label>Nama pengguna DJ</label>
+              <div class="form-field" data-protos="shoutcast">
+                <label>Stream ID</label>
+                <input id="dest-stream-id" type="number" min="1" step="1" placeholder="1" dir="ltr">
+                <small>DNAS 2: nomor stream dari panel, biasanya 1. DNAS 1 selalu 1.</small>
+              </div>
+              <div class="form-field" data-protos="icecast shoutcast">
+                <label id="dest-username-label">Nama pengguna DJ</label>
                 <input id="dest-username" placeholder="Nama pengguna DJ" autocomplete="off" dir="ltr">
+                <small id="dest-username-note" hidden></small>
               </div>
               <div class="form-field full" data-protos="rtmp srt">
                 <label id="dest-server-label">Alamat server RTMP</label>
@@ -1625,7 +1644,7 @@
     <div class="rail-page" id="rail-editor">
       <div class="rail-card glass">
         <div class="tag">[ <b>Status Editor</b> ]</div>
-        <h3 id="editor-rail-title">Pilih rekaman WAV</h3>
+        <h3 id="editor-rail-title">Pilih rekaman</h3>
         <div style="margin-top:8px">
           <div class="kv"><span>Durasi</span><b id="editor-rail-duration">—</b></div>
           <div class="kv"><span>Potongan</span><b id="editor-rail-selection">—</b></div>
@@ -1667,8 +1686,8 @@
       </div>
       <div class="rail-card glass">
         <div class="tag">[ <b>Editor</b> ]</div>
-        <h3>Edit rekaman WAV</h3>
-        <p>Tekan Edit pada baris rekaman WAV untuk memotong dan ekspor MP3. Berkas asli tetap utuh.</p>
+        <h3>Edit rekaman</h3>
+        <p>Tekan Edit pada baris rekaman untuk memotong dan ekspor MP3. Semua format bisa diedit, berkas asli tetap utuh.</p>
         <button class="btn" style="margin-top:14px;width:100%" data-goto="editor">Buka Editor</button>
       </div>
     </div>
@@ -1686,7 +1705,7 @@
       <div class="rail-card glass">
         <div class="tag">[ <b>Yang Bisa Sekarang</b> ]</div>
         <ul>
-          <li><b>Rekam lokal</b> WAV dari halaman Live &amp; Rekam</li>
+          <li><b>Rekam lokal</b> M4A, MP3, FLAC, atau WAV dari halaman Live &amp; Rekam</li>
           <li><b>Putar ulang</b> rekaman dari halaman Rekaman</li>
           <li><b>Siaran</b> ke tujuan Icecast dan RTMP yang aktif</li>
         </ul>
@@ -1710,7 +1729,7 @@
           <span class="about-badge" data-no-translate>Written in Rust</span>
         </div>
         <div class="about-tagline">Rekaman aman, siaran tenang.</div>
-        <p class="about-desc">Aplikasi operator kajian untuk Windows: rekaman lokal selalu jalan, siaran Icecast dan RTMP berjalan sebagai cabang terpisah.</p>
+        <p class="about-desc">Aplikasi operator kajian untuk Windows: rekaman lokal selalu jalan, siaran Icecast, Shoutcast, dan RTMP berjalan sebagai cabang terpisah.</p>
         <div style="margin-top:10px">
           <div class="kv"><span>Versi Kalam</span><b id="about-version" dir="ltr">—</b></div>
           <div class="kv"><span>Pengembang</span><b data-no-translate>Aarsy Digital Media</b></div>
@@ -1846,6 +1865,16 @@
   /* sakelar ditangani blok interaktif di bawah */
 
   /* ---------- nama berkas mengikuti judul ---------- */
+  var nowPlayingTimer = null;
+  function pushNowPlaying(){
+    if(!invoke) return;
+    clearTimeout(nowPlayingTimer);
+    nowPlayingTimer = setTimeout(function(){
+      invoke("set_now_playing", { title: nowPlayingText() }).catch(function(){});
+    }, 600);
+  }
+  $("#title-input").addEventListener("input", pushNowPlaying);
+  $("#speaker-input").addEventListener("input", pushNowPlaying);
   $("#title-input").addEventListener("input", function(e){
     var slug = e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "kajian";
     var name = "2026-12-14_" + slug + ".wav";
@@ -1947,7 +1976,7 @@
     var badge = $("#live-badge");
     badge.textContent = "LIVE";
     badge.style.color = "#fff"; badge.style.background = "var(--red)"; badge.style.borderColor = "var(--red)";
-    setBranch("rec", "Merekam", "state-rec", "WAV lokal berjalan. Internet putus tidak menghentikan rekaman.", "Merekam", "rec");
+    setBranch("rec", "Merekam", "state-rec", "Rekaman lokal berjalan. Internet putus tidak menghentikan rekaman.", "Merekam", "rec");
     if(branchOn.radio) setBranch("radio", "Menghubungkan…", "state-wait", "Menyambung ke tujuan Icecast…", "Sambung…", "wait");
     if(branchOn.tele) setBranch("tele", "Menghubungkan…", "state-wait", "Mengirim poster dan audio ke tujuan RTMP…", "Sambung…", "wait");
     addLog("<b>Sesi dimulai.</b> Rekaman lokal berjalan lebih dulu.");
@@ -2190,7 +2219,7 @@
 <script>
 /* ===== jembatan aplikasi nyata (Tauri) =====
    Bagian yang berfungsi: perangkat mic, meter langsung, rekam
-   WAV lokal, daftar rekaman, tujuan siaran generik. */
+   rekaman lokal semua format, daftar rekaman, tujuan siaran generik. */
 (function(){
   "use strict";
   var $ = function(s){ return document.querySelector(s); };
@@ -2515,8 +2544,8 @@
           '<button type="button" class="rec-play" data-play="' + recordings.indexOf(r) + '" aria-label="Putar ' + esc(r.title) + '">' +
           '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>' +
           '<div class="rec-main"><b>' + esc(r.title) + '</b><small>' + esc(r.file_name) + ' · ' + dateText + '</small></div>' +
-          '<span class="status-chip' + (r.kind === "WAV" ? " draft" : "") + '">' + esc(r.kind) + '</span>' +
-          (r.kind === "WAV" ? '<button type="button" class="btn rec-edit" data-edit="' + recordings.indexOf(r) + '">Edit</button>' : '') +
+          '<span class="status-chip">' + esc(r.kind) + '</span>' +
+          '<button type="button" class="btn rec-edit" data-edit="' + recordings.indexOf(r) + '">Edit</button>' +
           '<div class="rec-meta">' + (r.duration_seconds ? fmtDur(r.duration_seconds) : "durasi belum terbaca") + '<br>' + fmtMB(r.size_bytes) + '</div>' +
           '</div>';
       }).join("");
@@ -2573,15 +2602,15 @@
      normalisasi, penanda bab, ekspor WAV/MP3 ---------- */
   var ed = { info:null, start:0, end:0, playhead:0, chapters:[], busy:false, playUntil:null, pendingSeek:null };
   function edEl(id){ return document.getElementById(id); }
-  function edWavRecordings(){ return recordings.filter(function(r){ return r.kind === "WAV"; }); }
+  function edRecordings(){ return recordings.slice(); }
   function editorRefreshSelect(){
     var sel = edEl("editor-select"); if(!sel) return;
     var current = ed.info ? ed.info.file_name : sel.value;
-    var wavs = edWavRecordings();
+    var wavs = edRecordings();
     sel.innerHTML = "";
     if(!wavs.length){
       var opt = document.createElement("option");
-      opt.value = ""; opt.textContent = "Belum ada rekaman WAV";
+      opt.value = ""; opt.textContent = "Belum ada rekaman";
       sel.appendChild(opt);
       return;
     }
@@ -2784,7 +2813,7 @@
   }
   function edExport(kind){
     if(ed.busy) return;
-    if(!ed.info){ toast("Pilih rekaman WAV dulu di editor."); return; }
+    if(!ed.info){ toast("Pilih rekaman dulu di editor."); return; }
     if(recording){ toast("Berhenti merekam dulu sebelum mengekspor."); return; }
     if(ed.end - ed.start < 0.1){ toast("Potongan terlalu pendek; pilih minimal 0,1 detik."); return; }
     if(!invoke){ toast("Editor hanya berjalan di aplikasi Kalam."); return; }
@@ -2823,7 +2852,7 @@
       edSyncInputs(); edDraw();
     });
     edEl("btn-editor-play").addEventListener("click", function(){
-      if(!ed.info){ toast("Pilih rekaman WAV dulu di editor."); return; }
+      if(!ed.info){ toast("Pilih rekaman dulu di editor."); return; }
       if(playerPlaying && playerRec && playerRec.file_name === ed.info.file_name){
         audio.pause(); ed.playUntil = null; return;
       }
@@ -2831,7 +2860,7 @@
       edSeek(ed.start, true);
     });
     edEl("btn-editor-mark").addEventListener("click", function(){
-      if(!ed.info){ toast("Pilih rekaman WAV dulu di editor."); return; }
+      if(!ed.info){ toast("Pilih rekaman dulu di editor."); return; }
       var at = (playerRec && playerRec.file_name === ed.info.file_name)
         ? (audio.currentTime || 0) : ed.playhead;
       ed.chapters.push({ seconds: at, label: "Bab " + (ed.chapters.length + 1) });
@@ -2840,7 +2869,7 @@
       toast("Penanda bab pada " + fmtDur(at) + ". Tekan Simpan Penanda agar tersimpan bersama rekaman.");
     });
     edEl("btn-editor-save-meta").addEventListener("click", function(){
-      if(!ed.info){ toast("Pilih rekaman WAV dulu di editor."); return; }
+      if(!ed.info){ toast("Pilih rekaman dulu di editor."); return; }
       if(!invoke){ toast("Editor hanya berjalan di aplikasi Kalam."); return; }
       var req = edRequest();
       invoke("editor_save_meta", {
@@ -2938,7 +2967,7 @@
     st.className = "b-state " + (on ? "state-rec" : "state-ready");
     st.innerHTML = '<span class="dot' + (on ? " rec" : "") + '"></span>' + (on ? "Merekam" : "Siap merekam");
     $("#detail-rec").textContent = on
-      ? "WAV lokal berjalan: " + (info && info.file_name || "")
+      ? "Rekaman " + (info && info.format || "") + " lokal berjalan: " + (info && info.file_name || "")
       : "Tersimpan di folder rekaman laptop ini, tanpa internet.";
     setSide("rec", on ? "Merekam" : "Siap", on ? "rec" : "");
     if(on && info){
@@ -3010,7 +3039,7 @@
     var f = fmtClock(recordingElapsed());
     openModal("Konfirmasi", "Berhenti merekam?",
       "Rekaman sudah berjalan <b style='color:var(--ink)'>" + f.main + f.sec + "</b> dengan " +
-      markCount + " penanda. Berkas WAV difinalisasi dan tersimpan di laptop ini.",
+      markCount + " penanda. Berkas difinalisasi dan tersimpan di laptop ini.",
       "Ya, berhenti", "Batal");
   }
   modalOk.addEventListener("click", function(){
@@ -3122,12 +3151,33 @@
     ffVer.textContent = ff.found ? String(ff.version || "").replace(/^ffmpeg version\s*/i, "").split(" ")[0] : "";
     ffVer.title = ff.path || "";
     var ffDetail = $("#ffmpeg-detail");
-    ffDetail.textContent = "Dibutuhkan untuk siaran Icecast/RTMP dan ekspor MP3. Rekaman lokal tidak membutuhkannya.";
+    ffDetail.textContent = "Dibutuhkan untuk siaran Icecast/Shoutcast/RTMP, format rekaman M4A/MP3/FLAC, dan ekspor MP3. Rekaman WAV tidak membutuhkannya.";
     ffDetail.hidden = !!ff.found;
     if(!ffmpegInstalling){
       $("#ffmpeg-install-wrap").hidden = !!ff.found;
       $("#ffmpeg-manual-wrap").hidden = !!ff.found;
     }
+    var recFormat = view.recording_format || "m4a";
+    var recFormatLabel = { m4a:"M4A", mp3:"MP3", flac:"FLAC", wav:"WAV" }[recFormat] || "M4A";
+    var formatSel = $("#recording-format-select");
+    if(formatSel) formatSel.value = recFormat;
+    var formatNotes = {
+      m4a: "M4A ramping dan jernih untuk kajian, langsung cocok dibagikan termasuk ke Telegram.",
+      mp3: "MP3 ramping dan dikenal di mana-mana, cocok dibagikan ke pendengar.",
+      flac: "FLAC tanpa hilang kualitas untuk arsip, jauh lebih ramping dari WAV.",
+      wav: "WAV penuh tanpa kompresi dan jalan tanpa FFmpeg, tetapi berkasnya paling besar."
+    };
+    var formatNote = $("#recording-format-note");
+    if(formatNote){
+      formatNote.textContent = formatNotes[recFormat] +
+        (recFormat !== "wav" && !ff.found
+          ? " Format ini membutuhkan FFmpeg yang belum ada; pasang di panel FFmpeg atau pilih WAV."
+          : "");
+    }
+    var recSub = $("#rec-format-sub");
+    if(recSub) recSub.textContent = recFormatLabel + " di laptop pondok";
+    var recNode = $("#rec-format-node");
+    if(recNode) recNode.textContent = "Rekaman " + recFormatLabel;
     renderDestinations();
     renderBranchSummaries();
   }
@@ -3137,7 +3187,11 @@
       .catch(function(e){ toast("Pengaturan gagal dimuat: " + e); });
   }
   function destMeta(d){
-    if(d.protocol === "icecast" || d.protocol === "shoutcast"){
+    if(d.protocol === "shoutcast"){
+      return esc(d.host || "host belum diisi") + ":" + (d.port || "—") +
+        " · Stream ID " + (d.stream_id || 1) + " · " + d.bitrate_kbps + " kbps";
+    }
+    if(d.protocol === "icecast"){
       return esc(d.host || "host belum diisi") + ":" + (d.port || "—") + " · mount " +
         esc(d.mount || "/") + " · " + d.bitrate_kbps + " kbps";
     }
@@ -3151,7 +3205,7 @@
     } else {
       list.innerHTML = dests.map(function(d){
         var st = statusOf(d.id) || { state:"off", detail:"Belum dimulai." };
-        var soon = d.protocol === "shoutcast" || d.protocol === "srt";
+        var soon = d.protocol === "srt";
         return '<div class="dest-card' + (d.enabled ? "" : " is-skipped") + '" data-dest-card="' + esc(d.id) + '">' +
           '<div class="dest-head"><span class="dot ' + (st.state === "live" ? "on" : st.state === "connecting" || st.state === "reconnecting" ? "wait" : "") + '"></span>' +
           '<b>' + esc(d.name) + '</b><span class="proto-chip' + (soon ? " soon" : "") + '">' + protoLabel[d.protocol] + (soon ? " · belum aktif" : "") + '</span>' +
@@ -3249,7 +3303,7 @@
     wrap.innerHTML = dests.map(function(d){
         var st = statusOf(d.id) || { state:"off" };
         var on = d.running || st.state === "live" || st.state === "connecting" || st.state === "reconnecting";
-        var soon = d.protocol === "shoutcast" || d.protocol === "srt";
+        var soon = d.protocol === "srt";
         var stClass = st.state === "live" ? " st-live"
           : (st.state === "connecting" || st.state === "reconnecting") ? " st-wait"
           : st.state === "error" ? " st-error" : "";
@@ -3280,7 +3334,7 @@
         var id = el.getAttribute("data-dest-switch");
         var d = dests.filter(function(x){ return x.id === id; })[0];
         if(!d) return;
-        if(d.protocol === "shoutcast" || d.protocol === "srt"){
+        if(d.protocol === "srt"){
           toast(protoLabel[d.protocol] + " belum aktif di tahap ini.");
           return;
         }
@@ -3307,23 +3361,27 @@
   }
   function renderBranchSummaries(){
     var dests = settingsView ? settingsView.destinations : [];
-    [["icecast","radio"],["rtmp","tele"]].forEach(function(pair){
+    [["radio","radio"],["rtmp","tele"]].forEach(function(pair){
       var proto = pair[0], key = pair[1];
-      var group = dests.filter(function(d){ return d.protocol === proto; });
+      var group = dests.filter(function(d){
+        return proto === "radio"
+          ? (d.protocol === "icecast" || d.protocol === "shoutcast")
+          : d.protocol === proto;
+      });
       var title = $("#branch-" + key + "-title");
       var state = $("#state-" + key);
       var detail = $("#detail-" + key);
-      var allBtn = $("#btn-" + (proto === "icecast" ? "icecast" : "rtmp") + "-all");
+      var allBtn = $("#btn-" + (proto === "radio" ? "icecast" : "rtmp") + "-all");
       if(allBtn){
         allBtn.disabled = !group.length;
         allBtn.textContent = group.length ? "Mulai tujuan aktif" : "Belum ada tujuan aktif";
       }
       if(!group.length){
-        title.textContent = proto === "icecast" ? "Tujuan Icecast" : "Tujuan RTMP";
+        title.textContent = proto === "radio" ? "Tujuan Radio" : "Tujuan RTMP";
         state.className = "b-state state-off";
         state.innerHTML = '<span class="dot"></span>Belum ada tujuan';
-        detail.textContent = proto === "icecast"
-          ? "Tambahkan di Pengaturan, misalnya untuk server AzuraCast."
+        detail.textContent = proto === "radio"
+          ? "Tambahkan di Pengaturan, misalnya server AzuraCast atau Shoutcast DNAS."
           : "Tambahkan di Pengaturan, misalnya untuk Live Stream Telegram. Bisa beberapa sekaligus.";
         setSide(key, "—", "");
         return;
@@ -3357,9 +3415,15 @@
     var anyLive = dests.some(function(d){ var st = statusOf(d.id); return st && st.state === "live"; });
     $("#app-sublabel").textContent = anyLive ? "Siaran berjalan" : "Tujuan siaran belum dimulai";
   }
+  function nowPlayingText(){
+    var title = ($("#title-input").value || "").trim();
+    var speaker = ($("#speaker-input").value || "").trim();
+    if(title && speaker) return title + " — " + speaker;
+    return title || speaker || null;
+  }
   function startDestination(id){
     if(!invoke){ toast("Buka lewat aplikasi Kalam untuk memulai siaran."); return; }
-    invoke("start_destination", { id:id })
+    invoke("start_destination", { id:id, nowPlaying: nowPlayingText() })
       .then(function(view){
         applySettings(view);
         var d = view.destinations.filter(function(x){ return x.id === id; })[0];
@@ -3370,12 +3434,14 @@
   }
   function startEnabled(protocol){
     if(!invoke){ toast("Buka lewat aplikasi Kalam untuk memulai siaran."); return; }
-    invoke("start_enabled_destinations", { protocol: protocol })
+    invoke("start_enabled_destinations", { protocol: protocol, nowPlaying: nowPlayingText() })
       .then(function(view){ applySettings(view); toast("Tujuan aktif dimulai."); })
       .catch(function(e){ toast(String(e)); refreshSettings(); });
   }
   var btnIce = clone($("#btn-icecast-all"));
-  if(btnIce) btnIce.addEventListener("click", function(){ startEnabled("icecast"); });
+  if(btnIce) btnIce.addEventListener("click", function(){
+    startEnabled("icecast"); startEnabled("shoutcast");
+  });
   var btnRtmp = clone($("#btn-rtmp-all"));
   if(btnRtmp) btnRtmp.addEventListener("click", function(){ startEnabled("rtmp"); });
 
@@ -3385,12 +3451,37 @@
       el.hidden = el.getAttribute("data-protos").split(" ").indexOf(proto) < 0;
     });
     var note = $("#dest-proto-note");
-    if(proto === "shoutcast" || proto === "srt"){
+    if(proto === "srt"){
       note.hidden = false;
       note.textContent = protoLabel[proto] + " belum aktif di tahap ini. Pengaturan di bawah bisa disimpan sebagai struktur, tetapi tujuan ini belum bisa memulai siaran.";
+    } else if(proto === "shoutcast"){
+      note.hidden = false;
+      note.textContent = "Live mengambil alih putaran harian: jeda atau hentikan dulu putaran harian (Liquidsoap/AutoDJ), atau masuk dengan login DJ prioritas dari panel, lalu mulai tujuan ini. Kalam tidak menendang sumber lain; bila stream masih dipakai, Kalam menunggu dan menyambung ulang sendiri begitu stream bebas. Judul kajian terkirim sebagai judul yang sedang diputar dan diperbarui saat judul berubah.";
     } else {
       note.hidden = true;
       note.textContent = "";
+    }
+    $("#dest-port-label").textContent =
+      proto === "shoutcast" ? "Port pendengar" : "Port";
+    var portNote = $("#dest-port-note");
+    if(proto === "shoutcast"){
+      portNote.hidden = false;
+      portNote.textContent = "Port yang dipakai pendengar, biasanya 8000. Kalam menyambung sumber ke port di atasnya secara otomatis.";
+      $("#dest-port").placeholder = "8000";
+    } else {
+      portNote.hidden = true;
+      portNote.textContent = "";
+      $("#dest-port").placeholder = "8005";
+    }
+    $("#dest-username-label").textContent =
+      proto === "shoutcast" ? "Nama pengguna DJ (boleh kosong)" : "Nama pengguna DJ";
+    var userNote = $("#dest-username-note");
+    if(proto === "shoutcast"){
+      userNote.hidden = false;
+      userNote.textContent = "Isi hanya bila panel memberi login DJ. Kosongkan bila server hanya memberi kata sandi sumber.";
+    } else {
+      userNote.hidden = true;
+      userNote.textContent = "";
     }
     $("#dest-server-label").textContent =
       proto === "srt" ? "Alamat server SRT" : "Alamat server RTMP";
@@ -3401,10 +3492,9 @@
     $("#dest-secret-label").textContent =
       proto === "rtmp" ? "Stream Key" :
       proto === "srt" ? "Passphrase SRT" :
-      proto === "shoutcast" ? "Kata sandi source" : "Kata sandi DJ";
+      proto === "shoutcast" ? "Kata sandi sumber Shoutcast" : "Kata sandi DJ";
     $("#btn-save-dest").textContent =
-      (proto === "shoutcast" || proto === "srt")
-        ? "Simpan Struktur (belum aktif)" : "Simpan Tujuan";
+      proto === "srt" ? "Simpan Struktur (belum aktif)" : "Simpan Tujuan";
   }
   var posterPreviewToken = 0;
   function posterFileName(path){
@@ -3472,6 +3562,7 @@
     $("#dest-port").value = d && d.port ? d.port : "";
     $("#dest-mount").value = d ? (d.mount || "/") : "/";
     $("#dest-username").value = d ? (d.username || "") : "";
+    $("#dest-stream-id").value = d ? (d.stream_id || 1) : 1;
     $("#dest-server-url").value = d ? (d.server_url || "") : "";
     $("#dest-poster-path").value = d ? (d.poster_path || "") : "";
     showSavedPoster(d ? (d.poster_path || "") : "");
@@ -3544,6 +3635,7 @@
       port: Number($("#dest-port").value || 0),
       mount: $("#dest-mount").value.trim() || "/",
       username: $("#dest-username").value.trim(),
+      stream_id: Number($("#dest-stream-id").value || 1),
       server_url: $("#dest-server-url").value.trim(),
       poster_path: $("#dest-poster-path").value,
       bitrate_kbps: Number($("#dest-bitrate").value)
@@ -3579,6 +3671,25 @@
       refreshRecordings();
       toast("Folder rekaman kembali ke folder bawaan. Berkas di folder sebelumnya tidak dipindah.");
     }).catch(function(e){ toast(String(e)); });
+  });
+
+  /* ---------- format rekaman lokal ---------- */
+  var recordingFormatSel = $("#recording-format-select");
+  if(recordingFormatSel) recordingFormatSel.addEventListener("change", function(){
+    if(!invoke){ toast("Buka lewat aplikasi Kalam untuk mengganti format rekaman."); return; }
+    if(recording){
+      toast("Berhenti merekam dulu sebelum mengganti format rekaman.");
+      refreshSettings();
+      return;
+    }
+    var chosen = recordingFormatSel.value;
+    recordingFormatSel.disabled = true;
+    invoke("set_recording_format", { format: chosen }).then(function(view){
+      applySettings(view);
+      var label = { m4a:"M4A", mp3:"MP3", flac:"FLAC", wav:"WAV" }[chosen] || chosen;
+      toast("Format rekaman diganti ke " + label + ". Berlaku untuk rekaman berikutnya.");
+    }).catch(function(e){ toast(String(e)); refreshSettings(); })
+    .then(function(){ recordingFormatSel.disabled = false; });
   });
 
   /* ---------- pasang FFmpeg satu klik ---------- */
@@ -3864,6 +3975,34 @@
     "Preset perangkat dan siaran. Rahasia tidak ditampilkan dan tidak disimpan di sini.":"إعدادات الجهاز والبثّ. الأسرار لا تُعرَض ولا تُحفَظ هنا.",
     "Perangkat":"الجهاز","Mikrofon":"الميكروفون","Memuat perangkat…":"جارٍ تحميل الأجهزة…",
     "Format audio":"صيغة الصوت","Folder rekaman":"مجلد التسجيلات",
+    "Format rekaman":"صيغة التسجيل",
+    "M4A (AAC 128 kbps) — ±58 MB/jam":"M4A (AAC 128 kbps) — ±58 MB/ساعة",
+    "MP3 (128 kbps) — ±58 MB/jam":"MP3 (128 kbps) — ±58 MB/ساعة",
+    "FLAC (tanpa hilang) — ±310 MB/jam":"FLAC (دون فقدان) — ±310 MB/ساعة",
+    "WAV (penuh) — ±690 MB/jam":"WAV (كامل) — ±690 MB/ساعة",
+    "M4A ramping dan jernih untuk kajian, langsung cocok dibagikan termasuk ke Telegram.":"M4A خفيف وواضح للدروس، ومناسب للمشاركة مباشرة بما في ذلك تيليغرام.",
+    "MP3 ramping dan dikenal di mana-mana, cocok dibagikan ke pendengar.":"MP3 خفيف ومعروف في كل مكان، ومناسب للمشاركة مع المستمعين.",
+    "FLAC tanpa hilang kualitas untuk arsip, jauh lebih ramping dari WAV.":"FLAC دون فقدان الجودة للأرشيف، وأخفّ بكثير من WAV.",
+    "WAV penuh tanpa kompresi dan jalan tanpa FFmpeg, tetapi berkasnya paling besar.":"WAV كامل دون ضغط ويعمل دون FFmpeg، لكن ملفه الأكبر.",
+    "Format ini membutuhkan FFmpeg yang belum ada; pasang di panel FFmpeg atau pilih WAV.":"تحتاج هذه الصيغة إلى FFmpeg غير الموجود بعد؛ ثبِّته من لوحة FFmpeg أو اختر WAV.",
+    "M4A di laptop pondok":"M4A على حاسوب المعهد","MP3 di laptop pondok":"MP3 على حاسوب المعهد",
+    "FLAC di laptop pondok":"FLAC على حاسوب المعهد","WAV di laptop pondok":"WAV على حاسوب المعهد",
+    "Rekaman M4A":"تسجيل M4A","Rekaman MP3":"تسجيل MP3","Rekaman FLAC":"تسجيل FLAC",
+    "Pilih rekaman M4A, MP3, FLAC, atau WAV, seret waveform untuk memilih potongan, lalu simpan hasilnya sebagai berkas baru.":"اختر تسجيل M4A أو MP3 أو FLAC أو WAV، واسحب الموجة الصوتية لاختيار المقطع، ثم احفظ النتيجة ملفًا جديدًا.",
+    "Pilih rekaman di atas, atau tekan Edit pada baris rekaman di arsip.":"اختر تسجيلًا أعلاه، أو اضغط «تحرير» على صفّ التسجيل في الأرشيف.",
+    "Hasil potongan editor tersimpan sebagai berkas baru di arsip Rekaman. Berkas asli tetap utuh.":"تُحفَظ مقاطع المحرِّر ملفات جديدة في أرشيف التسجيلات. يبقى الملف الأصلي كاملًا.",
+    "Pilih rekaman":"اختر تسجيلًا","Edit rekaman":"تحرير تسجيل",
+    "Tekan Edit pada baris rekaman untuk memotong dan ekspor MP3. Semua format bisa diedit, berkas asli tetap utuh.":"اضغط «تحرير» على صفّ التسجيل للقصّ وتصدير MP3. كل الصيغ قابلة للتحرير، ويبقى الملف الأصلي كاملًا.",
+    "Belum ada rekaman":"لا تسجيلات بعد",
+    "Pilih rekaman dulu di editor.":"اختر تسجيلًا أولًا في المحرِّر.",
+    "Rekaman lokal berjalan. Internet putus tidak menghentikan rekaman.":"التسجيل المحلي جارٍ. انقطاع الإنترنت لا يوقف التسجيل.",
+    "Dibutuhkan untuk siaran Icecast/Shoutcast/RTMP, format rekaman M4A/MP3/FLAC, dan ekspor MP3. Rekaman WAV tidak membutuhkannya.":"مطلوب لبثّ Icecast/Shoutcast/RTMP وصيغ التسجيل M4A/MP3/FLAC وتصدير MP3. تسجيل WAV لا يحتاجه.",
+    "Buka lewat aplikasi Kalam untuk mengganti format rekaman.":"افتح عبر تطبيق كلام لتغيير صيغة التسجيل.",
+    "Berhenti merekam dulu sebelum mengganti format rekaman.":"أوقف التسجيل قبل تغيير صيغة التسجيل.",
+    "Format rekaman diganti ke":"غُيِّرت صيغة التسجيل إلى",
+    "Berlaku untuk rekaman berikutnya.":"يسري على التسجيل التالي.",
+    "lokal berjalan:":"المحلي جارٍ:",
+    "penanda. Berkas difinalisasi dan tersimpan di laptop ini.":"علامات. يُنهى الملف ويُحفَظ على هذا الحاسوب.",
     "Pilih Folder":"اختيار مجلد","Folder Bawaan":"المجلد الافتراضي",
     "Folder ini tidak ditemukan. Rekaman tidak akan dimulai sampai folder dipilih lagi atau kembali ke folder bawaan.":"هذا المجلد غير موجود. لن يبدأ التسجيل حتى تختار مجلدًا آخر أو تعود إلى المجلد الافتراضي.",
     "Jalur ini bukan folder. Rekaman tidak akan dimulai sampai folder dipilih lagi atau kembali ke folder bawaan.":"هذا المسار ليس مجلدًا. لن يبدأ التسجيل حتى تختار مجلدًا آخر أو تعود إلى المجلد الافتراضي.",
@@ -3980,11 +4119,11 @@
     "Tambahkan di Pengaturan, misalnya untuk server AzuraCast.":"أضفها في الإعدادات، لخادم AzuraCast مثلًا.",
     "Tambahkan di Pengaturan, misalnya untuk Live Stream Telegram. Bisa beberapa sekaligus.":"أضفها في الإعدادات، لبثّ تيليغرام المباشر مثلًا. ويمكن تشغيل عدة وجهات معًا.",
     "Tujuan server stream":"وجهة خادم البثّ","Tujuan channel":"وجهة القناة",
-    "Rekaman WAV lokal berjalan di laptop ini dan tidak tergantung internet. Tujuan Icecast dan RTMP berjalan sebagai cabang sendiri; satu tujuan putus tidak menghentikan rekaman dan tujuan lain.":"يبقى التسجيل المحلي جاريًا حتى لو انقطع الإنترنت أو انقطعت وجهة بثّ.",
+    "Rekaman WAV lokal berjalan di laptop ini dan tidak tergantung internet. Tujuan Icecast, Shoutcast, dan RTMP berjalan sebagai cabang sendiri; satu tujuan putus tidak menghentikan rekaman dan tujuan lain.":"يبقى التسجيل المحلي جاريًا حتى لو انقطع الإنترنت أو انقطعت وجهة بثّ.",
     "Tujuan siaran belum dimulai":"لم تبدأ وجهات البثّ بعد","Siaran berjalan":"البثّ جارٍ",
     "Perangkat, tujuan siaran, FFmpeg, dan update. Kata sandi dan Stream Key tersimpan aman di sistem dan tidak ditampilkan lagi.":"الجهاز ووجهات البثّ وFFmpeg والتحديث. تُحفَظ كلمات المرور ومفاتيح البثّ بأمان في النظام ولا تُعرَض مجددًا.",
     "FFmpeg Pendamping":"FFmpeg المرافق","Memeriksa FFmpeg…":"جارٍ فحص FFmpeg…",
-    "Dibutuhkan untuk siaran Icecast/RTMP dan ekspor MP3. Rekaman lokal tidak membutuhkannya.":"يلزم لبثّ Icecast/RTMP وتصدير MP3. التسجيل المحلي لا يحتاجه.",
+    "Dibutuhkan untuk siaran Icecast/Shoutcast/RTMP dan ekspor MP3. Rekaman lokal tidak membutuhkannya.":"يلزم لبثّ Icecast/RTMP وتصدير MP3. التسجيل المحلي لا يحتاجه.",
     "Atau letakkan ffmpeg.exe di samping kalam.exe, atau pasang lewat PowerShell:":"أو ضع ffmpeg.exe بجانب kalam.exe، أو ثبِّته عبر PowerShell:",
     "FFmpeg siap":"FFmpeg جاهز","FFmpeg siap (bawaan)":"FFmpeg جاهز (مدمج)","FFmpeg siap, bawaan Kalam":"FFmpeg جاهز، مدمج مع كلام","FFmpeg siap, punya sendiri":"FFmpeg جاهز، من جهازك","FFmpeg belum ada":"FFmpeg غير موجود بعد","FFmpeg belum ditemukan":"لم يُعثر على FFmpeg","FFmpeg bawaan Kalam, untuk siaran Icecast/RTMP dan ekspor MP3. Tidak perlu memasang apa pun.":"FFmpeg مدمج مع كلام، لبثّ Icecast/RTMP وتصدير MP3. لا حاجة لتثبيت أي شيء.",
     "Cara manual":"الطريقة اليدوية","Pasang FFmpeg":"تثبيت FFmpeg","Memasang FFmpeg…":"جارٍ تثبيت FFmpeg…",
@@ -4008,7 +4147,7 @@
     "winget gagal memasang FFmpeg. Periksa koneksi internet, lalu coba lagi atau pakai jalan manual di bawah.":"فشل winget في تثبيت FFmpeg. تحقق من اتصال الإنترنت، ثم حاول مجددًا أو استخدم الطريقة اليدوية أدناه.",
     "Update Aplikasi":"تحديث التطبيق","Versi Kalam":"إصدار كلام",
     "Pengembang":"المطوِّر","Lisensi":"الترخيص","Repo GitHub":"مستودع GitHub","Rilis Terbaru":"أحدث إصدار",
-    "Aplikasi operator kajian untuk Windows: rekaman lokal selalu jalan, siaran Icecast dan RTMP berjalan sebagai cabang terpisah.":"تطبيق مشغِّل دروس لنظام Windows: التسجيل المحلي يعمل دائمًا، وبثّ Icecast وRTMP يعملان كفرعين منفصلين.",
+    "Aplikasi operator kajian untuk Windows: rekaman lokal selalu jalan, siaran Icecast, Shoutcast, dan RTMP berjalan sebagai cabang terpisah.":"تطبيق مشغِّل دروس لنظام Windows: التسجيل المحلي يعمل دائمًا، وبثّ Icecast وRTMP يعملان كفرعين منفصلين.",
     "Ikut membangun Kalam?":"هل تشارك في بناء كلام؟",
     "Kalam terbuka untuk kontribusi. Operator kajian, pengembang, penerjemah, dan penguji dipersilakan ikut — laporan bug, usulan, dan perbaikan kecil pun sangat berarti. Mulai dari panduan kontribusi, kami senang menyambutmu.":"كلام مفتوح للمساهمة. نرحّب بمشغِّلي الدروس والمطوِّرين والمترجمين والمختبِرين — تقارير الأخطاء والاقتراحات والإصلاحات الصغيرة تعني الكثير. ابدأ من دليل المساهمة، ويسعدنا استقبالك.",
     "Panduan Kontribusi":"دليل المساهمة",
@@ -4017,7 +4156,17 @@
     "Periksa Update":"فحص التحديث","Unduh Versi Baru":"تنزيل الإصدار الجديد",
     "Memeriksa versi terbaru…":"جارٍ فحص أحدث إصدار…",
     "+ Tambah Tujuan":"+ إضافة وجهة",
-    "Beri nama bebas, misalnya Radio Pondok. Pilih protokol sesuai server: Icecast untuk AzuraCast, RTMP untuk Telegram. Shoutcast dan SRT belum bisa disiarkan, pengaturannya baru bisa disimpan.":"سمِّها بحرية، مثل راديو المعهد. اختر البروتوكول حسب الخادم: Icecast لـAzuraCast وRTMP لتيليغرام. Shoutcast وSRT لا يمكن بثّهما بعد، يمكن حفظ إعداداتهما فقط.",
+    "Beri nama bebas, misalnya Radio Pondok. Pilih protokol sesuai server: Icecast untuk AzuraCast, Shoutcast untuk DNAS 1 dan 2, RTMP untuk Telegram. SRT belum bisa disiarkan, pengaturannya baru bisa disimpan.":"سمِّها بحرية، مثل راديو المعهد. اختر البروتوكول حسب الخادم: Icecast لـAzuraCast وShoutcast لـDNAS 1 و2 وRTMP لتيليغرام. SRT لا يمكن بثّه بعد، يمكن حفظ إعداداته فقط.",
+    "Shoutcast (DNAS 1 & 2)":"Shoutcast (DNAS 1 و2)","Tujuan Radio":"وجهات الراديو",
+    "Tambahkan di Pengaturan, misalnya server AzuraCast atau Shoutcast DNAS.":"أضفها في الإعدادات، لخادم AzuraCast أو Shoutcast DNAS مثلًا.",
+    "Port pendengar":"منفذ المستمعين",
+    "Port yang dipakai pendengar, biasanya 8000. Kalam menyambung sumber ke port di atasnya secara otomatis.":"المنفذ الذي يستخدمه المستمعون، عادة 8000. يتصل كلام بالمصدر على المنفذ الذي فوقه تلقائيًا.",
+    "DNAS 2: nomor stream dari panel, biasanya 1. DNAS 1 selalu 1.":"DNAS 2: رقم البثّ من اللوحة، عادة 1. DNAS 1 دائمًا 1.",
+    "Nama pengguna DJ (boleh kosong)":"اسم مستخدم DJ (يمكن تركه فارغًا)",
+    "Isi hanya bila panel memberi login DJ. Kosongkan bila server hanya memberi kata sandi sumber.":"املأه فقط إن أعطت اللوحة دخول DJ. اتركه فارغًا إن أعطى الخادم كلمة مرور المصدر فقط.",
+    "Kata sandi sumber Shoutcast":"كلمة مرور مصدر Shoutcast",
+    "Live mengambil alih putaran harian: jeda atau hentikan dulu putaran harian (Liquidsoap/AutoDJ), atau masuk dengan login DJ prioritas dari panel, lalu mulai tujuan ini. Kalam tidak menendang sumber lain; bila stream masih dipakai, Kalam menunggu dan menyambung ulang sendiri begitu stream bebas. Judul kajian terkirim sebagai judul yang sedang diputar dan diperbarui saat judul berubah.":"البثّ المباشر يتولّى من التشغيل اليومي: أوقف التشغيل اليومي مؤقتًا أو نهائيًا (Liquidsoap/AutoDJ)، أو ادخل بدخول DJ ذي أولوية من اللوحة، ثم ابدأ هذه الوجهة. لا يطرد كلام مصدرًا آخر؛ إن كان البثّ مشغولًا ينتظر كلام ويعيد الاتصال بنفسه حين يتحرّر البثّ. يُرسَل عنوان الدرس كعنوان يُشغَّل الآن ويُحدَّث عند تغيّر العنوان.",
+    "Dibutuhkan untuk siaran Icecast/Shoutcast/RTMP dan ekspor MP3. Rekaman lokal tidak membutuhkannya.":"يلزم لبثّ Icecast/Shoutcast/RTMP وتصدير MP3. التسجيل المحلي لا يحتاجه.",
     "Tujuan Baru":"وجهة جديدة","Ubah Tujuan":"تعديل الوجهة","Nama tujuan":"اسم الوجهة",
     "Mis. Radio Pondok":"مثال: راديو المعهد","Jenis protokol":"نوع البروتوكول",
     "Icecast (termasuk AzuraCast)":"Icecast (يشمل AzuraCast)",
@@ -4107,7 +4256,6 @@
     "Berkas tidak bisa diputar di aplikasi. Berkas tetap tersimpan:":"لا يمكن تشغيل الملف في التطبيق. يبقى الملف محفوظًا:",
     "Belum ada rekaman untuk diputar. Rekam dulu dari halaman Live & Rekam.":"لا تسجيلات للتشغيل. سجِّل أولًا من صفحة البثّ والتسجيل.",
     "Belum ada penanda. Tekan Tandai (M) saat kajian berjalan.":"لا علامات بعد. اضغط «علامة» (M) أثناء الدرس.",
-    "Shoutcast (belum aktif)":"Shoutcast (غير مفعّل بعد)",
     "SRT (belum aktif)":"SRT (غير مفعّل بعد)",
     "Nama pengguna DJ":"اسم مستخدم DJ",
     "Alamat server RTMP":"عنوان خادم RTMP","Alamat server SRT":"عنوان خادم SRT",

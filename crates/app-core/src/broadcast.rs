@@ -1,9 +1,10 @@
 //! Cabang siaran Kalam yang generik: tujuan bernama bebas dari
 //! operator dengan protokol pilihan. Icecast (termasuk server
-//! AzuraCast) dan RTMP (termasuk Live Stream Telegram) berfungsi;
-//! struktur Shoutcast dan SRT disiapkan dan dilaporkan jujur
-//! belum diaktifkan. Label status selalu mengikuti nama tujuan
-//! pilihan operator, bukan merek server tertentu.
+//! AzuraCast), Shoutcast DNAS 1 dan 2, dan RTMP (termasuk Live
+//! Stream Telegram) berfungsi; struktur SRT disiapkan dan
+//! dilaporkan jujur belum diaktifkan. Label status selalu
+//! mengikuti nama tujuan pilihan operator, bukan merek server
+//! tertentu.
 //!
 //! Prinsip cabang independen: capture mic diteruskan ke hub audio;
 //! rekaman lokal ditulis thread mesin sendiri, tiap cabang siaran
@@ -39,6 +40,7 @@ const SECRET_SERVICE: &str = "id.biz.kalam.app";
 /// aplikasi GUI tanpa konsol sendiri; tanpa CREATE_NO_WINDOW,
 /// Windows membuka jendela konsol hitam besar untuk winget dan
 /// FFmpeg. Kemajuan tetap diteruskan ke panel di aplikasi.
+#[allow(unused_mut)] // mut hanya dipakai di Windows
 pub(crate) fn hidden_command<S: AsRef<std::ffi::OsStr>>(program: S) -> Command {
     let mut cmd = Command::new(program);
     #[cfg(windows)]
@@ -134,7 +136,10 @@ impl Protocol {
     }
     /// Protokol yang mesin siarannya sudah aktif di versi ini.
     pub fn is_implemented(&self) -> bool {
-        matches!(self, Protocol::Icecast | Protocol::Rtmp)
+        matches!(
+            self,
+            Protocol::Icecast | Protocol::Rtmp | Protocol::Shoutcast
+        )
     }
 }
 
@@ -142,9 +147,15 @@ fn bawaan_ikut_disiarkan() -> bool {
     true
 }
 
+fn bawaan_stream_id() -> u32 {
+    1
+}
+
 /// Satu tujuan siaran generik. Nama diisi operator sendiri;
 /// kolom yang dipakai bergantung protokol:
-/// - Icecast/Shoutcast: host, port, mount, username, bitrate
+/// - Icecast: host, port, mount, username, bitrate
+/// - Shoutcast: host, port pendengar, stream_id, username DJ
+///   (boleh kosong), bitrate
 /// - RTMP/SRT: server_url, poster_path (RTMP), bitrate
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Destination {
@@ -164,6 +175,9 @@ pub struct Destination {
     pub mount: String,
     #[serde(default)]
     pub username: String,
+    /// Stream ID Shoutcast DNAS 2; DNAS 1 selalu 1.
+    #[serde(default = "bawaan_stream_id")]
+    pub stream_id: u32,
     #[serde(default)]
     pub server_url: String,
     #[serde(default)]
@@ -197,6 +211,22 @@ impl Destination {
                 }
                 if self.protocol == Protocol::Icecast && self.username.trim().is_empty() {
                     return Err(format!("nama pengguna source {} belum diisi", self.name));
+                }
+                if self.protocol == Protocol::Shoutcast {
+                    if self.port == u16::MAX {
+                        return Err(
+                            "port pendengar Shoutcast tidak boleh 65535 karena sumber menyambung ke port di atasnya"
+                                .to_string(),
+                        );
+                    }
+                    if self.stream_id == 0 {
+                        return Err(format!("Stream ID {} mulai dari 1", self.name));
+                    }
+                    let user = self.username.trim();
+                    if user.contains(':') || user.contains(char::is_whitespace) {
+                        return Err("nama pengguna DJ Shoutcast tanpa titik dua dan tanpa spasi"
+                            .to_string());
+                    }
                 }
             }
             Protocol::Rtmp => {
@@ -259,6 +289,11 @@ pub struct AppSettings {
     /// dipindah otomatis saat pilihan ini berubah.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recordings_dir: Option<String>,
+    /// Format rekaman lokal pilihan operator. Bawaan M4A
+    /// (AAC 128 kbps); berkas pengaturan lama tanpa kolom ini
+    /// terbaca sebagai M4A.
+    #[serde(default)]
+    pub recording_format: crate::RecordingFormat,
     // Pengaturan lama `update_manifest_url` sengaja tidak ada lagi:
     // serde mengabaikan kolom tak dikenal, jadi settings.json lama
     // tetap terbaca dan pemeriksa update selalu memakai alamat
@@ -285,6 +320,7 @@ impl AppSettings {
                     port: old.port,
                     mount: old.mount,
                     username: old.username,
+                    stream_id: 1,
                     server_url: String::new(),
                     poster_path: String::new(),
                     bitrate_kbps: if old.bitrate_kbps == 0 {
@@ -314,6 +350,7 @@ impl AppSettings {
                 port: 0,
                 mount: String::new(),
                 username: String::new(),
+                stream_id: 1,
                 server_url: old.server_url,
                 poster_path: old.poster_path,
                 bitrate_kbps: if old.audio_bitrate_kbps == 0 {
@@ -541,6 +578,15 @@ impl SettingsStore {
     pub fn set_recordings_dir(&self, choice: Option<String>) -> Result<(), String> {
         let mut settings = self.settings();
         settings.recordings_dir = choice.filter(|c| !c.trim().is_empty());
+        self.persist(&settings)
+    }
+
+    /// Simpan pilihan format rekaman lokal operator. Berlaku
+    /// untuk rekaman berikutnya; rekaman yang sedang berjalan
+    /// tidak berubah di tengah jalan.
+    pub fn set_recording_format(&self, format: crate::RecordingFormat) -> Result<(), String> {
+        let mut settings = self.settings();
+        settings.recording_format = format;
         self.persist(&settings)
     }
 
@@ -1323,6 +1369,331 @@ fn icecast_session(
     result
 }
 
+// ---------------------------------------------------------------- pekerja Shoutcast
+
+#[allow(clippy::too_many_arguments)]
+fn shoutcast_worker(
+    dest: Destination,
+    password: String,
+    ffmpeg: PathBuf,
+    sample_rate: u32,
+    channels: u16,
+    now_playing: Arc<Mutex<Option<String>>>,
+    hub: AudioHub,
+    statuses: StatusMap,
+    stop: Arc<AtomicBool>,
+) {
+    let key_owned = dest.id.clone();
+    let key = key_owned.as_str();
+    let mut attempt: u64 = 0;
+    while !stop.load(Ordering::SeqCst) {
+        set_status(
+            &statuses,
+            key,
+            if attempt == 0 {
+                "connecting"
+            } else {
+                "reconnecting"
+            },
+            format!(
+                "Menyambung {} ke {}:{} stream {} (sumber ke port {})…",
+                dest.name,
+                dest.host,
+                dest.port,
+                dest.stream_id,
+                dest.port.saturating_add(1)
+            ),
+        );
+        match shoutcast_session(
+            &dest,
+            &password,
+            &ffmpeg,
+            sample_rate,
+            channels,
+            &now_playing,
+            &hub,
+            &statuses,
+            &stop,
+        ) {
+            Ok(()) => break, // dihentikan operator
+            Err(SessionError::Fatal(msg)) => {
+                set_status(&statuses, key, "error", msg);
+                break;
+            }
+            Err(SessionError::Retry(msg)) => {
+                if stop.load(Ordering::SeqCst) {
+                    break;
+                }
+                attempt += 1;
+                if let Ok(mut guard) = statuses.lock() {
+                    if let Some(entry) = guard.get_mut(key) {
+                        entry.reconnects = attempt;
+                    }
+                }
+                set_status(
+                    &statuses,
+                    key,
+                    "reconnecting",
+                    format!(
+                        "{msg} Menyambung ulang dalam {} detik…",
+                        backoff(attempt - 1).as_secs()
+                    ),
+                );
+                sleep_unless_stopped(&stop, backoff(attempt - 1));
+            }
+        }
+    }
+    hub.unsubscribe(key);
+    if stop.load(Ordering::SeqCst) {
+        set_status(
+            &statuses,
+            key,
+            "off",
+            format!("{} dihentikan operator.", dest.name),
+        );
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn shoutcast_session(
+    dest: &Destination,
+    password: &str,
+    ffmpeg: &Path,
+    sample_rate: u32,
+    channels: u16,
+    now_playing: &Arc<Mutex<Option<String>>>,
+    hub: &AudioHub,
+    statuses: &StatusMap,
+    stop: &Arc<AtomicBool>,
+) -> Result<(), SessionError> {
+    // Encoder MP3 pendamping: PCM f32 dari hub -> MP3 stdout,
+    // sama seperti cabang Icecast.
+    let mut child = hidden_command(ffmpeg)
+        .args([
+            "-hide_banner",
+            "-loglevel",
+            "warning",
+            "-f",
+            "f32le",
+            "-ar",
+            &sample_rate.to_string(),
+            "-ac",
+            &channels.to_string(),
+            "-i",
+            "pipe:0",
+            "-vn",
+            "-c:a",
+            "libmp3lame",
+            "-b:a",
+            &format!("{}k", dest.bitrate_kbps),
+            "-ar",
+            "44100",
+            "-f",
+            "mp3",
+            "pipe:1",
+        ])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| {
+            SessionError::Fatal(format!(
+                "FFmpeg pendamping gagal dijalankan ({e}). Pasang FFmpeg atau letakkan ffmpeg.exe di samping kalam.exe."
+            ))
+        })?;
+    let stderr_lines = Arc::new(Mutex::new(Vec::new()));
+    spawn_stderr_collector(&mut child, vec![password.to_string()], stderr_lines.clone());
+
+    let (rx, dropped) = hub.subscribe(&dest.id);
+    let stdin_stop = stop.clone();
+    let mut stdin = child.stdin.take().expect("stdin ffmpeg");
+    let stdin_thread = std::thread::spawn(move || {
+        while !stdin_stop.load(Ordering::SeqCst) {
+            match rx.recv_timeout(Duration::from_millis(200)) {
+                Ok(chunk) => {
+                    let mut bytes = Vec::with_capacity(chunk.len() * 4);
+                    for sample in chunk.iter() {
+                        bytes.extend_from_slice(&sample.clamp(-1.0, 1.0).to_le_bytes());
+                    }
+                    if stdin.write_all(&bytes).is_err() {
+                        break;
+                    }
+                }
+                Err(RecvTimeoutError::Timeout) => {}
+                Err(RecvTimeoutError::Disconnected) => break,
+            }
+        }
+        let _ = stdin.flush();
+    });
+
+    // Koneksi source Shoutcast native (DNAS 1 dan 2).
+    let mut config = shoutcast_client::ShoutcastConfig::new(
+        dest.host.trim(),
+        dest.port,
+        dest.stream_id,
+        dest.username.trim(),
+    );
+    config.bitrate_kbps = Some(dest.bitrate_kbps);
+    config.stream_name = Some(dest.name.clone());
+    let mut socket = match shoutcast_client::connect_source(&config, password) {
+        Ok(socket) => socket,
+        Err(shoutcast_client::ShoutcastError::InvalidPassword) => {
+            kill_child(&mut child);
+            let _ = stdin_thread.join();
+            return Err(SessionError::Fatal(format!(
+                "Kata sandi sumber {} ditolak server. Periksa host, port pendengar, Stream ID, nama pengguna DJ (kosongkan bila server hanya memberi kata sandi), dan kata sandi sumber pada panel server kamu.",
+                dest.name
+            )));
+        }
+        Err(shoutcast_client::ShoutcastError::SourceBusy(detail)) => {
+            kill_child(&mut child);
+            let _ = stdin_thread.join();
+            return Err(SessionError::Retry(format!(
+                "{} belum bisa mengambil alih stream {}: {detail}. Bila putaran harian masih menyala, jeda atau hentikan dulu putaran itu, atau masuk dengan login DJ prioritas dari panel; Kalam menyambung ulang sendiri begitu stream bebas.",
+                dest.name, dest.stream_id
+            )));
+        }
+        Err(e) => {
+            kill_child(&mut child);
+            let _ = stdin_thread.join();
+            return Err(SessionError::Retry(format!(
+                "{} belum tersambung: {e}. Periksa host dan pastikan port pendengar {} serta port sumber {} terbuka.",
+                dest.name,
+                dest.port,
+                dest.port.saturating_add(1)
+            )));
+        }
+    };
+
+    set_status(
+        statuses,
+        &dest.id,
+        "live",
+        format!(
+            "Terhubung ke {}, MP3 {} kbps, stream {}. Rekaman lokal tetap jalan bila internet putus.",
+            dest.name, dest.bitrate_kbps, dest.stream_id
+        ),
+    );
+
+    // Metadata judul kajian: kirim saat tersambung, kirim lagi
+    // setiap judul berubah di aplikasi, dan segarkan berkala
+    // supaya judul tidak kembali ke judul putaran harian.
+    let mut last_title: Option<String> = None;
+    let mut last_metadata_at = Instant::now() - Duration::from_secs(3600);
+    let mut metadata_warned = false;
+
+    let mut stdout = child.stdout.take().expect("stdout ffmpeg");
+    let (mp3_tx, mp3_rx) = sync_channel::<Vec<u8>>(64);
+    let stdout_thread = std::thread::spawn(move || {
+        let mut buf = [0u8; 8192];
+        loop {
+            match stdout.read(&mut buf) {
+                Ok(0) | Err(_) => break,
+                Ok(n) => {
+                    if mp3_tx.send(buf[..n].to_vec()).is_err() {
+                        break;
+                    }
+                }
+            }
+        }
+    });
+
+    let mut result = Ok(());
+    while !stop.load(Ordering::SeqCst) {
+        // Judul berubah atau penyegaran berkala: kirim metadata
+        // di thread terpisah supaya aliran audio tidak tertahan.
+        let title_now = now_playing
+            .lock()
+            .ok()
+            .and_then(|guard| guard.clone())
+            .map(|t| t.trim().to_string())
+            .filter(|t| !t.is_empty());
+        let title_changed = title_now.is_some() && title_now != last_title;
+        if title_changed
+            || (title_now.is_some() && last_metadata_at.elapsed() >= Duration::from_secs(60))
+        {
+            if let Some(title) = title_now.clone() {
+                last_title = Some(title.clone());
+                last_metadata_at = Instant::now();
+                let cfg = config.clone();
+                let pass = password.to_string();
+                let dest_name = dest.name.clone();
+                let statuses_meta = statuses.clone();
+                let dest_id = dest.id.clone();
+                let bitrate = dest.bitrate_kbps;
+                let stream_id = dest.stream_id;
+                let warned = metadata_warned;
+                std::thread::spawn(move || {
+                    match shoutcast_client::update_title(&cfg, &pass, &title) {
+                        Ok(()) => {
+                            set_status(
+                                &statuses_meta,
+                                &dest_id,
+                                "live",
+                                format!(
+                                    "Terhubung ke {dest_name}, MP3 {bitrate} kbps, stream {stream_id}. Judul terkirim: {title}"
+                                ),
+                            );
+                        }
+                        Err(e) => {
+                            if !warned {
+                                set_status(
+                                    &statuses_meta,
+                                    &dest_id,
+                                    "live",
+                                    format!(
+                                        "Terhubung ke {dest_name}, MP3 {bitrate} kbps, stream {stream_id}. Audio jalan, tetapi judul belum terkirim: {e}."
+                                    ),
+                                );
+                            }
+                        }
+                    }
+                });
+                metadata_warned = true;
+            }
+        }
+        match mp3_rx.recv_timeout(Duration::from_millis(300)) {
+            Ok(bytes) => {
+                if let Err(e) = socket.write_all(&bytes).and_then(|_| socket.flush()) {
+                    result = Err(SessionError::Retry(format!(
+                        "Koneksi {} putus saat mengirim: {e}.",
+                        dest.name
+                    )));
+                    break;
+                }
+                add_bytes(statuses, &dest.id, bytes.len() as u64, &dropped);
+            }
+            Err(RecvTimeoutError::Timeout) => {
+                if let Ok(Some(status)) = child.try_wait() {
+                    let detail = last_stderr(&stderr_lines)
+                        .unwrap_or_else(|| format!("encoder berhenti ({status})"));
+                    result = Err(SessionError::Retry(format!(
+                        "Encoder MP3 berhenti: {detail}."
+                    )));
+                    break;
+                }
+            }
+            Err(RecvTimeoutError::Disconnected) => {
+                let detail = last_stderr(&stderr_lines)
+                    .unwrap_or_else(|| "encoder MP3 menutup aliran".to_string());
+                result = Err(SessionError::Retry(format!(
+                    "Encoder MP3 berhenti: {detail}."
+                )));
+                break;
+            }
+        }
+    }
+    if stop.load(Ordering::SeqCst) {
+        result = Ok(());
+    }
+    drop(socket);
+    kill_child(&mut child);
+    hub.unsubscribe(&dest.id);
+    let _ = stdin_thread.join();
+    let _ = stdout_thread.join();
+    result
+}
+
 // ---------------------------------------------------------------- pekerja RTMP
 
 #[allow(clippy::too_many_arguments)]
@@ -1557,6 +1928,9 @@ pub struct BroadcastManager {
     pub store: SettingsStore,
     workers: Mutex<HashMap<String, Worker>>,
     statuses: StatusMap,
+    /// Judul kajian yang sedang berjalan, dibaca cabang Shoutcast
+    /// untuk metadata. Berubah kapan pun operator mengubah judul.
+    now_playing: Arc<Mutex<Option<String>>>,
 }
 
 impl BroadcastManager {
@@ -1566,6 +1940,7 @@ impl BroadcastManager {
             store,
             workers: Mutex::new(HashMap::new()),
             statuses: Arc::new(Mutex::new(HashMap::new())),
+            now_playing: Arc::new(Mutex::new(None)),
         }
     }
 
@@ -1575,6 +1950,17 @@ impl BroadcastManager {
 
     pub fn hub(&self) -> AudioHub {
         self.hub.clone()
+    }
+
+    /// Perbarui judul kajian yang sedang berjalan. Cabang
+    /// Shoutcast yang live mengirimnya sebagai metadata judul
+    /// tanpa memutuskan aliran audio.
+    pub fn set_now_playing(&self, title: Option<String>) {
+        if let Ok(mut guard) = self.now_playing.lock() {
+            *guard = title
+                .map(|t| t.trim().to_string())
+                .filter(|t| !t.is_empty());
+        }
     }
 
     fn ensure_status(&self, key: &str, label: &str) {
@@ -1628,6 +2014,7 @@ impl BroadcastManager {
         destination_id: &str,
         sample_rate: u32,
         channels: u16,
+        now_playing: Option<String>,
     ) -> Result<(), String> {
         if self.is_running(destination_id) {
             return Ok(());
@@ -1658,6 +2045,10 @@ impl BroadcastManager {
                 )
             })?;
         let ffmpeg = find_ffmpeg().ok_or_else(|| ffmpeg_status().detail)?;
+        if now_playing.is_some() {
+            self.set_now_playing(now_playing);
+        }
+        let now_playing = self.now_playing.clone();
         self.ensure_status(&dest.id, &dest.name);
         let stop = Arc::new(AtomicBool::new(false));
         let worker_stop = stop.clone();
@@ -1685,7 +2076,18 @@ impl BroadcastManager {
                 statuses,
                 worker_stop,
             ),
-            Protocol::Shoutcast | Protocol::Srt => {}
+            Protocol::Shoutcast => shoutcast_worker(
+                dest,
+                secret,
+                ffmpeg,
+                sample_rate,
+                channels,
+                now_playing,
+                hub,
+                statuses,
+                worker_stop,
+            ),
+            Protocol::Srt => {}
         });
         if let Ok(mut workers) = self.workers.lock() {
             workers.insert(
@@ -1706,11 +2108,14 @@ impl BroadcastManager {
         protocol: Option<Protocol>,
         sample_rate: u32,
         channels: u16,
+        now_playing: Option<String>,
     ) -> Vec<String> {
         let mut errors = Vec::new();
         for dest in self.store.settings().destinations {
             if dest.enabled && protocol.map(|p| p == dest.protocol).unwrap_or(true) {
-                if let Err(e) = self.start_destination(&dest.id, sample_rate, channels) {
+                if let Err(e) =
+                    self.start_destination(&dest.id, sample_rate, channels, now_playing.clone())
+                {
                     errors.push(format!("{}: {e}", dest.name));
                 }
             }
@@ -1908,8 +2313,8 @@ pub fn evaluate_manifest(
         .map_err(|e| format!("data update tidak terbaca: {e}"))?;
     let current =
         parse_version(current_version).ok_or_else(|| "versi aplikasi tidak dikenal".to_string())?;
-    let latest = parse_version(&manifest.version)
-        .ok_or_else(|| "versi rilis tidak dikenal".to_string())?;
+    let latest =
+        parse_version(&manifest.version).ok_or_else(|| "versi rilis tidak dikenal".to_string())?;
     let platform = manifest
         .platforms
         .get("windows-x86_64")
@@ -2001,7 +2406,9 @@ pub fn check_update(current_version: &str) -> UpdateCheck {
             notes: None,
             download_url: None,
             has_signature: false,
-            detail: format!("Pemeriksaan update gagal: {e}. Periksa koneksi internet lalu coba lagi."),
+            detail: format!(
+                "Pemeriksaan update gagal: {e}. Periksa koneksi internet lalu coba lagi."
+            ),
         },
     }
 }
@@ -2031,6 +2438,7 @@ mod tests {
             port: 8005,
             mount: "/".into(),
             username: "dj".into(),
+            stream_id: 1,
             server_url: String::new(),
             poster_path: String::new(),
             bitrate_kbps: 96,
@@ -2054,6 +2462,7 @@ mod tests {
                     port: 0,
                     mount: String::new(),
                     username: String::new(),
+                    stream_id: 1,
                     server_url: "rtmps://dc4-1.rtmp.t.me/s/".into(),
                     poster_path: String::new(),
                     bitrate_kbps: 128,
@@ -2082,6 +2491,31 @@ mod tests {
         store.delete_destination(&channel.id).unwrap();
         assert!(store.destination_secret(&channel.id).unwrap().is_none());
         assert_eq!(store.settings().destinations.len(), 1);
+    }
+
+    #[test]
+    fn format_rekaman_bawaan_m4a_dan_pilihan_tersimpan() {
+        let store = temp_store("format-rekaman");
+        let dir = store.path.parent().unwrap().to_path_buf();
+        // Pengaturan lama tanpa kolom format = M4A.
+        assert_eq!(
+            store.settings().recording_format,
+            crate::RecordingFormat::M4a
+        );
+        store
+            .set_recording_format(crate::RecordingFormat::Flac)
+            .unwrap();
+        let text = fs::read_to_string(dir.join("settings.json")).unwrap();
+        assert!(text.contains("\"recording_format\": \"flac\""), "{text}");
+        let reopened = SettingsStore::new(
+            dir.join("settings.json"),
+            Arc::new(MemorySecretStore::default()),
+        );
+        assert_eq!(
+            reopened.settings().recording_format,
+            crate::RecordingFormat::Flac
+        );
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -2182,9 +2616,31 @@ mod tests {
         rtmp.server_url = "rtmps://dc4-1.rtmp.t.me/s/".into();
         assert!(rtmp.validate().is_ok());
 
-        // Shoutcast/SRT: struktur siap, mesin belum aktif.
-        assert!(!Protocol::Shoutcast.is_implemented());
+        // Shoutcast berfungsi; SRT struktur siap, mesin belum aktif.
+        assert!(Protocol::Shoutcast.is_implemented());
         assert!(!Protocol::Srt.is_implemented());
+        let mut shout = dest_icecast();
+        shout.protocol = Protocol::Shoutcast;
+        shout.port = 8000;
+        shout.username = String::new();
+        shout.stream_id = 1;
+        assert!(shout.validate().is_ok());
+        shout.stream_id = 0;
+        assert!(shout.validate().is_err());
+        shout.stream_id = 2;
+        shout.port = u16::MAX;
+        assert!(shout.validate().is_err());
+        shout.port = 8000;
+        shout.username = "dj pondok".into();
+        assert!(shout.validate().is_err());
+        shout.username = "djpondok".into();
+        assert!(shout.validate().is_ok());
+        // Tujuan lama tanpa stream_id terbaca sebagai stream 1.
+        let lama: Destination = serde_json::from_str(
+            r#"{"id":"x","name":"Radio","protocol":"shoutcast","host":"radio.contoh.id","port":8000,"bitrate_kbps":64}"#,
+        )
+        .unwrap();
+        assert_eq!(lama.stream_id, 1);
         let mut srt = dest_icecast();
         srt.protocol = Protocol::Srt;
         srt.server_url = "srt://server.contoh.id:9000".into();
@@ -2419,6 +2875,7 @@ mod tests {
             port,
             mount: "/".into(),
             username: "dj".into(),
+            stream_id: 1,
             server_url: String::new(),
             poster_path: String::new(),
             bitrate_kbps: 96,
@@ -2464,6 +2921,157 @@ mod tests {
         );
         let guard = statuses.lock().unwrap();
         assert!(guard["dest-uji"].bytes_sent >= 4096);
+    }
+
+    #[test]
+    fn sesi_shoutcast_mengirim_mp3_dan_metadata_judul_berubah() {
+        // DNAS tiruan lokal: sumber di portbase+1, metadata
+        // admin.cgi di portbase, FFmpeg asli bila tersedia.
+        let Some(ffmpeg) = find_ffmpeg() else { return };
+        use std::io::{BufRead, BufReader};
+        use std::net::TcpListener;
+        let source_listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let source_port = source_listener.local_addr().unwrap().port();
+        let base_port = source_port - 1;
+        let metadata_listener = TcpListener::bind(("127.0.0.1", base_port)).unwrap();
+        metadata_listener.set_nonblocking(true).unwrap();
+        let metadata_requests = Arc::new(Mutex::new(Vec::<String>::new()));
+        let metadata_sink = metadata_requests.clone();
+        let metadata_stop = Arc::new(AtomicBool::new(false));
+        let metadata_stop_thread = metadata_stop.clone();
+        let metadata_thread = std::thread::spawn(move || {
+            while !metadata_stop_thread.load(Ordering::SeqCst) {
+                match metadata_listener.accept() {
+                    Ok((stream, _)) => {
+                        let mut reader = BufReader::new(stream.try_clone().unwrap());
+                        let mut line = String::new();
+                        let _ = reader.read_line(&mut line);
+                        if let Ok(mut guard) = metadata_sink.lock() {
+                            guard.push(line);
+                        }
+                        let mut writer = stream;
+                        let _ =
+                            writer.write_all(b"HTTP/1.0 200 OK\r\nContent-Type: text/html\r\n\r\n");
+                    }
+                    Err(_) => std::thread::sleep(Duration::from_millis(50)),
+                }
+            }
+        });
+        let server = std::thread::spawn(move || {
+            let (socket, _) = source_listener.accept().unwrap();
+            socket
+                .set_read_timeout(Some(Duration::from_secs(10)))
+                .unwrap();
+            let mut reader = BufReader::new(socket.try_clone().unwrap());
+            let mut auth = String::new();
+            reader.read_line(&mut auth).unwrap();
+            let mut writer = socket;
+            writer.write_all(b"OK2\r\nicy-caps:11\r\n\r\n").unwrap();
+            let mut headers = String::new();
+            loop {
+                let mut line = String::new();
+                let n = reader.read_line(&mut line).unwrap_or(0);
+                if n == 0 || line == "\r\n" {
+                    break;
+                }
+                headers.push_str(&line);
+            }
+            let mut body = Vec::new();
+            let mut buf = [0u8; 8192];
+            while body.len() < 1_000_000 {
+                match reader.read(&mut buf) {
+                    Ok(0) | Err(_) => break,
+                    Ok(n) => body.extend_from_slice(&buf[..n]),
+                }
+            }
+            (auth, headers, body)
+        });
+        let hub = AudioHub::new();
+        let statuses: StatusMap = Arc::new(Mutex::new(HashMap::from([(
+            "dest-shout".to_string(),
+            BranchRuntime::new("dest-shout", "Radio Uji"),
+        )])));
+        let stop = Arc::new(AtomicBool::new(false));
+        let now_playing: Arc<Mutex<Option<String>>> =
+            Arc::new(Mutex::new(Some("Judul Pertama".to_string())));
+        let dest = Destination {
+            id: "dest-shout".into(),
+            name: "Radio Uji".into(),
+            protocol: Protocol::Shoutcast,
+            enabled: true,
+            host: "127.0.0.1".into(),
+            port: base_port,
+            mount: String::new(),
+            username: String::new(),
+            stream_id: 1,
+            server_url: String::new(),
+            poster_path: String::new(),
+            bitrate_kbps: 32,
+        };
+        let worker_hub = hub.clone();
+        let worker_statuses = statuses.clone();
+        let worker_stop = stop.clone();
+        let worker_title = now_playing.clone();
+        let worker = std::thread::spawn(move || {
+            shoutcast_worker(
+                dest,
+                "sandi-uji".into(),
+                ffmpeg,
+                48000,
+                1,
+                worker_title,
+                worker_hub,
+                worker_statuses,
+                worker_stop,
+            )
+        });
+        // Nada 440 Hz; di tengah jalan judul kajian berubah.
+        for frame in 0..220 {
+            if frame == 110 {
+                if let Ok(mut guard) = now_playing.lock() {
+                    *guard = Some("Judul Kedua".to_string());
+                }
+            }
+            let chunk: Vec<f32> = (0..1024)
+                .map(|i| {
+                    let t = (frame * 1024 + i) as f32 / 48000.0;
+                    (t * 440.0 * std::f32::consts::TAU).sin() * 0.5
+                })
+                .collect();
+            hub.publish(Arc::new(chunk));
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        // Beri waktu metadata kedua terkirim.
+        for _ in 0..50 {
+            let count = metadata_requests.lock().map(|g| g.len()).unwrap_or(0);
+            if count >= 2 {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        stop.store(true, Ordering::SeqCst);
+        worker.join().unwrap();
+        let (auth, headers, body) = server.join().unwrap();
+        metadata_stop.store(true, Ordering::SeqCst);
+        let _ = metadata_thread.join();
+        assert_eq!(auth, "sandi-uji\r\n");
+        assert!(headers.contains("icy-name:Radio Uji"), "header: {headers}");
+        assert!(headers.contains("icy-br:32"), "header: {headers}");
+        assert!(body.len() >= 4096, "byte MP3 diterima: {}", body.len());
+        let requests = metadata_requests.lock().unwrap().clone();
+        assert!(
+            requests
+                .iter()
+                .any(|r| r.contains("mode=updinfo") && r.contains("song=Judul%20Pertama")),
+            "metadata pertama hilang: {requests:?}"
+        );
+        assert!(
+            requests
+                .iter()
+                .any(|r| r.contains("mode=updinfo") && r.contains("song=Judul%20Kedua")),
+            "metadata judul berubah hilang: {requests:?}"
+        );
+        assert!(requests.iter().all(|r| r.contains("sid=1")));
     }
 
     #[test]
