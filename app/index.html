@@ -414,8 +414,6 @@
   .mock-label{font-family:var(--mono);font-size:12px;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;text-align:right;line-height:1.6}
 
   /* ---------- bahasa Arab: kanan-ke-kiri ---------- */
-  .lang-toggle{flex-direction:column;gap:3px !important;font-size:12.5px !important;padding:10px 0 !important}
-  .lang-toggle span{font-family:"Readex Pro",var(--sans);font-weight:650}
   html[dir="rtl"] body{font-family:"Readex Pro","Plus Jakarta Sans",sans-serif}
   html[dir="rtl"] .tag,html[dir="rtl"] .clip,html[dir="rtl"] .status-chip,html[dir="rtl"] .mock-label{letter-spacing:0}
   html[dir="rtl"] .page-head h2,html[dir="rtl"] .branch h3,html[dir="rtl"] .rail-card h3{font-family:var(--display);font-weight:700}
@@ -693,6 +691,25 @@
   .field label{margin-bottom:10px}
   #speaker-input{margin-top:10px !important;padding:12px 15px !important}
   .file-picker{gap:12px}
+
+  /* ---------- ux7: panel Perangkat rapi, bahasa hanya di Pengaturan ---------- */
+  .device-rows{margin-top:8px;display:flex;flex-direction:column}
+  .device-row{padding:12px 0;border-bottom:1px solid rgba(238,246,238,.07);min-width:0}
+  .device-row:last-child{border-bottom:none;padding-bottom:2px}
+  .device-row>label,.device-row>span{display:block;font-size:13.5px;font-weight:600;color:var(--muted)}
+  .device-row select{width:100%;max-width:none;margin-top:9px;padding:11px 13px;
+    border:1px solid rgba(238,246,238,.14);border-radius:11px;outline:none;
+    font:600 14.5px var(--sans);line-height:1.35}
+  .device-row select:focus{border-color:rgba(181,217,126,.55);
+    box-shadow:0 0 0 3px rgba(181,217,126,.14)}
+  .device-row-inline{display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .device-row-inline>b{font-size:14.5px;font-weight:650;text-align:end;white-space:nowrap}
+  .device-row-inline select{width:auto;min-width:158px;margin-top:0;flex:none}
+  #device-select{font-size:13.5px;letter-spacing:-.01em}
+  html[dir="rtl"] #device-select{direction:ltr;text-align:left;background-position:right 12px center !important}
+  #device-format{unicode-bidi:plaintext}
+  #settings-folder{display:block;margin-top:8px;font:600 13.5px/1.6 var(--mono,ui-monospace,Consolas,monospace);
+    color:var(--ink);text-align:start;word-break:normal;overflow-wrap:break-word;unicode-bidi:plaintext}
 </style>
 </head>
 <body>
@@ -739,10 +756,6 @@
       <div class="row" data-tip="Tujuan RTMP" role="img" aria-label="Status tujuan RTMP"><span class="dot" id="side-dot-tele"></span>RTMP<b id="side-tele">—</b></div>
     </div>
     <div class="side-foot">
-      <button class="nav-item lang-toggle" id="lang-toggle" data-tip="Bahasa / اللغة" aria-label="Ganti bahasa">
-        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6" /> <path d="m4 14 6-6 2-3" /> <path d="M2 5h12" /> <path d="M7 2h1" /> <path d="m22 22-5-10-5 10" /> <path d="M14 18h6" /></svg>
-        <span id="lang-toggle-label">العربية</span>
-      </button>
       <button class="nav-item" data-page="pengaturan" data-tip="Pengaturan" aria-label="Pengaturan" id="nav-settings">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /> <circle cx="12" cy="12" r="3" /></svg>
         
@@ -968,11 +981,20 @@
         <div class="settings-col">
           <div class="glass settings-card">
             <div class="tag">[ <b>Perangkat</b> ]</div>
-            <div style="margin-top:14px">
-              <div class="kv"><span>Input mic</span><select id="device-select" style="max-width:240px;background:rgba(8,13,10,.5);border:1px solid rgba(238,246,238,.14);border-radius:9px;color:var(--ink);font:600 14.5px var(--sans);padding:8px 10px;outline:none"><option value="">Memuat perangkat…</option></select></div>
-              <div class="kv"><span>Format capture</span><b id="device-format">—</b></div>
-              <div class="kv"><span>Folder rekaman</span><b id="settings-folder">—</b></div>
-              <div class="kv"><span>Bahasa antarmuka</span><select id="lang-select" style="background:rgba(8,13,10,.5);border:1px solid rgba(238,246,238,.14);border-radius:9px;color:var(--ink);font:600 14.5px var(--sans);padding:8px 10px;outline:none"><option value="id">Indonesia</option><option value="ar">العربية</option></select></div>
+            <div class="device-rows">
+              <div class="device-row">
+                <label for="device-select">Input mic</label>
+                <select id="device-select" data-no-translate><option value="">Memuat perangkat…</option></select>
+              </div>
+              <div class="device-row device-row-inline"><span>Format capture</span><b id="device-format" dir="ltr" data-no-translate>—</b></div>
+              <div class="device-row">
+                <span>Folder rekaman</span>
+                <b id="settings-folder" dir="ltr" data-no-translate>—</b>
+              </div>
+              <div class="device-row device-row-inline">
+                <label for="lang-select">Bahasa antarmuka</label>
+                <select id="lang-select"><option value="id">Indonesia</option><option value="ar">العربية</option></select>
+              </div>
             </div>
           </div>
           <div class="glass settings-card">
@@ -1311,7 +1333,7 @@
       el.onclick = function(){ goto(el.getAttribute("data-goto")); };
     });
   }
-  /* hanya tombol berhalaman; tombol bahasa di dock tidak ikut navigasi */
+  /* hanya tombol berhalaman yang ikut navigasi */
   $$(".nav-item[data-page]").forEach(function(el){
     el.addEventListener("click", function(){ goto(el.getAttribute("data-page")); });
   });
@@ -2228,7 +2250,9 @@
   function applySettings(view){
     settingsView = view;
     $("#rec-folder").textContent = view.recordings_dir;
-    $("#settings-folder").textContent = view.recordings_dir;
+    var folderEl = $("#settings-folder");
+    folderEl.innerHTML = esc(view.recordings_dir).replace(/([\\/])/g, "$1<wbr>");
+    folderEl.title = view.recordings_dir;
     $("#app-version").textContent = view.app_version;
     var ff = view.ffmpeg || {};
     $("#ffmpeg-title").textContent = ff.found ? "FFmpeg siap" : "FFmpeg belum ditemukan";
@@ -2745,7 +2769,9 @@
         if(d.is_default) opt.selected = true;
         sel.appendChild(opt);
       });
+      sel.title = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : "";
       sel.addEventListener("change", function(){
+        sel.title = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : "";
         if(recording){ toast("Berhenti merekam dulu sebelum ganti perangkat."); return; }
         peakHold = -Infinity;
         startMonitor(sel.value);
@@ -2817,7 +2843,7 @@
     "Pipe FFmpeg RTMP + poster":"أنبوب FFmpeg RTMP + الملصق",
     "Aplikasi ini tidak meminta kata sandi AzuraCast atau Stream Key Telegram. Keduanya baru dipakai nanti, di laptop ini, saat cabang siaran dibuka.":"لا يطلب هذا التطبيق كلمة مرور AzuraCast ولا مفتاح بثّ تيليغرام. سيُستخدَمان لاحقًا على هذا الحاسوب عند فتح فرعي البثّ.",
     "Umum":"عام","Ekspor bawaan":"التصدير الافتراضي","Belum berfungsi":"لا يعمل بعد",
-    "Bahasa antarmuka":"لغة الواجهة","Ganti bahasa":"تغيير اللغة",
+    "Bahasa antarmuka":"لغة الواجهة",
     "Encoder MP3 live":"مُرمِّز MP3 المباشر",
     "Cabang Telegram terkunci sampai pipe FFmpeg RTMP selesai. Tidak ada siaran yang dikirim.":"فرع تيليغرام مقفل حتى يكتمل أنبوب FFmpeg RTMP. لا يُرسَل أي بثّ.",
     "Log Operator":"سجلّ المشغِّل","Inspector":"المفتّش","Potongan terpilih":"المقطع المحدد",
@@ -3097,7 +3123,7 @@
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
       acceptNode: function(n){
         var p = n.parentElement;
-        if(!p || p.closest("script,style")) return NodeFilter.FILTER_REJECT;
+        if(!p || p.closest("script,style,[data-no-translate]")) return NodeFilter.FILTER_REJECT;
         return NodeFilter.FILTER_ACCEPT;
       }
     });
@@ -3120,27 +3146,24 @@
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
     document.title = lang === "ar" ? "كلام — مشغِّل الدروس" : "Kalam — Operator Kajian";
-    var label = document.getElementById("lang-toggle-label");
-    if(label) label.textContent = lang === "ar" ? "Indonesia" : "العربية";
     var sel = document.getElementById("lang-select");
     if(sel) sel.value = lang;
     walk(document.body);
-    /* pulihkan halaman aktif; jangan pernah mengklik tombol bahasa sendiri */
+    /* pulihkan halaman aktif sesudah ganti bahasa dari Pengaturan */
     var active = document.querySelector(".nav-item.active[data-page]");
     if(active) active.click();
   }
-  var toggle = document.getElementById("lang-toggle");
-  if(toggle) toggle.addEventListener("click", function(){ apply(lang === "ar" ? "id" : "ar"); });
   var select = document.getElementById("lang-select");
   if(select) select.addEventListener("change", function(){ apply(select.value); });
   var observer = new MutationObserver(function(muts){
     if(lang !== "ar") return;
     muts.forEach(function(m){
       m.addedNodes.forEach(function(n){
-        if(n.nodeType === 3) trText(n);
+        if(n.nodeType === 3){ if(!(n.parentElement && n.parentElement.closest("[data-no-translate]"))) trText(n); }
         else if(n.nodeType === 1) walk(n);
       });
-      if(m.type === "characterData") trText(m.target);
+      if(m.type === "characterData" &&
+         !(m.target.parentElement && m.target.parentElement.closest("[data-no-translate]"))) trText(m.target);
     });
   });
   observer.observe(document.body, {childList:true, subtree:true, characterData:true});
