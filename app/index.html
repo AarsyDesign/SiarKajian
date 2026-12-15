@@ -621,6 +621,14 @@
   .settings-card .kv>span{flex:none}
   .settings-card .kv select{max-width:58%}
   .settings-card .kv b{word-break:break-word}
+  /* panel Tentang / pengembang, hanya di Pengaturan */
+  .about-head{display:flex;align-items:center;gap:14px;margin-top:14px}
+  .about-mark{flex:none;font-family:var(--display);font-weight:700;font-size:34px;line-height:1.15;color:#F4F7F0;text-shadow:0 2px 14px rgba(244,247,240,.28)}
+  .about-name{font-size:19px;font-weight:750;letter-spacing:.04em;line-height:1.15}
+  .about-sub{font-size:13px;color:var(--muted);font-weight:550;margin-top:2px}
+  .about-badge{margin-inline-start:auto;flex:none;font-size:11.5px;font-weight:700;letter-spacing:.05em;color:var(--lime);border:1px solid rgba(181,217,126,.35);border-radius:999px;padding:5px 11px;background:var(--lime-dim);white-space:nowrap}
+  .about-desc{font-size:14px;color:var(--muted);line-height:1.6;margin-top:12px}
+  .about-license{font-size:12.5px;color:var(--muted);line-height:1.65;margin-top:14px;padding-top:12px;border-top:1px solid rgba(238,246,238,.07)}
   #page-pengaturan{padding-bottom:6px}
   @media (max-width:1180px){
     .app{grid-template-columns:92px 1fr 264px;gap:14px}
@@ -1434,6 +1442,29 @@
               <button class="btn" id="btn-download-update" style="display:none">Unduh Versi Baru</button>
             </div>
           </div>
+          <div class="glass settings-card">
+            <div class="tag">[ <b>Tentang</b> ]</div>
+            <div class="about-head">
+              <div class="about-mark" lang="ar" dir="rtl" aria-hidden="true">كلام</div>
+              <div>
+                <div class="about-name" data-no-translate>Kalam</div>
+                <div class="about-sub">Operator kajian pondok</div>
+              </div>
+              <span class="about-badge" data-no-translate>Written in Rust</span>
+            </div>
+            <p class="about-desc">Aplikasi operator kajian untuk Windows: rekaman lokal selalu jalan, siaran Icecast dan RTMP berjalan sebagai cabang terpisah.</p>
+            <div style="margin-top:10px">
+              <div class="kv"><span>Versi Kalam</span><b id="about-version" dir="ltr">—</b></div>
+              <div class="kv"><span>Pengembang</span><b data-no-translate>Aarsy Digital Media</b></div>
+              <div class="kv"><span>Platform</span><b data-no-translate>Windows · Tauri 2 + Rust</b></div>
+              <div class="kv"><span>Lisensi</span><b data-no-translate>MIT</b></div>
+            </div>
+            <div class="form-actions">
+              <button class="btn" id="btn-about-repo">Repo GitHub</button>
+              <button class="btn" id="btn-about-releases">Rilis Terbaru</button>
+            </div>
+            <p class="about-license">Font Hayyakum, Readex Pro, dan Plus Jakarta Sans berlisensi SIL Open Font License 1.1. Ikon Lucide (ISC/MIT), foto latar dari Unsplash. Atribusi lengkap ada di docs/ATRIBUSI.md pada repo.</p>
+          </div>
         </div>
       </div>
     </section>
@@ -1530,14 +1561,6 @@
         <div class="tag">[ <b>Keamanan</b> ]</div>
         <h3>Rahasia tetap di laptop</h3>
         <p>Rahasia tujuan disimpan brankas kredensial sistem di laptop ini dan tidak pernah ditampilkan lagi atau dikirim lewat chat.</p>
-      </div>
-      <div class="rail-card glass">
-        <div class="tag">[ <b>Tentang</b> ]</div>
-        <div style="margin-top:8px">
-          <div class="kv"><span>Aplikasi</span><b>Kalam</b></div>
-          <div class="kv"><span>Platform</span><b>Windows · Tauri + Rust</b></div>
-          <div class="kv"><span>Status</span><b>Rekaman + tujuan Icecast/RTMP</b></div>
-        </div>
       </div>
     </div>
   </aside>
@@ -2923,6 +2946,7 @@
       folderError.hidden = true;
     }
     $("#app-version").textContent = view.app_version;
+    $("#about-version").textContent = view.app_version;
     var ff = view.ffmpeg || {};
     $("#ffmpeg-title").textContent = ff.found ? "FFmpeg siap" : "FFmpeg belum ditemukan";
     $("#ffmpeg-detail").textContent = "Encoder MP3 Icecast dan RTMP memakai FFmpeg terpisah agar Kalam tetap ringan.";
@@ -3408,6 +3432,14 @@
     if(updateDownloadUrl) window.open(updateDownloadUrl, "_blank", "noopener");
   });
 
+  /* panel Tentang: tautan repo publik dan rilis */
+  $("#btn-about-repo").addEventListener("click", function(){
+    window.open("https://github.com/AarsyDesign/SiarKajian", "_blank", "noopener");
+  });
+  $("#btn-about-releases").addEventListener("click", function(){
+    window.open("https://github.com/AarsyDesign/SiarKajian/releases/latest", "_blank", "noopener");
+  });
+
   /* status cabang berkala */
   setInterval(function(){
     if(!invoke || !settingsView) return;
@@ -3737,6 +3769,9 @@
     "winget selesai, tetapi FFmpeg belum terbaca Kalam. Tutup lalu buka lagi Kalam, atau pakai jalan manual di bawah.":"انتهى winget، لكن كلام لم يقرأ FFmpeg بعد. أغلق كلام وافتحه مجددًا، أو استخدم الطريقة اليدوية أدناه.",
     "winget gagal memasang FFmpeg. Periksa koneksi internet, lalu coba lagi atau pakai jalan manual di bawah.":"فشل winget في تثبيت FFmpeg. تحقق من اتصال الإنترنت، ثم حاول مجددًا أو استخدم الطريقة اليدوية أدناه.",
     "Update Aplikasi":"تحديث التطبيق","Versi Kalam":"إصدار كلام","Manifest rilis":"بيان الإصدار",
+    "Pengembang":"المطوِّر","Lisensi":"الترخيص","Repo GitHub":"مستودع GitHub","Rilis Terbaru":"أحدث إصدار",
+    "Aplikasi operator kajian untuk Windows: rekaman lokal selalu jalan, siaran Icecast dan RTMP berjalan sebagai cabang terpisah.":"تطبيق مشغِّل دروس لنظام Windows: التسجيل المحلي يعمل دائمًا، وبثّ Icecast وRTMP يعملان كفرعين منفصلين.",
+    "Font Hayyakum, Readex Pro, dan Plus Jakarta Sans berlisensi SIL Open Font License 1.1. Ikon Lucide (ISC/MIT), foto latar dari Unsplash. Atribusi lengkap ada di docs/ATRIBUSI.md pada repo.":"خطوط Hayyakum وReadex Pro وPlus Jakarta Sans مرخّصة برخصة SIL Open Font License 1.1. أيقونات Lucide (ISC/MIT)، وصور الخلفية من Unsplash. الإسناد الكامل في docs/ATRIBUSI.md في المستودع.",
     "GitHub Releases · latest.json":"GitHub Releases · latest.json",
     "Pemeriksaan hanya membaca manifest. Tidak ada yang diunduh atau dipasang tanpa klik kamu.":"الفحص يقرأ البيان فقط. لا يُنزَّل ولا يُثبَّت شيء دون نقرك.",
     "Periksa Update":"فحص التحديث","Unduh Versi Baru":"تنزيل الإصدار الجديد",

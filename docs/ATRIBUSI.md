@@ -1,9 +1,10 @@
 # Atribusi & Lisensi Pihak Ketiga — Kalam
 
 Seluruh atribusi dan lisensi pihak ketiga Kalam dikumpulkan di berkas
-ini. Antarmuka aplikasi tidak menampilkan atribusi apa pun di halaman
-mana pun; berkas lisensi yang wajib menyertai komponen tetap berada di
-repo dan ikut terdistribusi bersama aplikasi.
+ini. Antarmuka aplikasi hanya menampilkan ringkasan atribusi di panel
+Tentang pada halaman Pengaturan; halaman lain bersih. Berkas lisensi
+yang wajib menyertai komponen tetap berada di repo dan ikut
+terdistribusi bersama aplikasi.
 
 ## 1. Foto latar — Unsplash
 
