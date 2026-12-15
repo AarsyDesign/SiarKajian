@@ -2,7 +2,7 @@
 
 Tombol **Pengaturan → Update Aplikasi → Periksa Update** membaca
 manifest rilis `latest.json` dari GitHub Releases repo
-`AarsyDesign/SiarKajian`, membandingkan versi, dan memberi tahu
+`AarsyDesign/kalam`, membandingkan versi, dan memberi tahu
 bila ada versi baru. **Tidak ada yang diunduh atau dipasang
 tanpa klik operator.** Bila versi baru ada, tombol unduh muncul
 dan membuka alamat paket di manifest.
@@ -35,7 +35,7 @@ rilis dibuka publik:
    plugin updater.
 2. Tambahkan `tauri-plugin-updater`, capability
    `updater:default`, endpoint
-   `https://github.com/AarsyDesign/SiarKajian/releases/latest/download/latest.json`,
+   `https://github.com/AarsyDesign/kalam/releases/latest/download/latest.json`,
    dan `bundle.createUpdaterArtifacts: true`.
 3. Rilis dibangun sebagai installer NSIS (bukan exe portabel)
    di GitHub Actions dengan secret di atas; hasil `.exe` +

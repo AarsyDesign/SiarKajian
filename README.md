@@ -9,7 +9,7 @@ Aplikasi operator kajian untuk Windows — rekam lokal, edit, lalu siarkan.
 [![Written in Rust](https://img.shields.io/badge/Written_in-Rust-DEA584?logo=rust&logoColor=white)](https://www.rust-lang.org/)
 [![Tauri 2](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)](https://tauri.app/)
 [![Platform Windows](https://img.shields.io/badge/Platform-Windows-0078D6?logo=windows&logoColor=white)](#unduh--pasang)
-[![Release](https://img.shields.io/github/v/release/AarsyDesign/SiarKajian?label=Release)](https://github.com/AarsyDesign/SiarKajian/releases/latest)
+[![Release](https://img.shields.io/github/v/release/AarsyDesign/kalam?label=Release)](https://github.com/AarsyDesign/kalam/releases/latest)
 [![License MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 [Unduh](#unduh--pasang) · [Fitur](#fitur) · [Tangkapan layar](#tangkapan-layar) · [FFmpeg](#ffmpeg-pendamping) · [Bangun dari sumber](#bangun-dari-sumber) · [Kontribusi](#kontribusi)
@@ -31,7 +31,7 @@ tidak menjatuhkan rekaman lokal maupun tujuan lain.
 
 Unduh versi terbaru dari halaman rilis:
 
-**https://github.com/AarsyDesign/SiarKajian/releases/latest**
+**https://github.com/AarsyDesign/kalam/releases/latest**
 
 | Berkas | Untuk siapa |
 |---|---|
@@ -186,8 +186,8 @@ Tentang pada Pengaturan.
 
 ---
 
-Nama resmi sejak 15 Desember 2026: **Kalam** (sebelumnya SiarKajian,
-nama repo dipertahankan). Folder rekaman lama `Documents/SiarKajian`
+Nama resmi sejak 15 Desember 2026: **Kalam** (sebelumnya SiarKajian;
+repo GitHub kini bernama `AarsyDesign/kalam`). Folder rekaman lama `Documents/SiarKajian`
 otomatis diganti nama menjadi `Documents/Kalam` pada jalan pertama,
 rekaman lama tidak hilang.
 

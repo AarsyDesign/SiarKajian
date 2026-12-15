@@ -32,7 +32,7 @@ use serde::{Deserialize, Serialize};
 
 pub const AZURA_SECRET_KEY: &str = "azuracast-dj-password";
 pub const DEFAULT_UPDATE_MANIFEST_URL: &str =
-    "https://github.com/AarsyDesign/SiarKajian/releases/latest/download/latest.json";
+    "https://github.com/AarsyDesign/kalam/releases/latest/download/latest.json";
 const SECRET_SERVICE: &str = "id.biz.kalam.app";
 
 /// Perintah proses konsol tanpa jendela terlihat. Kalam adalah
@@ -2338,7 +2338,7 @@ mod tests {
             "notes": "Tujuan siaran generik",
             "platforms": {
                 "windows-x86_64": {
-                    "url": "https://github.com/AarsyDesign/SiarKajian/releases/download/v0.3.0/Kalam_0.3.0_x64-setup.exe",
+                    "url": "https://github.com/AarsyDesign/kalam/releases/download/v0.3.0/Kalam_0.3.0_x64-setup.exe",
                     "signature": "tanda-tangan-uji"
                 }
             }
