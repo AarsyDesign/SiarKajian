@@ -1,14 +1,12 @@
-//! app-core tahap 1: mesin sesi operator Kalam.
+//! app-core Kalam: mesin sesi operator kajian.
 //!
-//! Yang berfungsi nyata di tahap ini: daftar perangkat input,
-//! monitor level mic langsung, rekam WAV lokal (cabang wajib,
-//! tidak bergantung jaringan), dan daftar rekaman lokal.
-//!
-//! Cabang AzuraCast dan Telegram SENGAJA terkunci: statusnya
-//! dilaporkan apa adanya sebagai belum terhubung. Encoder MP3
-//! live, reconnect, dan pipe FFmpeg Telegram adalah pekerjaan
-//! berikutnya. Modul ini tidak pernah meminta, menerima, atau
-//! menyimpan password AzuraCast maupun Stream Key Telegram.
+//! Berfungsi nyata: daftar perangkat input, monitor level mic,
+//! rekam WAV lokal (cabang wajib, tidak bergantung jaringan),
+//! daftar rekaman, dan cabang siaran generik di modul broadcast
+//! (tujuan Icecast dan RTMP bernama bebas dari operator, struktur
+//! Shoutcast/SRT disiapkan). Satu sumber mic bercabang ke rekaman
+//! dan semua tujuan lewat hub audio; cabang yang putus tidak
+//! menjatuhkan rekaman lokal.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -21,6 +19,9 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use audio_core::{level_of, CaptureHandle};
 use recorder::WavWriter16;
 use serde::Serialize;
+
+pub mod broadcast;
+use broadcast::{AudioChunk, AudioHub};
 
 pub use audio_core::{list_input_devices, InputDeviceInfo};
 
@@ -85,36 +86,6 @@ impl Default for EngineStatus {
     }
 }
 
-/// Status cabang siaran. Tahap 1 keduanya terkunci; UI wajib
-/// menampilkannya apa adanya, bukan seolah siap terhubung.
-#[derive(Debug, Clone, Serialize)]
-pub struct BranchStatus {
-    pub key: &'static str,
-    pub label: &'static str,
-    pub connected: bool,
-    pub locked: bool,
-    pub detail: &'static str,
-}
-
-pub fn locked_branches() -> Vec<BranchStatus> {
-    vec![
-        BranchStatus {
-            key: "radio",
-            label: "Radio AzuraCast",
-            connected: false,
-            locked: true,
-            detail: "Belum terhubung. Encoder MP3 live dan reconnect belum selesai.",
-        },
-        BranchStatus {
-            key: "tele",
-            label: "Telegram",
-            connected: false,
-            locked: true,
-            detail: "Belum terhubung. Pipe FFmpeg RTMP belum selesai.",
-        },
-    ]
-}
-
 enum Command {
     StartRecording {
         dir: PathBuf,
@@ -149,6 +120,17 @@ impl Engine {
     where
         F: Fn(LevelEvent) + Send + 'static,
     {
+        Self::start_with_hub(selector, AudioHub::new(), on_level)
+    }
+
+    pub fn start_with_hub<F>(
+        selector: Option<&str>,
+        hub: AudioHub,
+        on_level: F,
+    ) -> Result<Self, String>
+    where
+        F: Fn(LevelEvent) + Send + 'static,
+    {
         let capture = audio_core::start_capture(selector).map_err(|e| e.to_string())?;
         let status = Arc::new(Mutex::new(EngineStatus {
             monitoring: true,
@@ -163,7 +145,7 @@ impl Engine {
         let thread_status = status.clone();
         let thread_alive = alive.clone();
         let join = std::thread::spawn(move || {
-            run_engine(capture, cmd_rx, thread_status, on_level);
+            run_engine(capture, cmd_rx, thread_status, hub, on_level);
             thread_alive.store(false, Ordering::SeqCst);
         });
         Ok(Self {
@@ -256,6 +238,7 @@ fn run_engine<F>(
     capture: CaptureHandle,
     cmd_rx: Receiver<Command>,
     status: Arc<Mutex<EngineStatus>>,
+    hub: AudioHub,
     on_level: F,
 ) where
     F: Fn(LevelEvent),
@@ -330,6 +313,10 @@ fn run_engine<F>(
                         }
                     }
                 }
+                // Cabang siaran menerima potongan yang sama; hub
+                // tidak pernah memblokir thread rekaman.
+                let chunk: AudioChunk = Arc::new(scaled);
+                hub.publish(chunk);
             }
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => {
@@ -643,13 +630,6 @@ mod tests {
         assert!(hasil.join("kajian.wav").exists());
         assert!(!documents.join("SiarKajian").exists());
         let _ = fs::remove_dir_all(&documents);
-    }
-
-    #[test]
-    fn cabang_siaran_terkunci_jujur() {
-        let branches = locked_branches();
-        assert_eq!(branches.len(), 2);
-        assert!(branches.iter().all(|b| b.locked && !b.connected));
     }
 
     #[test]

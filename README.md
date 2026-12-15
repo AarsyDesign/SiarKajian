@@ -1,8 +1,9 @@
 # Kalam
 
-Aplikasi operator kajian dalam satu tempat: **rekam, live ke AzuraCast,
-relay ke channel Telegram, dan edit potong rekaman** — tanpa berpindah
-aplikasi.
+Aplikasi operator kajian dalam satu tempat: **rekam lokal dan siaran
+ke tujuan generik bernama bebas** (Icecast untuk AzuraCast/server
+Icecast lain, RTMP multi-stream untuk Telegram/server RTMP lain,
+struktur Shoutcast/SRT disiapkan) — tanpa berpindah aplikasi.
 
 > Nama resmi sejak 15 Desember 2026: **Kalam** (sebelumnya SiarKajian).
 > Logo كلام memakai font Ahad/Ohoud karya Sabbar, emas di hijau zamrud
@@ -11,14 +12,15 @@ aplikasi.
 > Documents/SiarKajian otomatis diganti nama menjadi Documents/Kalam
 > pada jalan pertama, rekaman lama tidak hilang.
 
-> **Status: Tahap 1 dimulai 14 Desember 2026 — aplikasi Tauri 2
-> dengan UI glass yang disetujui Arsyad.** Yang berfungsi nyata:
-> daftar perangkat input, level meter mic langsung, rekam WAV
-> lokal, daftar rekaman lokal. Cabang AzuraCast dan Telegram
-> masih terkunci jujur (encoder MP3 live, reconnect, dan pipe
-> FFmpeg RTMP belum selesai) dan belum ada yang terbukti di
-> laptop pondok. Rincian di [docs/TAHAP1.md](docs/TAHAP1.md);
-> program uji tahap 0 tetap ada di [docs/TAHAP0.md](docs/TAHAP0.md).
+> **Status v0.2.0, 15 Desember 2026 — aplikasi Tauri 2 UI glass
+> dua bahasa (Indonesia/Arab RTL).** Berfungsi nyata: daftar
+> perangkat input, level meter mic, rekam WAV lokal, daftar
+> rekaman, tujuan siaran generik Icecast + RTMP multi-stream
+> dengan reconnect cabang independen, dan pemeriksa update.
+> Encoder memakai FFmpeg pendamping terpisah agar exe ringan.
+> Belum teruji live ke server sungguhan dan di laptop pondok.
+> Rincian: [docs/SIARAN.md](docs/SIARAN.md),
+> [docs/UPDATE.md](docs/UPDATE.md), [docs/TAHAP1.md](docs/TAHAP1.md).
 
 ## Latar belakang
 
@@ -35,10 +37,10 @@ sendiri-sendiri dan **tidak saling menjatuhkan**:
 ```text
 Mic wireless -> receiver -> laptop
         |
-Capture audio (cpal + WASAPI) -> ring buffer -> level meter
-        |-- Rekaman lokal: WAV/FLAC atau MP3 192 kbps
-        |-- AzuraCast: Icecast, MP3 64/96 kbps, reconnect otomatis
-        `-- Telegram: RTMP, audio AAC + gambar poster kajian
+Capture audio (cpal + WASAPI) -> hub audio -> level meter
+        |-- Rekaman lokal: WAV di laptop
+        |-- Tujuan Icecast bernama bebas: MP3 64-192 kbps, reconnect
+        `-- Tujuan RTMP bernama bebas (banyak sekaligus): AAC + poster
 ```
 
 Prinsip utama: **rekaman lokal tidak boleh berhenti atau rusak karena
@@ -73,9 +75,9 @@ dist/MULAI-DISINI.txt
 Terminal bantuan terbuka, folder `rekaman` dibuat otomatis, dan
 daftar perangkat input audio langsung ditampilkan. Exe hanya
 bergantung pada DLL sistem Windows (termasuk mmdevapi untuk
-WASAPI), tanpa DLL tambahan. FFmpeg tidak dibutuhkan untuk uji
-devices/meter/record; FFmpeg baru prasyarat terpisah nanti untuk
-cabang Telegram. Panduan lengkap di [docs/TAHAP0.md](docs/TAHAP0.md).
+WASAPI), tanpa DLL tambahan. FFmpeg pendamping hanya untuk cabang
+siaran; rekaman lokal tidak membutuhkannya. Panduan lengkap di
+[docs/TAHAP0.md](docs/TAHAP0.md) dan [docs/SIARAN.md](docs/SIARAN.md).
 
 Jalur cadangan pengembang tetap ada: `install.ps1` membangun dari
 sumber di laptop (memasang Rust dan Build Tools lewat winget), dan
@@ -113,14 +115,16 @@ dan pastikan rekaman tetap jalan.
 
 ## Keamanan
 
-- Password AzuraCast dan Stream Key Telegram **tidak pernah** ditulis
-  di repo, chat, atau log.
-- Stream Key Telegram bersifat rahasia per sesi dan tidak disimpan
-  permanen oleh aplikasi.
+- Rahasia tujuan (kata sandi source, Stream Key) **tidak pernah**
+  ditulis di repo, chat, log, atau berkas pengaturan. Operator
+  mengisinya di aplikasi; tersimpan di Windows Credential Manager
+  dan tidak ditampilkan lagi.
 
 ## Dokumen
 
-- [docs/TAHAP1.md](docs/TAHAP1.md) — aplikasi Tauri tahap 1: yang berfungsi, yang terkunci, langkah uji
+- [docs/SIARAN.md](docs/SIARAN.md) — tujuan siaran generik, protokol, FFmpeg pendamping
+- [docs/UPDATE.md](docs/UPDATE.md) — pemeriksa update, batas repo privat, aktivasi paket bertanda tangan
+- [docs/TAHAP1.md](docs/TAHAP1.md) — aplikasi Tauri tahap 1: yang berfungsi, langkah uji
 - [docs/TAHAP0.md](docs/TAHAP0.md) — program uji tahap 0: cara
   menjalankan di laptop pondok, urutan uji, tabel hasil
 - [docs/PLAN_EKSEKUSI.md](docs/PLAN_EKSEKUSI.md) — plan eksekusi

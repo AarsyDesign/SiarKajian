@@ -15,7 +15,7 @@
 use std::fmt;
 use std::fs::File;
 use std::io::{self, Read, Write};
-use std::net::TcpStream;
+use std::net::{TcpStream, ToSocketAddrs};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -151,7 +151,7 @@ pub fn build_source_request(config: &IcecastConfig, password: &str) -> String {
     req.push_str(&format!("Host: {}:{}\r\n", config.host, config.port));
     req.push_str(&format!("Authorization: Basic {auth}\r\n"));
     req.push_str(&format!("Content-Type: {}\r\n", config.content_type));
-    req.push_str("User-Agent: SiarKajian/0.1 (tahap0)\r\n");
+    req.push_str("User-Agent: Kalam/0.2\r\n");
     if let Some(name) = &config.stream_name {
         req.push_str(&format!("Ice-Name: {name}\r\n"));
     }
@@ -205,6 +205,45 @@ pub struct SendReport {
     pub elapsed: Duration,
 }
 
+/// Konek sebagai source Icecast dan kembalikan socket yang siap
+/// menerima byte MP3. Handshake memakai HTTP PUT (Icecast 2 /
+/// Liquidsoap harbor AzuraCast) atau SOURCE lama sesuai konfigurasi.
+/// Kata sandi hanya dipakai sesaat untuk header Authorization dan
+/// tidak pernah masuk pesan error.
+pub fn connect_source(config: &IcecastConfig, password: &str) -> Result<TcpStream, IcecastError> {
+    let addr = (config.host.as_str(), config.port)
+        .to_socket_addrs()
+        .map_err(IcecastError::Io)?
+        .next()
+        .ok_or_else(|| {
+            IcecastError::InvalidResponse("alamat server tidak ditemukan".to_string())
+        })?;
+    let mut stream = TcpStream::connect_timeout(&addr, Duration::from_secs(10))?;
+    stream.set_nodelay(true).ok();
+    stream.set_write_timeout(Some(Duration::from_secs(10))).ok();
+    let request = build_source_request(config, password);
+    stream.write_all(request.as_bytes())?;
+    stream.flush()?;
+
+    let head = read_response_head(&mut stream)?;
+    let status_line = head.lines().next().unwrap_or("").trim().to_string();
+    match parse_status_code(&head) {
+        Some(100) | Some(200) => {}
+        Some(_) => return Err(IcecastError::Rejected(status_line)),
+        None => {
+            if !(config.method == SourceMethod::Source && head.is_empty()) {
+                return Err(IcecastError::InvalidResponse(if head.is_empty() {
+                    "server menutup koneksi tanpa respons".to_string()
+                } else {
+                    status_line
+                }));
+            }
+        }
+    }
+    stream.set_read_timeout(None).ok();
+    Ok(stream)
+}
+
 /// Konek sebagai source lalu kirim isi file MP3 apa adanya.
 /// Bila `pace_bitrate_kbps` diisi, pengiriman di-pace mendekati
 /// bitrate itu agar server memperlakukannya seperti stream live;
@@ -218,32 +257,8 @@ pub fn connect_and_send_file<P: AsRef<Path>>(
     pace_bitrate_kbps: Option<u32>,
 ) -> Result<SendReport, IcecastError> {
     let mut file = File::open(file_path)?;
-    let mut stream = TcpStream::connect((config.host.as_str(), config.port))?;
-    stream.set_nodelay(true).ok();
-    let request = build_source_request(config, password);
-    stream.write_all(request.as_bytes())?;
-    stream.flush()?;
-
-    let head = read_response_head(&mut stream)?;
-    let status_line = head.lines().next().unwrap_or("").trim().to_string();
-    match parse_status_code(&head) {
-        Some(100) | Some(200) => {}
-        Some(_) => return Err(IcecastError::Rejected(status_line)),
-        None => {
-            // Sebagian server source lama langsung menerima tanpa
-            // membalas header. Itu hanya diterima untuk metode
-            // SOURCE; untuk PUT tanpa status dianggap gagal agar
-            // tidak mengklaim berhasil tanpa bukti.
-            if !(config.method == SourceMethod::Source && head.is_empty()) {
-                return Err(IcecastError::InvalidResponse(if head.is_empty() {
-                    "server menutup koneksi tanpa respons".to_string()
-                } else {
-                    status_line.clone()
-                }));
-            }
-        }
-    }
-    stream.set_read_timeout(None).ok();
+    let mut stream = connect_source(config, password)?;
+    let status_line = "200 OK".to_string();
 
     let started = Instant::now();
     let mut bytes_sent: u64 = 0;

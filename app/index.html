@@ -441,6 +441,61 @@
   .meter-db,.meter-peak,.timer,.scale,.gain-val,.file-line,.clock,.rec-meta,.sched-date small{direction:ltr;unicode-bidi:isolate}
   html[dir="rtl"] .bottom-meta .mono{direction:ltr;unicode-bidi:isolate;text-align:right}
 
+
+  /* ---------- tujuan siaran generik + pengaturan ---------- */
+  .session{overflow-y:auto;scrollbar-width:thin}
+  .start-wrap{position:sticky;bottom:0;z-index:5;padding:10px 0 2px;
+    background:linear-gradient(180deg,transparent,rgba(10,16,12,.55) 35%)}
+  #page-pengaturan{overflow-y:auto;scrollbar-width:thin;padding-inline-end:2px}
+  .settings-grid{display:grid;grid-template-columns:1fr 1.25fr;gap:14px;align-items:start}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+  .form-grid .full{grid-column:1/-1}
+  .form-field label{display:block;font-size:12px;font-weight:650;color:var(--muted);margin-bottom:6px}
+  .form-field input,.form-field select{width:100%;background:rgba(8,13,10,.42);
+    border:1px solid rgba(238,246,238,.13);border-radius:11px;color:var(--ink);
+    font:600 14px var(--sans);padding:11px 13px;outline:none}
+  .form-field input:focus,.form-field select:focus{border-color:rgba(181,217,126,.55)}
+  .form-field small{display:block;color:var(--faint);font-size:11.5px;line-height:1.5;margin-top:5px}
+  .dest-list{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+  .dest-card{border:1px solid rgba(238,246,238,.10);border-radius:14px;padding:13px 15px;
+    background:rgba(8,13,10,.30)}
+  .dest-card .dest-head{display:flex;align-items:center;gap:10px}
+  .dest-card b{font-size:15px}
+  .proto-chip{font:700 10.5px var(--mono);letter-spacing:.08em;padding:3px 9px;border-radius:99px;
+    border:1px solid rgba(181,217,126,.4);color:var(--lime)}
+  .proto-chip.soon{border-color:rgba(226,168,92,.45);color:var(--amber)}
+  .dest-card .dest-meta{font-size:12.5px;color:var(--muted);line-height:1.55;margin-top:6px;word-break:break-word}
+  .dest-actions{display:flex;gap:8px;margin-top:11px;flex-wrap:wrap}
+  .dest-actions .btn{padding:8px 13px;font-size:12.5px}
+  .empty-note{font-size:13px;color:var(--muted);line-height:1.6;padding:14px;
+    border:1px dashed rgba(238,246,238,.16);border-radius:14px;margin-top:14px}
+  .mono-box{font-family:var(--mono);font-size:12px;background:rgba(8,13,10,.5);
+    border:1px solid rgba(238,246,238,.12);border-radius:10px;padding:10px 12px;
+    direction:ltr;text-align:left;word-break:break-all}
+  .branch .b-actions{margin-top:12px}
+  .branch .b-actions .btn{padding:8px 13px;font-size:12.5px}
+  @media (max-height:780px){
+    .page{gap:10px}
+    .page-head h2{font-size:23px}
+    .branch{padding:12px 15px}
+    .b-state{margin-top:8px}
+    .flow{padding:9px 15px}
+    .session{padding:14px 17px;gap:18px}
+    .btn-start{padding:14px 18px;font-size:16px}
+    #live-wave{height:46px !important}
+    .segments i{height:26px}
+    .bottombar{padding:8px 18px}
+    .timer{font-size:34px}
+    .app{grid-template-rows:1fr 84px}
+  }
+  @media (max-height:760px){
+    .flow{display:none}
+    .session>div:last-child{display:none}
+  }
+  @media (max-width:1180px){
+    .settings-grid{grid-template-columns:1fr}
+    .branch-row{grid-template-columns:1fr 1fr 1fr}
+  }
 </style>
 </head>
 <body>
@@ -483,8 +538,8 @@
     <div class="side-status">
       <div class="tag" style="margin-bottom:6px">[ <b>Stream</b> ]</div>
       <div class="row" data-tip="Rekaman lokal" role="img" aria-label="Status rekaman lokal"><span class="dot" id="side-dot-rec"></span>Rekaman lokal<b id="side-rec">Siap</b></div>
-      <div class="row" data-tip="Radio AzuraCast" role="img" aria-label="Status radio AzuraCast"><span class="dot" id="side-dot-radio"></span>Radio AzuraCast<b id="side-radio">Siap</b></div>
-      <div class="row" data-tip="Telegram" role="img" aria-label="Status Telegram"><span class="dot" id="side-dot-tele"></span>Telegram<b id="side-tele">Siap</b></div>
+      <div class="row" data-tip="Tujuan Icecast" role="img" aria-label="Status tujuan Icecast"><span class="dot" id="side-dot-radio"></span>Tujuan Icecast<b id="side-radio">—</b></div>
+      <div class="row" data-tip="Tujuan RTMP" role="img" aria-label="Status tujuan RTMP"><span class="dot" id="side-dot-tele"></span>Tujuan RTMP<b id="side-tele">—</b></div>
     </div>
     <div class="side-foot">
       <button class="nav-item lang-toggle" id="lang-toggle" data-tip="Bahasa / اللغة" aria-label="Ganti bahasa">
@@ -507,7 +562,7 @@
         <div>
           <div class="tag">[ <b>Session</b> ]</div>
           <h2 style="margin-top:8px">Live &amp; Rekam</h2>
-          <p>Satu tombol untuk rekaman lokal. Radio dan Telegram masih terkunci.</p>
+          <p>Satu tombol untuk rekaman lokal. Tujuan siaran bernama bebas: Icecast, RTMP, dan struktur Shoutcast/SRT.</p>
         </div>
         <div class="head-actions">
           <span class="clip" id="live-badge" style="padding:6px 12px">STANDBY</span>
@@ -526,18 +581,20 @@
         <div class="branch glass" id="branch-radio">
           <div class="b-head">
             <div class="b-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478" /> <path d="M19.075 4.933a10 10 0 0 1 0 14.134" /> <path d="M4.925 19.067a10 10 0 0 1 0-14.134" /> <path d="M7.753 16.239a6 6 0 0 1 0-8.478" /> <circle cx="12" cy="12" r="2" /></svg></div>
-            <div><h3>Radio AzuraCast</h3><div class="b-sub">Terkunci</div></div>
+            <div><h3 id="branch-radio-title">Tujuan Icecast</h3><div class="b-sub">Server stream pilihanmu</div></div>
           </div>
-          <div class="b-state state-ready" id="state-radio"><span class="dot"></span>Belum terhubung — terkunci</div>
-          <div class="b-detail" id="detail-radio">Encoder MP3 live dan reconnect belum selesai. Cabang ini tidak menyiarkan apa pun.</div>
+          <div class="b-state state-off" id="state-radio"><span class="dot"></span>Belum ada tujuan</div>
+          <div class="b-detail" id="detail-radio">Tambah tujuan Icecast di pengaturan, nama bebas. Cocok untuk server AzuraCast dan Icecast lain.</div>
+          <div class="b-actions"><button class="btn" id="btn-icecast-all">Mulai tujuan aktif</button></div>
         </div>
         <div class="branch glass" id="branch-tele">
           <div class="b-head">
             <div class="b-icon" style="color:var(--violet)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z" /> <path d="M20.7 3.3 9.34 14.66" /></svg></div>
-            <div><h3>Telegram</h3><div class="b-sub">Terkunci</div></div>
+            <div><h3 id="branch-tele-title">Tujuan RTMP</h3><div class="b-sub">Multi-stream beberapa channel</div></div>
           </div>
-          <div class="b-state state-ready" id="state-tele"><span class="dot"></span>Belum terhubung — terkunci</div>
-          <div class="b-detail" id="detail-tele">Pipe FFmpeg RTMP belum selesai. Cabang ini tidak menyiarkan apa pun.</div>
+          <div class="b-state state-off" id="state-tele"><span class="dot"></span>Belum ada tujuan</div>
+          <div class="b-detail" id="detail-tele">Tambah tujuan RTMP di pengaturan, nama bebas. Cocok untuk Live Stream Telegram dan server RTMP lain, bisa beberapa sekaligus.</div>
+          <div class="b-actions"><button class="btn" id="btn-rtmp-all">Mulai tujuan aktif</button></div>
         </div>
       </div>
 
@@ -554,12 +611,12 @@
         <div class="wire" id="wire-2"><i></i></div>
         <div class="node" id="node-2">
           <div class="n-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478" /> <path d="M19.075 4.933a10 10 0 0 1 0 14.134" /> <path d="M4.925 19.067a10 10 0 0 1 0-14.134" /> <path d="M7.753 16.239a6 6 0 0 1 0-8.478" /> <circle cx="12" cy="12" r="2" /></svg></div>
-          <div><b>AzuraCast</b><small>Server radio</small></div>
+          <div><b>Icecast</b><small>Tujuan server stream</small></div>
         </div>
         <div class="wire" id="wire-3"><i></i></div>
         <div class="node" id="node-3">
           <div class="n-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" /></svg></div>
-          <div><b>Pendengar</b><small>Belum terhubung</small></div>
+          <div><b>RTMP</b><small>Tujuan channel</small></div>
         </div>
       </div>
 
@@ -574,10 +631,8 @@
             <input id="speaker-input" placeholder="Nama pemateri" autocomplete="off" style="margin-top:8px;width:100%;background:rgba(8,13,10,.38);border:1px solid rgba(238,246,238,.12);border-radius:11px;color:var(--ink);font:700 17px var(--sans);padding:11px 15px;outline:none">
             <div class="file-line">Berkas: <b id="file-name">—</b></div>
           </div>
-          <div class="switches">
+          <div class="switches" id="dest-switches">
             <div class="switch-row">Rekaman lokal <small>selalu jalan</small><span class="switch on" data-sw="rec" tabindex="0" role="switch" aria-checked="true"></span></div>
-            <div class="switch-row">Radio AzuraCast <small>terkunci</small><span class="switch" data-sw="radio" tabindex="0" role="switch" aria-checked="true"></span></div>
-            <div class="switch-row">Telegram <small>terkunci</small><span class="switch" data-sw="tele" tabindex="0" role="switch" aria-checked="true"></span></div>
           </div>
           <div style="margin-top:22px">
             <div class="tag">[ <b>Penanda Sesi</b> ]</div>
@@ -606,7 +661,7 @@
           </div>
           <p style="font-size:12.5px;color:var(--muted);line-height:1.6;margin-top:16px">
             Rekaman WAV lokal berjalan di laptop ini dan tidak tergantung internet.
-            Radio AzuraCast dan Telegram masih terkunci sampai encoder dan pipe siaran selesai.
+            Tujuan Icecast dan RTMP berjalan sebagai cabang sendiri; satu tujuan putus tidak menghentikan rekaman dan tujuan lain.
           </p>
         </div>
         <div style="grid-column:1/-1;margin-top:4px">
@@ -723,39 +778,129 @@
         <div>
           <div class="tag">[ <b>Settings</b> ]</div>
           <h2 style="margin-top:8px">Pengaturan</h2>
-          <p>Preset perangkat dan siaran. Rahasia tidak ditampilkan dan tidak disimpan di sini.</p>
+          <p>Perangkat, tujuan siaran generik, FFmpeg pendamping, dan update. Rahasia disimpan brankas kredensial sistem, tidak ditampilkan lagi.</p>
         </div>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;flex:1;min-height:0">
-        <div class="glass" style="padding:18px 20px">
-          <div class="tag">[ <b>Perangkat</b> ]</div>
-          <div style="margin-top:14px">
-            <div class="kv"><span>Input mic</span><select id="device-select" style="max-width:240px;background:rgba(8,13,10,.5);border:1px solid rgba(238,246,238,.14);border-radius:9px;color:var(--ink);font:600 13px var(--sans);padding:8px 10px;outline:none"><option value="">Memuat perangkat…</option></select></div>
-            <div class="kv"><span>Format capture</span><b id="device-format">—</b></div>
-            <div class="kv"><span>Folder rekaman</span><b id="settings-folder">—</b></div>
-            <div class="kv"><span>Cegah laptop tidur</span><b>Saat sesi berjalan</b></div>
+      <div class="settings-grid">
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div class="glass" style="padding:18px 20px">
+            <div class="tag">[ <b>Perangkat</b> ]</div>
+            <div style="margin-top:14px">
+              <div class="kv"><span>Input mic</span><select id="device-select" style="max-width:240px;background:rgba(8,13,10,.5);border:1px solid rgba(238,246,238,.14);border-radius:9px;color:var(--ink);font:600 13px var(--sans);padding:8px 10px;outline:none"><option value="">Memuat perangkat…</option></select></div>
+              <div class="kv"><span>Format capture</span><b id="device-format">—</b></div>
+              <div class="kv"><span>Folder rekaman</span><b id="settings-folder">—</b></div>
+              <div class="kv"><span>Bahasa antarmuka</span><select id="lang-select" style="background:rgba(8,13,10,.5);border:1px solid rgba(238,246,238,.14);border-radius:9px;color:var(--ink);font:600 13px var(--sans);padding:8px 10px;outline:none"><option value="id">Indonesia</option><option value="ar">العربية</option></select></div>
+            </div>
           </div>
-          <div class="tag" style="margin-top:22px">[ <b>Radio AzuraCast</b> ]</div>
-          <div style="margin-top:14px">
-            <div class="kv"><span>Status</span><b>Belum terhubung — terkunci</b></div>
-            <div class="kv"><span>Berikutnya</span><b>Encoder MP3 live + reconnect</b></div>
+          <div class="glass" style="padding:18px 20px">
+            <div class="tag">[ <b>FFmpeg Pendamping</b> ]</div>
+            <h3 style="font-size:15px;margin-top:10px" id="ffmpeg-title">Memeriksa FFmpeg…</h3>
+            <p style="font-size:12.5px;color:var(--muted);line-height:1.6;margin-top:6px" id="ffmpeg-detail">Encoder MP3 Icecast dan RTMP memakai FFmpeg terpisah agar Kalam tetap ringan.</p>
+            <p style="font-size:12.5px;color:var(--muted);line-height:1.6;margin-top:10px">Pasang sekali di Windows lewat PowerShell, atau letakkan ffmpeg.exe di samping kalam.exe:</p>
+            <div class="mono-box" style="margin-top:9px">winget install --id Gyan.FFmpeg -e</div>
+          </div>
+          <div class="glass" style="padding:18px 20px">
+            <div class="tag">[ <b>Update Aplikasi</b> ]</div>
+            <div style="margin-top:12px">
+              <div class="kv"><span>Versi Kalam</span><b id="app-version">—</b></div>
+              <div class="kv"><span>Manifest rilis</span><b>GitHub Releases · latest.json</b></div>
+            </div>
+            <p style="font-size:12.5px;color:var(--muted);line-height:1.6;margin-top:10px" id="update-detail">Pemeriksaan hanya membaca manifest. Tidak ada yang diunduh atau dipasang tanpa klik kamu.</p>
+            <div style="display:flex;gap:9px;margin-top:14px;flex-wrap:wrap">
+              <button class="btn lime" id="btn-check-update">Periksa Update</button>
+              <button class="btn" id="btn-download-update" style="display:none">Unduh Versi Baru</button>
+            </div>
+            <div class="form-grid">
+              <div class="form-field full">
+                <label>Alamat manifest update (opsional)</label>
+                <input id="update-url" placeholder="Kosong = GitHub Releases Kalam" autocomplete="off" dir="ltr">
+                <small>Repo privat: aset rilis tidak bisa diunduh tanpa token, dan token tidak boleh ditanam di aplikasi. Jalur ini aktif begitu repo/rilis dibuka publik. Paket resmi ditandatangani kunci aplikasi dan diverifikasi sebelum dipasang.</small>
+              </div>
+            </div>
+            <button class="btn" id="btn-save-update-url" style="margin-top:11px">Simpan Alamat Manifest</button>
           </div>
         </div>
+
         <div class="glass" style="padding:18px 20px">
-          <div class="tag">[ <b>Telegram</b> ]</div>
-          <div style="margin-top:14px">
-            <div class="kv"><span>Status</span><b>Belum terhubung — terkunci</b></div>
-            <div class="kv"><span>Berikutnya</span><b>Pipe FFmpeg RTMP + poster</b></div>
+          <div style="display:flex;align-items:center;gap:12px">
+            <div class="tag">[ <b>Tujuan Siaran</b> ]</div>
+            <button class="btn lime" id="btn-add-dest" style="margin-inline-start:auto;padding:9px 14px">+ Tambah Tujuan</button>
           </div>
-          <p style="font-size:12.5px;color:var(--muted);line-height:1.6;margin-top:14px">
-            Aplikasi ini tidak meminta kata sandi AzuraCast atau Stream Key Telegram.
-            Keduanya baru dipakai nanti, di laptop ini, saat cabang siaran dibuka.
-          </p>
-          <div class="tag" style="margin-top:22px">[ <b>Umum</b> ]</div>
-          <div style="margin-top:14px">
-            <div class="kv"><span>Ekspor bawaan</span><b>Belum berfungsi</b></div>
-            <div class="kv"><span>Normalisasi</span><b>−14 LUFS</b></div>
-            <div class="kv"><span>Bahasa antarmuka</span><select id="lang-select" style="background:rgba(8,13,10,.5);border:1px solid rgba(238,246,238,.14);border-radius:9px;color:var(--ink);font:600 13px var(--sans);padding:8px 10px;outline:none"><option value="id">Indonesia</option><option value="ar">العربية</option></select></div>
+          <p style="font-size:12.5px;color:var(--muted);line-height:1.6;margin-top:9px">Nama tujuan kamu isi sendiri, misalnya Radio Pondok atau Channel Kajian. Protokol mengikuti server yang dicolok: Icecast untuk AzuraCast dan server Icecast lain, RTMP untuk Telegram dan server RTMP lain. Shoutcast dan SRT strukturnya disiapkan, mesinnya belum diaktifkan.</p>
+          <div class="dest-list" id="dest-list"><div class="empty-note">Belum ada tujuan siaran. Tekan Tambah Tujuan, beri nama bebas, pilih protokol server yang kamu colok.</div></div>
+
+          <div id="dest-form-wrap" style="display:none;margin-top:18px;border-top:1px solid rgba(238,246,238,.09);padding-top:16px">
+            <div class="tag">[ <b id="dest-form-title">Tujuan Baru</b> ]</div>
+            <input type="hidden" id="dest-id">
+            <div class="form-grid">
+              <div class="form-field">
+                <label>Nama tujuan</label>
+                <input id="dest-name" placeholder="Mis. Radio Pondok" autocomplete="off">
+              </div>
+              <div class="form-field">
+                <label>Jenis protokol</label>
+                <select id="dest-protocol">
+                  <option value="icecast">Icecast (termasuk AzuraCast)</option>
+                  <option value="rtmp">RTMP (termasuk Telegram)</option>
+                  <option value="shoutcast">Shoutcast (disiapkan)</option>
+                  <option value="srt">SRT (disiapkan)</option>
+                </select>
+              </div>
+              <div class="form-field dest-icecast dest-shoutcast">
+                <label>Host server</label>
+                <input id="dest-host" placeholder="radio.contoh.id" autocomplete="off" dir="ltr">
+                <small>Tanpa https://, dari informasi koneksi server stream kamu.</small>
+              </div>
+              <div class="form-field dest-icecast dest-shoutcast">
+                <label>Port</label>
+                <input id="dest-port" type="number" min="1" max="65535" placeholder="8005" dir="ltr">
+              </div>
+              <div class="form-field dest-icecast dest-shoutcast">
+                <label>Mount</label>
+                <input id="dest-mount" placeholder="/" autocomplete="off" dir="ltr">
+              </div>
+              <div class="form-field dest-icecast">
+                <label>Nama pengguna source/DJ</label>
+                <input id="dest-username" placeholder="Nama pengguna DJ" autocomplete="off" dir="ltr">
+              </div>
+              <div class="form-field full dest-rtmp dest-srt" style="display:none">
+                <label>Alamat server RTMP/SRT</label>
+                <input id="dest-server-url" placeholder="rtmps://…/s/" autocomplete="off" dir="ltr">
+                <small>Dari sesi Live Stream channel atau panel server RTMP kamu, tanpa Stream Key.</small>
+              </div>
+              <div class="form-field dest-rtmp" style="display:none">
+                <label>Poster channel</label>
+                <input id="dest-poster-file" type="file" accept="image/png,image/jpeg">
+                <small id="dest-poster-note">Kosong memakai poster bawaan Kalam.</small>
+                <input type="hidden" id="dest-poster-path">
+              </div>
+              <div class="form-field">
+                <label>Bitrate audio</label>
+                <select id="dest-bitrate">
+                  <option value="64">64 kbps</option>
+                  <option value="96" selected>96 kbps</option>
+                  <option value="128">128 kbps</option>
+                  <option value="160">160 kbps</option>
+                  <option value="192">192 kbps</option>
+                </select>
+              </div>
+              <div class="form-field full">
+                <label id="dest-secret-label">Kata sandi source / Stream Key</label>
+                <input id="dest-secret" type="password" placeholder="Diisi di sini, disimpan brankas sistem" autocomplete="new-password" dir="ltr">
+                <small id="dest-secret-note">Kosongkan bila tidak mengganti rahasia tersimpan. Jangan pernah kirim lewat chat.</small>
+              </div>
+              <div class="form-field">
+                <label>Saklar tujuan aktif</label>
+                <select id="dest-enabled">
+                  <option value="true">Aktif</option>
+                  <option value="false">Tidak aktif</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:flex;gap:9px;margin-top:16px;flex-wrap:wrap">
+              <button class="btn lime" id="btn-save-dest">Simpan Tujuan</button>
+              <button class="btn" id="btn-cancel-dest">Batal</button>
+            </div>
           </div>
         </div>
       </div>
@@ -766,17 +911,10 @@
   <aside class="rail">
     <div class="rail-page on" id="rail-live">
       <div class="rail-card glass">
-        <div class="tag">[ <b>AzuraCast</b> ]</div>
-        <h3 id="rail-radio-title">Belum terhubung</h3>
-        <div style="margin-top:8px">
-          <div class="kv"><span>Status</span><b>Terkunci</b></div>
-          <div class="kv"><span>Berikutnya</span><b>Encoder MP3 live</b></div>
+        <div class="tag">[ <b>Tujuan Siaran</b> ]</div>
+        <div id="rail-dest-list" style="margin-top:8px">
+          <p style="font-size:12.5px;color:var(--muted);line-height:1.6">Belum ada tujuan. Tambah di pengaturan dengan nama bebas.</p>
         </div>
-      </div>
-      <div class="rail-card glass">
-        <div class="tag">[ <b>Telegram</b> ]</div>
-        <h3 id="rail-tele-title">Belum terhubung</h3>
-        <p id="rail-tele-text">Cabang Telegram terkunci sampai pipe FFmpeg RTMP selesai. Tidak ada siaran yang dikirim.</p>
       </div>
       <div class="log glass">
         <div class="tag">[ <b>Log Operator</b> ]</div>
@@ -838,14 +976,14 @@
       <div class="rail-card glass">
         <div class="tag">[ <b>Keamanan</b> ]</div>
         <h3>Rahasia tetap di laptop</h3>
-        <p>Aplikasi tidak meminta atau menyimpan kata sandi AzuraCast maupun Stream Key Telegram di tahap ini.</p>
+        <p>Rahasia tujuan disimpan brankas kredensial sistem di laptop ini dan tidak pernah ditampilkan lagi atau dikirim lewat chat.</p>
       </div>
       <div class="rail-card glass">
         <div class="tag">[ <b>Tentang</b> ]</div>
         <div style="margin-top:8px">
           <div class="kv"><span>Aplikasi</span><b>Kalam</b></div>
           <div class="kv"><span>Platform</span><b>Windows · Tauri + Rust</b></div>
-          <div class="kv"><span>Status</span><b>Tahap 1 — rekaman lokal</b></div>
+          <div class="kv"><span>Status</span><b>Rekaman + tujuan Icecast/RTMP</b></div>
         </div>
       </div>
     </div>
@@ -864,7 +1002,7 @@
     </div>
     <div class="transport">
       <span class="photo-credit">Foto latar: <a href="https://unsplash.com/photos/QDPo00WyGXg" target="_blank" rel="noopener">Chris Barbalis</a>, <a href="https://unsplash.com/photos/8UduFQnQ718" target="_blank" rel="noopener">Héctor J. Rivas</a>, <a href="https://unsplash.com/photos/PXXtq6bp6cs" target="_blank" rel="noopener">Tobias Tullius</a>, <a href="https://unsplash.com/photos/sqL5xItVgpg" target="_blank" rel="noopener">Gez Xavier Mansfield</a>, <a href="https://unsplash.com/photos/bDTCJgdQPBM" target="_blank" rel="noopener">Ciprian Boiciuc</a> via Unsplash</span>
-      <span class="mock-label"><span id="app-label">Kalam</span> · <span class="clock" id="clock">--:--:--</span><br><span id="app-sublabel">AzuraCast &amp; Telegram belum terhubung</span></span>
+      <span class="mock-label"><span id="app-label">Kalam</span> · <span class="clock" id="clock">--:--:--</span><br><span id="app-sublabel">Tujuan siaran belum dimulai</span></span>
       <button class="t-btn" aria-label="Tandai bab" id="btn-mark-2" data-tip="Tandai bab (M)">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z" /></svg>
       
@@ -1103,21 +1241,21 @@
     badge.textContent = "LIVE";
     badge.style.color = "#fff"; badge.style.background = "var(--red)"; badge.style.borderColor = "var(--red)";
     setBranch("rec", "Merekam", "state-rec", "WAV lokal berjalan. Internet putus tidak menghentikan rekaman.", "Merekam", "rec");
-    if(branchOn.radio) setBranch("radio", "Menghubungkan…", "state-wait", "Menyambung ke server AzuraCast…", "Sambung…", "wait");
-    if(branchOn.tele) setBranch("tele", "Menghubungkan…", "state-wait", "Mengirim poster dan audio ke Telegram…", "Sambung…", "wait");
+    if(branchOn.radio) setBranch("radio", "Menghubungkan…", "state-wait", "Menyambung ke tujuan Icecast…", "Sambung…", "wait");
+    if(branchOn.tele) setBranch("tele", "Menghubungkan…", "state-wait", "Mengirim poster dan audio ke tujuan RTMP…", "Sambung…", "wait");
     addLog("<b>Sesi dimulai.</b> Rekaman lokal berjalan lebih dulu.");
     setTimeout(function(){
       if(!running || !branchOn.radio) return;
       setBranch("radio", "Terhubung", "state-live", "Siaran radio berjalan, 96 kbps.", "Live", "on");
       $("#rail-radio-title").textContent = "Siaran berjalan";
       $("#rail-listeners").textContent = "37 contoh";
-      addLog("Radio AzuraCast <b>terhubung</b>.");
+      addLog("Tujuan Icecast <b>terhubung</b>.");
     }, 1400);
     setTimeout(function(){
       if(!running || !branchOn.tele) return;
-      setBranch("tele", "Terhubung", "state-live", "Live stream Telegram berjalan dengan poster kajian.", "Live", "on");
+      setBranch("tele", "Terhubung", "state-live", "Siaran RTMP berjalan dengan poster.", "Live", "on");
       $("#rail-tele-title").textContent = "Live di kanal";
-      addLog("Telegram <b>terhubung</b>, poster tampil.");
+      addLog("Tujuan RTMP <b>terhubung</b>, poster tampil.");
     }, 2300);
   }
   function stop(){
@@ -1259,7 +1397,7 @@
   }
 
   /* sakelar cabang: ubah status node, kartu, panel kanan */
-  var branchNames = { rec:"Rekaman lokal", radio:"Radio AzuraCast", tele:"Telegram" };
+  var branchNames = { rec:"Rekaman lokal", radio:"Tujuan Icecast", tele:"Tujuan RTMP" };
   function applyBranch(key){
     var on = branchOn[key];
     var card = $("#branch-" + key);
@@ -1275,7 +1413,7 @@
       setBranch(key, "Menghubungkan…", "state-wait", "Menyambung kembali…", "Sambung…", "wait");
       setTimeout(function(){
         if(!running || !branchOn[key]) return;
-        setBranch(key, "Terhubung", "state-live", key === "radio" ? "Siaran radio berjalan, 96 kbps." : "Live stream Telegram berjalan dengan poster kajian.", "Live", "on");
+        setBranch(key, "Terhubung", "state-live", key === "radio" ? "Siaran radio berjalan, 96 kbps." : "Siaran RTMP berjalan dengan poster.", "Live", "on");
         if(key === "radio"){ $("#rail-radio-title").textContent = "Siaran berjalan"; $("#rail-listeners").textContent = "37 contoh"; }
         if(key === "tele"){ $("#rail-tele-title").textContent = "Live di kanal"; }
         addLog(branchNames[key] + " <b>terhubung kembali</b>.");
@@ -1321,7 +1459,7 @@
     var f = fmt((Date.now() - startedAt) / 1000);
     openModal("Konfirmasi", "Berhenti sekarang?",
       "Sesi sudah berjalan <b style='color:var(--ink)'>" + f.main + f.sec + "</b> dengan " + markCount +
-      " penanda bab. Rekaman lokal tersimpan, radio dan Telegram berhenti. ",
+      " penanda bab. Rekaman lokal tersimpan, tujuan siaran berhenti. ",
       "Ya, berhenti", false);
   }
   $("#modal-cancel").addEventListener("click", closeModal);
@@ -1532,21 +1670,15 @@
   requestAnimationFrame(function(){ var a=document.querySelector(".nav-item.active"); if(a) moveIndicator(a.getAttribute("data-page")); });
 
   /* ---------- keadaan awal dari hash / demo ---------- */
-  var initial = (location.hash || "#live").slice(1);
+  var initial = new URLSearchParams(location.search).get("page") || (location.hash || "#live").slice(1);
   if(["live","editor","rekaman","terjadwal","pengaturan"].indexOf(initial) >= 0) goto(initial);
-  if(/[?&]demo=live/.test(location.search)){
-    start();
-    /* majukan timer untuk tangkapan layar */
-    startedAt = Date.now() - (24 * 60 + 36) * 1000;
-    tickTimer();
-  }
 })();
 </script>
 
 <script>
 /* ===== jembatan aplikasi nyata (Tauri) =====
    Bagian yang berfungsi: perangkat mic, meter langsung, rekam
-   WAV lokal, daftar rekaman. AzuraCast/Telegram terkunci. */
+   WAV lokal, daftar rekaman, tujuan siaran generik. */
 (function(){
   "use strict";
   var $ = function(s){ return document.querySelector(s); };
@@ -1695,23 +1827,10 @@
   speakerEl.addEventListener("input", paintFilePreview);
   paintFilePreview();
 
-  /* sakelar cabang terkunci */
-  $$("[data-sw]").forEach(function(el){
-    var c = clone(el);
-    var key = c.getAttribute("data-sw");
-    c.setAttribute("aria-checked", key === "rec" ? "true" : "false");
-    c.addEventListener("click", function(){
-      toast(key === "rec"
-        ? "Rekaman lokal selalu jalan demi keamanan arsip."
-        : "Cabang ini terkunci: belum terhubung, tidak menyiarkan apa pun.");
-    });
-  });
   function setSide(key, text, dotCls){
     var b = $("#side-" + key); if(b) b.textContent = text;
     var d = $("#side-dot-" + key); if(d) d.className = "dot " + dotCls;
   }
-  setSide("radio", "Terkunci", "");
-  setSide("tele", "Terkunci", "");
   setSide("rec", "Siap", "");
 
   /* editor/ekspor belum berfungsi: jujur, bukan pura-pura */
@@ -1936,6 +2055,333 @@
     }
   }, true);
 
+  /* ---------- tujuan siaran generik ---------- */
+  var settingsView = null;
+  var protoLabel = { icecast:"Icecast", rtmp:"RTMP", shoutcast:"Shoutcast", srt:"SRT" };
+  function statusOf(id){
+    if(!settingsView) return null;
+    return (settingsView.statuses || []).filter(function(x){ return x.key === id; })[0] || null;
+  }
+  function stateText(st){
+    return {
+      off:"Belum dimulai", not_configured:"Belum aktif", connecting:"Menghubungkan…",
+      live:"Terhubung", reconnecting:"Menyambung ulang…", error:"Gagal"
+    }[st] || st;
+  }
+  function applySettings(view){
+    settingsView = view;
+    $("#rec-folder").textContent = view.recordings_dir;
+    $("#settings-folder").textContent = view.recordings_dir;
+    $("#app-version").textContent = view.app_version;
+    if(document.activeElement !== $("#update-url")) $("#update-url").value = view.update_manifest_url || "";
+    var ff = view.ffmpeg || {};
+    $("#ffmpeg-title").textContent = ff.found ? "FFmpeg siap" : "FFmpeg belum ditemukan";
+    $("#ffmpeg-detail").textContent = ff.found
+      ? ((ff.version || "FFmpeg") + " · " + (ff.path || ""))
+      : ff.detail;
+    renderDestinations();
+    renderBranchSummaries();
+  }
+  function refreshSettings(){
+    if(!invoke) return Promise.resolve();
+    return invoke("get_settings").then(applySettings)
+      .catch(function(e){ toast("Pengaturan gagal dimuat: " + e); });
+  }
+  function destMeta(d){
+    if(d.protocol === "icecast" || d.protocol === "shoutcast"){
+      return esc(d.host || "host belum diisi") + ":" + (d.port || "—") + " · mount " +
+        esc(d.mount || "/") + " · " + d.bitrate_kbps + " kbps";
+    }
+    return esc(d.server_url || "alamat server belum diisi") + " · " + d.bitrate_kbps + " kbps";
+  }
+  function renderDestinations(){
+    var list = $("#dest-list");
+    var dests = settingsView ? settingsView.destinations : [];
+    if(!dests.length){
+      list.innerHTML = '<div class="empty-note">Belum ada tujuan siaran. Tekan Tambah Tujuan, beri nama bebas, pilih protokol server yang kamu colok.</div>';
+    } else {
+      list.innerHTML = dests.map(function(d){
+        var st = statusOf(d.id) || { state:"off", detail:"Belum dimulai." };
+        var soon = d.protocol === "shoutcast" || d.protocol === "srt";
+        return '<div class="dest-card" data-dest-card="' + esc(d.id) + '">' +
+          '<div class="dest-head"><span class="dot ' + (st.state === "live" ? "on" : st.state === "connecting" || st.state === "reconnecting" ? "wait" : "") + '"></span>' +
+          '<b>' + esc(d.name) + '</b><span class="proto-chip' + (soon ? " soon" : "") + '">' + protoLabel[d.protocol] + (soon ? " · disiapkan" : "") + '</span>' +
+          '<span style="margin-inline-start:auto;font-size:12px;color:var(--muted)">' + stateText(st.state) + '</span></div>' +
+          '<div class="dest-meta">' + destMeta(d) + '<br>' + esc(st.detail || "") +
+          '<br>Rahasia: ' + (d.has_secret ? "tersimpan di brankas sistem" : "belum disimpan") +
+          ' · Saklar aktif: ' + (d.enabled ? "ya" : "tidak") + '</div>' +
+          '<div class="dest-actions">' +
+          (d.running
+            ? '<button class="btn" data-dest-stop="' + esc(d.id) + '">Berhenti</button>'
+            : '<button class="btn lime" data-dest-start="' + esc(d.id) + '">Mulai Siaran</button>') +
+          '<button class="btn" data-dest-edit="' + esc(d.id) + '">Ubah</button>' +
+          '<button class="btn" data-dest-delete="' + esc(d.id) + '">Hapus</button>' +
+          '</div></div>';
+      }).join("");
+    }
+    $$("[data-dest-start]").forEach(function(btn){
+      btn.addEventListener("click", function(){ startDestination(btn.getAttribute("data-dest-start")); });
+    });
+    $$("[data-dest-stop]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        invoke("stop_destination", { id: btn.getAttribute("data-dest-stop") })
+          .then(function(view){ applySettings(view); toast("Tujuan dihentikan."); })
+          .catch(function(e){ toast(String(e)); });
+      });
+    });
+    $$("[data-dest-edit]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var d = dests.filter(function(x){ return x.id === btn.getAttribute("data-dest-edit"); })[0];
+        if(d) openDestForm(d);
+      });
+    });
+    $$("[data-dest-delete]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var d = dests.filter(function(x){ return x.id === btn.getAttribute("data-dest-delete"); })[0];
+        if(!d) return;
+        if(!window.confirm("Hapus tujuan " + d.name + " beserta rahasia tersimpannya?")) return;
+        invoke("delete_destination", { id: d.id })
+          .then(function(view){ applySettings(view); toast("Tujuan " + d.name + " dihapus."); })
+          .catch(function(e){ toast(String(e)); });
+      });
+    });
+    renderDestSwitches(dests);
+    renderRailDestinations(dests);
+  }
+  function renderDestSwitches(dests){
+    var wrap = $("#dest-switches");
+    wrap.innerHTML = '<div class="switch-row">Rekaman lokal <small>selalu jalan</small>' +
+      '<span class="switch on" data-sw="rec" tabindex="0" role="switch" aria-checked="true"></span></div>' +
+      dests.map(function(d){
+        var st = statusOf(d.id) || { state:"off" };
+        var on = d.running || st.state === "live" || st.state === "connecting" || st.state === "reconnecting";
+        return '<div class="switch-row">' + esc(d.name) + ' <small>' + protoLabel[d.protocol] + ' · ' + stateText(st.state) + '</small>' +
+          '<span class="switch' + (on ? " on" : "") + '" data-dest-switch="' + esc(d.id) + '" tabindex="0" role="switch" aria-checked="' + on + '"></span></div>';
+      }).join("");
+    var rec = wrap.querySelector('[data-sw="rec"]');
+    if(rec) rec.addEventListener("click", function(){ toast("Rekaman lokal selalu jalan demi keamanan arsip."); });
+    $$("[data-dest-switch]").forEach(function(el){
+      function flip(){
+        var id = el.getAttribute("data-dest-switch");
+        var d = dests.filter(function(x){ return x.id === id; })[0];
+        if(!d) return;
+        if(d.running){
+          invoke("stop_destination", { id:id }).then(applySettings).catch(function(e){ toast(String(e)); });
+        } else {
+          startDestination(id);
+        }
+      }
+      el.addEventListener("click", flip);
+      el.addEventListener("keydown", function(e){ if(e.key === "Enter" || e.key === " "){ e.preventDefault(); flip(); } });
+    });
+  }
+  function renderRailDestinations(dests){
+    var wrap = $("#rail-dest-list");
+    if(!dests.length){
+      wrap.innerHTML = '<p style="font-size:12.5px;color:var(--muted);line-height:1.6">Belum ada tujuan. Tambah di pengaturan dengan nama bebas.</p>';
+      return;
+    }
+    wrap.innerHTML = dests.map(function(d){
+      var st = statusOf(d.id) || { state:"off", detail:"" };
+      return '<div class="kv"><span>' + esc(d.name) + ' · ' + protoLabel[d.protocol] + '</span><b>' + stateText(st.state) + '</b></div>';
+    }).join("");
+  }
+  function renderBranchSummaries(){
+    var dests = settingsView ? settingsView.destinations : [];
+    [["icecast","radio"],["rtmp","tele"]].forEach(function(pair){
+      var proto = pair[0], key = pair[1];
+      var group = dests.filter(function(d){ return d.protocol === proto; });
+      var title = $("#branch-" + key + "-title");
+      var state = $("#state-" + key);
+      var detail = $("#detail-" + key);
+      if(!group.length){
+        title.textContent = proto === "icecast" ? "Tujuan Icecast" : "Tujuan RTMP";
+        state.className = "b-state state-off";
+        state.innerHTML = '<span class="dot"></span>Belum ada tujuan';
+        detail.textContent = proto === "icecast"
+          ? "Tambah tujuan Icecast di pengaturan, nama bebas. Cocok untuk server AzuraCast dan Icecast lain."
+          : "Tambah tujuan RTMP di pengaturan, nama bebas. Cocok untuk Live Stream Telegram dan server RTMP lain, bisa beberapa sekaligus.";
+        setSide(key, "—", "");
+        return;
+      }
+      title.textContent = group.map(function(d){ return d.name; }).join(", ");
+      var live = group.filter(function(d){ var st = statusOf(d.id); return st && st.state === "live"; });
+      var busy = group.filter(function(d){ var st = statusOf(d.id); return st && (st.state === "connecting" || st.state === "reconnecting"); });
+      var failed = group.filter(function(d){ var st = statusOf(d.id); return st && st.state === "error"; });
+      if(live.length){
+        state.className = "b-state state-live";
+        state.innerHTML = '<span class="dot on"></span>Terhubung: ' + esc(live.map(function(d){ return d.name; }).join(", "));
+        setSide(key, "Live", "on");
+      } else if(busy.length){
+        state.className = "b-state state-wait";
+        state.innerHTML = '<span class="dot wait"></span>Menghubungkan…';
+        setSide(key, "Sambung…", "wait");
+      } else if(failed.length){
+        state.className = "b-state state-off";
+        state.innerHTML = '<span class="dot"></span>Gagal: ' + esc(failed.map(function(d){ return d.name; }).join(", "));
+        setSide(key, "Gagal", "");
+      } else {
+        state.className = "b-state state-ready";
+        state.innerHTML = '<span class="dot"></span>Siap dimulai';
+        setSide(key, "Siap", "");
+      }
+      detail.textContent = group.map(function(d){
+        var st = statusOf(d.id) || { detail:"" };
+        return d.name + ": " + (st.detail || stateText(st.state));
+      }).join(" ");
+    });
+    var anyLive = dests.some(function(d){ var st = statusOf(d.id); return st && st.state === "live"; });
+    $("#app-sublabel").textContent = anyLive ? "Siaran berjalan" : "Tujuan siaran belum dimulai";
+  }
+  function startDestination(id){
+    if(!invoke){ toast("Buka lewat aplikasi Kalam untuk memulai siaran."); return; }
+    invoke("start_destination", { id:id })
+      .then(function(view){
+        applySettings(view);
+        var d = view.destinations.filter(function(x){ return x.id === id; })[0];
+        toast("Menyambung " + (d ? d.name : "tujuan") + "…");
+        addLog("Tujuan <b>" + esc(d ? d.name : id) + "</b> dimulai.");
+      })
+      .catch(function(e){ toast(String(e)); refreshSettings(); });
+  }
+  function startEnabled(protocol){
+    if(!invoke){ toast("Buka lewat aplikasi Kalam untuk memulai siaran."); return; }
+    invoke("start_enabled_destinations", { protocol: protocol })
+      .then(function(view){ applySettings(view); toast("Tujuan aktif dimulai."); })
+      .catch(function(e){ toast(String(e)); refreshSettings(); });
+  }
+  var btnIce = clone($("#btn-icecast-all"));
+  if(btnIce) btnIce.addEventListener("click", function(){ startEnabled("icecast"); });
+  var btnRtmp = clone($("#btn-rtmp-all"));
+  if(btnRtmp) btnRtmp.addEventListener("click", function(){ startEnabled("rtmp"); });
+
+  function paintDestFormFields(){
+    var proto = $("#dest-protocol").value;
+    $$(".dest-icecast, .dest-shoutcast, .dest-rtmp, .dest-srt").forEach(function(el){
+      el.style.display = el.classList.contains("dest-" + proto) ? "" : "none";
+    });
+    $("#dest-secret-label").textContent =
+      proto === "rtmp" ? "Stream Key" :
+      proto === "srt" ? "Passphrase SRT (disiapkan)" : "Kata sandi source/DJ";
+  }
+  function openDestForm(d){
+    $("#dest-form-wrap").style.display = "";
+    $("#dest-form-title").textContent = d ? "Ubah Tujuan" : "Tujuan Baru";
+    $("#dest-id").value = d ? d.id : "";
+    $("#dest-name").value = d ? d.name : "";
+    $("#dest-protocol").value = d ? d.protocol : "icecast";
+    $("#dest-host").value = d ? (d.host || "") : "";
+    $("#dest-port").value = d && d.port ? d.port : "";
+    $("#dest-mount").value = d ? (d.mount || "/") : "/";
+    $("#dest-username").value = d ? (d.username || "") : "";
+    $("#dest-server-url").value = d ? (d.server_url || "") : "";
+    $("#dest-poster-path").value = d ? (d.poster_path || "") : "";
+    $("#dest-poster-note").textContent = d && d.poster_path
+      ? "Poster tersimpan: " + d.poster_path
+      : "Kosong memakai poster bawaan Kalam.";
+    $("#dest-bitrate").value = String(d ? d.bitrate_kbps : 96);
+    $("#dest-enabled").value = d && !d.enabled ? "false" : "true";
+    $("#dest-secret").value = "";
+    $("#dest-secret-note").textContent = d && d.has_secret
+      ? "Rahasia sudah tersimpan di brankas sistem. Kosongkan bila tidak mengganti."
+      : "Diisi di sini, disimpan brankas sistem. Jangan pernah kirim lewat chat.";
+    paintDestFormFields();
+    $("#dest-name").focus();
+  }
+  $("#dest-protocol").addEventListener("change", paintDestFormFields);
+  $("#btn-add-dest").addEventListener("click", function(){ openDestForm(null); });
+  $("#btn-cancel-dest").addEventListener("click", function(){ $("#dest-form-wrap").style.display = "none"; });
+  $("#dest-poster-file").addEventListener("change", function(e){
+    var file = e.target.files && e.target.files[0];
+    if(!file) return;
+    if(!invoke){ toast("Buka lewat aplikasi Kalam untuk menyimpan poster."); return; }
+    var reader = new FileReader();
+    reader.onload = function(){
+      var data = String(reader.result || "");
+      var base64 = data.indexOf(",") >= 0 ? data.split(",")[1] : data;
+      invoke("save_poster_image", { fileName: file.name, base64Data: base64 })
+        .then(function(path){
+          $("#dest-poster-path").value = path;
+          $("#dest-poster-note").textContent = "Poster tersimpan: " + path;
+          toast("Poster disimpan.");
+        })
+        .catch(function(err){ toast(String(err)); });
+    };
+    reader.readAsDataURL(file);
+  });
+  $("#btn-save-dest").addEventListener("click", function(){
+    if(!invoke){ toast("Buka lewat aplikasi Kalam untuk menyimpan tujuan."); return; }
+    var destination = {
+      id: $("#dest-id").value,
+      name: $("#dest-name").value.trim(),
+      protocol: $("#dest-protocol").value,
+      enabled: $("#dest-enabled").value === "true",
+      host: $("#dest-host").value.trim(),
+      port: Number($("#dest-port").value || 0),
+      mount: $("#dest-mount").value.trim() || "/",
+      username: $("#dest-username").value.trim(),
+      server_url: $("#dest-server-url").value.trim(),
+      poster_path: $("#dest-poster-path").value,
+      bitrate_kbps: Number($("#dest-bitrate").value)
+    };
+    invoke("save_destination", { destination: destination, secret: $("#dest-secret").value })
+      .then(function(view){
+        applySettings(view);
+        $("#dest-form-wrap").style.display = "none";
+        toast("Tujuan " + destination.name + " disimpan.");
+      })
+      .catch(function(e){ toast(String(e)); });
+  });
+
+  /* ---------- pemeriksa update ---------- */
+  var updateDownloadUrl = null;
+  $("#btn-save-update-url").addEventListener("click", function(){
+    if(!invoke){ toast("Buka lewat aplikasi Kalam."); return; }
+    invoke("save_update_manifest_url", { url: $("#update-url").value.trim() })
+      .then(function(view){ applySettings(view); toast("Alamat manifest disimpan."); })
+      .catch(function(e){ toast(String(e)); });
+  });
+  $("#btn-check-update").addEventListener("click", function(){
+    if(!invoke){ toast("Buka lewat aplikasi Kalam untuk memeriksa update."); return; }
+    $("#update-detail").textContent = "Memeriksa manifest rilis…";
+    $("#btn-download-update").style.display = "none";
+    invoke("check_for_update")
+      .then(function(check){
+        $("#update-detail").textContent = check.detail +
+          (check.notes ? " Catatan: " + check.notes : "") +
+          (check.state === "available" && !check.has_signature
+            ? " Manifest belum membawa tanda tangan paket, jadi unduhan dibuka manual dan belum dipasang otomatis."
+            : "");
+        updateDownloadUrl = check.download_url;
+        $("#btn-download-update").style.display =
+          check.state === "available" && check.download_url ? "" : "none";
+        if(check.state === "available") toast("Versi baru " + check.latest_version + " tersedia.");
+      })
+      .catch(function(e){ $("#update-detail").textContent = String(e); });
+  });
+  $("#btn-download-update").addEventListener("click", function(){
+    if(updateDownloadUrl) window.open(updateDownloadUrl, "_blank", "noopener");
+  });
+
+  /* status cabang berkala */
+  setInterval(function(){
+    if(!invoke || !settingsView) return;
+    invoke("broadcast_status").then(function(statuses){
+      var before = JSON.stringify(settingsView.statuses || []);
+      settingsView.statuses = statuses;
+      settingsView.destinations.forEach(function(d){
+        d.running = statuses.some(function(st){
+          return st.key === d.id && ["live","connecting","reconnecting"].indexOf(st.state) >= 0;
+        });
+      });
+      if(JSON.stringify(statuses) !== before){
+        renderDestinations();
+        renderBranchSummaries();
+      }
+    }).catch(function(){});
+  }, 1500);
+
+
   /* perangkat + monitor */
   function applyStatus(s){
     if(!s) return;
@@ -1968,13 +2414,14 @@
       sel.disabled = true;
       addLog("Mode pratinjau browser. Mic dan rekaman hanya di aplikasi.");
       renderRecordings();
+      var formProto = new URLSearchParams(location.search).get("form");
+      if(formProto){ openDestForm(null); $("#dest-protocol").value = formProto; paintDestFormFields(); }
       return;
     }
     if(listen) listen("kalam://level", onLevel).catch(function(){});
     invoke("app_info").then(function(info){
-      $("#rec-folder").textContent = info.recordings_dir;
-      $("#settings-folder").textContent = info.recordings_dir;
-    }).catch(function(){});
+      applySettings(info);
+    }).catch(function(e){ toast("Pengaturan gagal dimuat: " + e); });
     invoke("list_devices").then(function(devices){
       var sel = $("#device-select");
       sel.innerHTML = "";
@@ -1999,7 +2446,7 @@
       startMonitor(String(def.index));
     }).catch(function(e){ toast("Daftar perangkat gagal dimuat: " + e); });
     refreshRecordings();
-    addLog("Aplikasi dibuka. Cabang AzuraCast dan Telegram <b>terkunci</b>.");
+    addLog("Aplikasi dibuka. Rekaman lokal siap; tujuan siaran mengikuti pengaturanmu.");
   }
   init();
 })();
@@ -2130,13 +2577,13 @@
     "Preset tersimpan. Pendengar radio mendengar siaran yang sama.":"الإعداد محفوظ. مستمعو الراديو يسمعون البثّ نفسه.",
     "Stream Key ditempel per sesi, tidak disimpan.":"يُلصَق مفتاح البثّ لكل جلسة ولا يُحفَظ.",
     "Menyambung kembali…":"جارٍ إعادة الاتصال…","Siaran radio berjalan, 96 kbps.":"بثّ الراديو جارٍ، 96 kbps.",
-    "Live stream Telegram berjalan dengan poster kajian.":"بثّ تيليغرام المباشر جارٍ مع ملصق الدرس.",
+    "Siaran RTMP berjalan dengan poster.":"بثّ تيليغرام المباشر جارٍ مع ملصق الدرس.",
     "Cabang ini tidak ikut sesi. Sakelar bisa dinyalakan lagi.":"هذا الفرع لا يشارك في الجلسة. يمكن تشغيل المفتاح مجددًا.",
     "WAV lokal berjalan. Internet putus tidak menghentikan rekaman.":"تسجيل WAV المحلي جارٍ. انقطاع الإنترنت لا يوقف التسجيل.",
     "Rekaman terakhir tersimpan di laptop.":"حُفِظ آخر تسجيل على الحاسوب.",
     "Sesi dimulai.":"بدأت الجلسة.","Rekaman lokal berjalan lebih dulu.":"التسجيل المحلي يعمل أولًا.",
-    "Menyambung ke server AzuraCast…":"جارٍ الاتصال بخادم AzuraCast…",
-    "Mengirim poster dan audio ke Telegram…":"جارٍ إرسال الملصق والصوت إلى تيليغرام…",
+    "Menyambung ke tujuan Icecast…":"جارٍ الاتصال بخادم AzuraCast…",
+    "Mengirim poster dan audio ke tujuan RTMP…":"جارٍ إرسال الملصق والصوت إلى تيليغرام…",
     "Radio AzuraCast":"راديو AzuraCast","terhubung.":"متصل.","terhubung kembali.":"متصل مجددًا.",
     "terhubung, poster tampil.":"متصل، والملصق ظاهر.",
     "Sesi selesai.":"انتهت الجلسة.","Rekaman tersimpan, siap diedit.":"حُفِظ التسجيل، جاهز للتحرير.",
@@ -2159,6 +2606,59 @@
     "Gagal mulai rekam:":"فشل بدء التسجيل:","Gagal berhenti:":"فشل الإيقاف:",
     "Daftar rekaman gagal dimuat:":"فشل تحميل قائمة التسجيلات:",
     "Daftar perangkat gagal dimuat:":"فشل تحميل قائمة الأجهزة:",
+
+    "Tujuan Icecast":"وجهات Icecast","Tujuan RTMP":"وجهات RTMP","Tujuan Siaran":"وجهات البثّ",
+    "Status tujuan Icecast":"حالة وجهات Icecast","Status tujuan RTMP":"حالة وجهات RTMP",
+    "Satu tombol untuk rekaman lokal. Tujuan siaran bernama bebas: Icecast, RTMP, dan struktur Shoutcast/SRT.":"زرّ واحد للتسجيل المحلي. وجهات بثّ بأسماء حرة: Icecast وRTMP وبنية Shoutcast/SRT.",
+    "Server stream pilihanmu":"خادم البثّ الذي تختاره","Multi-stream beberapa channel":"بثّ متزامن لعدة قنوات",
+    "Belum ada tujuan":"لا وجهات بعد","Mulai tujuan aktif":"ابدأ الوجهات النشطة",
+    "Tambah tujuan Icecast di pengaturan, nama bebas. Cocok untuk server AzuraCast dan Icecast lain.":"أضف وجهة Icecast في الإعدادات باسم حر. تناسب خوادم AzuraCast وغيرها من Icecast.",
+    "Tambah tujuan RTMP di pengaturan, nama bebas. Cocok untuk Live Stream Telegram dan server RTMP lain, bisa beberapa sekaligus.":"أضف وجهة RTMP في الإعدادات باسم حر. تناسب بثّ تيليغرام المباشر وخوادم RTMP أخرى، ويمكن تشغيل عدة وجهات معًا.",
+    "Tujuan server stream":"وجهة خادم البثّ","Tujuan channel":"وجهة القناة",
+    "Rekaman WAV lokal berjalan di laptop ini dan tidak tergantung internet. Tujuan Icecast dan RTMP berjalan sebagai cabang sendiri; satu tujuan putus tidak menghentikan rekaman dan tujuan lain.":"التسجيل المحلي WAV يعمل على هذا الحاسوب ولا يعتمد على الإنترنت. وجهات Icecast وRTMP فروع مستقلة؛ انقطاع وجهة لا يوقف التسجيل ولا الوجهات الأخرى.",
+    "Tujuan siaran belum dimulai":"لم تبدأ وجهات البثّ بعد","Siaran berjalan":"البثّ جارٍ",
+    "Perangkat, tujuan siaran generik, FFmpeg pendamping, dan update. Rahasia disimpan brankas kredensial sistem, tidak ditampilkan lagi.":"الجهاز ووجهات البثّ العامة وFFmpeg المرافق والتحديث. تُحفَظ الأسرار في خزنة بيانات النظام ولا تُعرَض مجددًا.",
+    "FFmpeg Pendamping":"FFmpeg المرافق","Memeriksa FFmpeg…":"جارٍ فحص FFmpeg…",
+    "Encoder MP3 Icecast dan RTMP memakai FFmpeg terpisah agar Kalam tetap ringan.":"يستخدم مُرمِّز MP3 لـIcecast وRTMP برنامج FFmpeg منفصلًا ليبقى كلام خفيفًا.",
+    "Pasang sekali di Windows lewat PowerShell, atau letakkan ffmpeg.exe di samping kalam.exe:":"ثبِّته مرة واحدة في Windows عبر PowerShell، أو ضع ffmpeg.exe بجانب kalam.exe:",
+    "FFmpeg siap":"FFmpeg جاهز","FFmpeg belum ditemukan":"لم يُعثر على FFmpeg",
+    "Update Aplikasi":"تحديث التطبيق","Versi Kalam":"إصدار كلام","Manifest rilis":"بيان الإصدار",
+    "GitHub Releases · latest.json":"GitHub Releases · latest.json",
+    "Pemeriksaan hanya membaca manifest. Tidak ada yang diunduh atau dipasang tanpa klik kamu.":"الفحص يقرأ البيان فقط. لا يُنزَّل ولا يُثبَّت شيء دون نقرك.",
+    "Periksa Update":"فحص التحديث","Unduh Versi Baru":"تنزيل الإصدار الجديد",
+    "Alamat manifest update (opsional)":"عنوان بيان التحديث (اختياري)",
+    "Kosong = GitHub Releases Kalam":"فارغ = إصدارات كلام على GitHub",
+    "Repo privat: aset rilis tidak bisa diunduh tanpa token, dan token tidak boleh ditanam di aplikasi. Jalur ini aktif begitu repo/rilis dibuka publik. Paket resmi ditandatangani kunci aplikasi dan diverifikasi sebelum dipasang.":"المستودع خاص: لا يمكن تنزيل أصول الإصدار دون رمز، ولا يجوز زرع الرمز في التطبيق. يعمل هذا المسار فور فتح المستودع أو الإصدار للعامة. تُوقَّع الحزمة الرسمية بمفتاح التطبيق ويُتحقق منها قبل التثبيت.",
+    "Simpan Alamat Manifest":"حفظ عنوان البيان","Alamat manifest disimpan.":"حُفِظ عنوان البيان.",
+    "Memeriksa manifest rilis…":"جارٍ فحص بيان الإصدار…",
+    "+ Tambah Tujuan":"+ إضافة وجهة",
+    "Nama tujuan kamu isi sendiri, misalnya Radio Pondok atau Channel Kajian. Protokol mengikuti server yang dicolok: Icecast untuk AzuraCast dan server Icecast lain, RTMP untuk Telegram dan server RTMP lain. Shoutcast dan SRT strukturnya disiapkan, mesinnya belum diaktifkan.":"اكتب اسم الوجهة بنفسك، مثل راديو المعهد أو قناة الدرس. يتبع البروتوكول الخادم الموصول: Icecast لـAzuraCast وخوادم Icecast الأخرى، وRTMP لتيليغرام وخوادم RTMP الأخرى. بنية Shoutcast وSRT جاهزة ومحركهما غير مفعّل بعد.",
+    "Tujuan Baru":"وجهة جديدة","Ubah Tujuan":"تعديل الوجهة","Nama tujuan":"اسم الوجهة",
+    "Mis. Radio Pondok":"مثال: راديو المعهد","Jenis protokol":"نوع البروتوكول",
+    "Icecast (termasuk AzuraCast)":"Icecast (يشمل AzuraCast)",
+    "RTMP (termasuk Telegram)":"RTMP (يشمل تيليغرام)",
+    "Shoutcast (disiapkan)":"Shoutcast (مُهيّأ)","SRT (disiapkan)":"SRT (مُهيّأ)",
+    "Host server":"مضيف الخادم","Tanpa https://, dari informasi koneksi server stream kamu.":"دون https://، من معلومات اتصال خادم البثّ لديك.",
+    "Port":"المنفذ","Mount":"نقطة التركيب","Nama pengguna source/DJ":"اسم مستخدم المصدر/DJ",
+    "Nama pengguna DJ":"اسم مستخدم DJ","Alamat server RTMP/SRT":"عنوان خادم RTMP/SRT",
+    "Dari sesi Live Stream channel atau panel server RTMP kamu, tanpa Stream Key.":"من جلسة البثّ المباشر للقناة أو لوحة خادم RTMP لديك، دون مفتاح البثّ.",
+    "Poster channel":"ملصق القناة","Kosong memakai poster bawaan Kalam.":"الفارغ يستخدم ملصق كلام الافتراضي.",
+    "Bitrate audio":"معدل بت الصوت","Kata sandi source / Stream Key":"كلمة مرور المصدر / مفتاح البثّ",
+    "Diisi di sini, disimpan brankas sistem":"يُدخَل هنا ويُحفَظ في خزنة النظام",
+    "Kosongkan bila tidak mengganti rahasia tersimpan. Jangan pernah kirim lewat chat.":"اتركه فارغًا إن لم تغيّر السر المحفوظ. لا ترسله عبر المحادثة أبدًا.",
+    "Saklar tujuan aktif":"مفتاح تفعيل الوجهة","Aktif":"نشط","Tidak aktif":"غير نشط",
+    "Simpan Tujuan":"حفظ الوجهة","Belum dimulai":"لم يبدأ بعد","Belum aktif":"غير مفعّل",
+    "Menyambung ulang…":"جارٍ إعادة الاتصال…","Gagal":"فشل","Mulai Siaran":"ابدأ البثّ",
+    "Ubah":"تعديل","Hapus":"حذف","Rahasia:":"السر:","tersimpan di brankas sistem":"محفوظ في خزنة النظام",
+    "belum disimpan":"غير محفوظ بعد","Saklar aktif:":"المفتاح النشط:","ya":"نعم","tidak":"لا",
+    "Belum ada tujuan siaran. Tekan Tambah Tujuan, beri nama bebas, pilih protokol server yang kamu colok.":"لا وجهات بثّ بعد. اضغط «إضافة وجهة»، وسمِّها بحرية، واختر بروتوكول الخادم الذي توصله.",
+    "Belum ada tujuan. Tambah di pengaturan dengan nama bebas.":"لا وجهات بعد. أضفها في الإعدادات باسم حر.",
+    "Siap dimulai":"جاهز للبدء","Tujuan aktif dimulai.":"بدأت الوجهات النشطة.",
+    "Tujuan dihentikan.":"أُوقِفت الوجهة.","Poster disimpan.":"حُفِظ الملصق.",
+    "Rahasia tujuan disimpan brankas kredensial sistem di laptop ini dan tidak pernah ditampilkan lagi atau dikirim lewat chat.":"تُحفَظ أسرار الوجهات في خزنة بيانات النظام على هذا الحاسوب ولا تُعرَض مجددًا ولا تُرسَل عبر المحادثة.",
+    "Rekaman + tujuan Icecast/RTMP":"التسجيل + وجهات Icecast/RTMP",
+    "Aplikasi dibuka. Rekaman lokal siap; tujuan siaran mengikuti pengaturanmu.":"فُتح التطبيق. التسجيل المحلي جاهز؛ وجهات البثّ تتبع إعداداتك.",
+    "Pengaturan gagal dimuat:":"فشل تحميل الإعدادات:",
     "Mic tidak bisa dibuka:":"تعذّر فتح الميكروفون:","Mic gagal dibuka:":"فشل فتح الميكروفون:"
   };
   var lang = "id";

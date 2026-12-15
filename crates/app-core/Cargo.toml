@@ -1,12 +1,25 @@
 [package]
 name = "app-core"
-version = "0.1.0"
+version = "0.2.0"
 edition.workspace = true
 license.workspace = true
-description = "Mesin sesi SiarKajian tahap 1: monitor mic, rekam WAV lokal, daftar rekaman"
+description = "Mesin sesi Kalam: monitor mic, rekam WAV lokal, AzuraCast, Telegram multi-stream, pemeriksa update"
 
 [dependencies]
 audio-core = { path = "../audio-core" }
 recorder = { path = "../recorder" }
+icecast-client = { path = "../icecast-client" }
+telegram-rtmp = { path = "../telegram-rtmp" }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ureq = { version = "3", features = ["rustls"] }
+
+[target.'cfg(windows)'.dependencies]
+keyring = { version = "3", default-features = false, features = ["windows-native"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3", default-features = false, features = ["apple-native"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+keyring = { version = "3", default-features = false, features = ["linux-native"] }
