@@ -1,43 +1,92 @@
-# Kalam
+# Kalam كلام
 
-Aplikasi operator kajian dalam satu tempat: **rekam lokal dan siaran
-ke tujuan generik bernama bebas** (Icecast untuk AzuraCast/server
-Icecast lain, RTMP multi-stream untuk Telegram/server RTMP lain,
-struktur Shoutcast/SRT disiapkan) — tanpa berpindah aplikasi.
+![Written in Rust](https://img.shields.io/badge/Written_in-Rust-DEA584?logo=rust&logoColor=white)
+![Tauri 2](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)
+![Windows](https://img.shields.io/badge/Platform-Windows-0078D6?logo=windows&logoColor=white)
+![Release](https://img.shields.io/github/v/release/AarsyDesign/SiarKajian?label=Release)
 
-> Nama resmi sejak 15 Desember 2026: **Kalam** (sebelumnya SiarKajian).
-> Logo كلام memakai font Hayyakum Allah Taweel (Bold), putih lembut seamless
-> transparan di dock dan berlatar hijau zamrud pada ikon aplikasi;
-> berlisensi SIL Open Font License 1.1, teks lisensi dan pemberitahuan
-> copyright ada di app/fonts/OFL-Hayyakum.txt; seluruh atribusi dan
-> lisensi pihak ketiga dikumpulkan di docs/ATRIBUSI.md dan tidak
-> ditampilkan di antarmuka. Judul Arab dan tombol
-> khusus memakai Hayyakum, teks biasa Arab Readex Pro, teks Indonesia
-> Plus Jakarta Sans. Folder rekaman lama
-> Documents/SiarKajian otomatis diganti nama menjadi Documents/Kalam
-> pada jalan pertama, rekaman lama tidak hilang.
+**Kalam adalah aplikasi operator kajian untuk Windows, ditulis
+dalam Rust (Written in Rust) dengan Tauri 2.** Satu aplikasi ringan
+untuk merekam kajian secara lokal dan menyiarkannya ke tujuan
+streaming, tanpa berpindah-pindah aplikasi.
 
-> **Status v0.2.0, 15 Desember 2026 — aplikasi Tauri 2 UI glass
-> dua bahasa (Indonesia/Arab RTL).** Berfungsi nyata: daftar
-> perangkat input, level meter mic, rekam WAV lokal, daftar
-> rekaman, tujuan siaran generik Icecast + RTMP multi-stream
-> dengan reconnect cabang independen, dan pemeriksa update.
-> Encoder memakai FFmpeg pendamping terpisah agar exe ringan.
-> Belum teruji live ke server sungguhan dan di laptop pondok.
-> Rincian: [docs/SIARAN.md](docs/SIARAN.md),
-> [docs/UPDATE.md](docs/UPDATE.md), [docs/TAHAP1.md](docs/TAHAP1.md).
+Prinsip utamanya: **rekaman lokal tidak boleh berhenti atau rusak
+karena jaringan.** Internet putus, stream menyambung ulang sendiri,
+rekaman tetap jalan.
 
-## Latar belakang
+## Unduh
 
-Operator kajian di pondok selama ini memakai OBS + Audacity + Winamp
-dengan plugin DSP SHOUTcast untuk relay ke AzuraCast. Di laptop pondok
-yang baru, plugin DSP tersebut tidak bisa dipasang. Kalam
-menggantikan ketiganya dengan satu aplikasi yang fokus dan ringan.
+Unduh versi terbaru dari halaman rilis:
 
-## Arsitektur tiga cabang
+**https://github.com/AarsyDesign/SiarKajian/releases/latest**
 
-Satu sumber audio bercabang ke tiga tujuan yang bisa dinyalakan
-sendiri-sendiri dan **tidak saling menjatuhkan**:
+Ambil berkas `kalam.exe`, lalu klik dua kali. Tidak perlu install.
+Karena exe belum ditandatangani sertifikat berbayar, Windows
+SmartScreen mungkin menampilkan peringatan "Unknown publisher" —
+klik **More info**, lalu **Run anyway**.
+
+Di dalam aplikasi ada tombol **Periksa Update** di Pengaturan yang
+membaca rilis terbaru dari repo ini dan memberi tahu bila ada versi
+baru.
+
+## Fitur yang sudah berfungsi
+
+- **Rekam lokal WAV** ke `Documents/Kalam/rekaman`, dengan pilihan
+  perangkat input (mic bawaan laptop atau receiver wireless yang
+  terbaca Windows), level meter langsung, dan penanda bab saat
+  merekam.
+- **Pemutaran rekaman di aplikasi**: putar, jeda, lompat posisi,
+  dari daftar arsip maupun bar pemutar bawah.
+- **Tujuan siaran generik bernama bebas** — nama tujuan ditentukan
+  operator, mengikuti server yang dicolok, tidak terkunci satu merek:
+  - **Icecast** (misalnya AzuraCast atau server Icecast lain):
+    host, port, mount, username source/DJ, kata sandi, bitrate
+    MP3 64–192 kbps, reconnect otomatis bertahap.
+  - **RTMP multi-stream** (misalnya Telegram atau server RTMP
+    lain): banyak tujuan sekaligus dari suara yang sama, alamat
+    server, Stream Key, poster JPG/PNG atau poster bawaan.
+  - Setiap tujuan cabang independen: satu tujuan mati tidak
+    menjatuhkan rekaman lokal maupun tujuan lain.
+  - Struktur Shoutcast dan SRT sudah disiapkan, mesinnya belum
+    aktif dan tombolnya menolak dengan jujur.
+- **Dua bahasa**: Indonesia dan Arab (RTL penuh), diganti dari dock
+  atau Pengaturan, pilihan tersimpan.
+- **Rahasia aman**: kata sandi source dan Stream Key diisi operator
+  di aplikasi, tersimpan di Windows Credential Manager, tidak
+  pernah ditulis di repo, log, atau berkas pengaturan, dan tidak
+  ditampilkan lagi.
+- Keadaan kosong jujur: tidak ada data contoh palsu. Halaman Editor
+  dan Terjadwal masih pratinjau belum berfungsi dan berlabel jelas.
+
+Catatan status v0.2.0: rekaman lokal terbukti jalan di Windows.
+Siaran Icecast/RTMP teruji lokal, belum teruji live ke server
+sungguhan dan laptop pondok.
+
+## Syarat FFmpeg untuk siaran
+
+Rekaman lokal jalan tanpa apa pun. Untuk **siaran** Icecast/RTMP,
+Kalam memakai FFmpeg pendamping agar exe tetap ringan. Pasang
+sekali di Windows:
+
+```powershell
+winget install --id Gyan.FFmpeg -e
+```
+
+Atau letakkan `ffmpeg.exe` di folder yang sama dengan `kalam.exe`.
+Status FFmpeg tampil di Pengaturan; tanpa FFmpeg tujuan siaran
+menolak mulai dengan alasan yang jelas. Rincian:
+[docs/SIARAN.md](docs/SIARAN.md).
+
+## Kenapa Rust
+
+- **Written in Rust**: inti audio, hub cabang, klien Icecast, dan
+  pemeriksa update adalah Rust native; antarmuka Tauri 2.
+- Ringan dan portabel: satu exe sekitar 16 MB, tanpa installer,
+  tanpa runtime tambahan.
+- Capture audio lewat cpal + WASAPI, cukup untuk rekaman berjam-jam
+  di laptop pondok biasa.
+- Bukan web app: browser tidak bisa koneksi Icecast/RTMP mentah dan
+  rapuh untuk rekaman panjang.
 
 ```text
 Mic wireless -> receiver -> laptop
@@ -48,97 +97,54 @@ Capture audio (cpal + WASAPI) -> hub audio -> level meter
         `-- Tujuan RTMP bernama bebas (banyak sekaligus): AAC + poster
 ```
 
-Prinsip utama: **rekaman lokal tidak boleh berhenti atau rusak karena
-jaringan.** Internet putus, stream reconnect sendiri, rekaman tetap
-jalan.
+## Bangun dari sumber
 
-## Keputusan platform
+Butuh Rust stable dan dependensi Tauri 2 untuk Windows
+(WebView2, Build Tools). Build rilis:
 
-**Tauri 2 + Rust, Windows dulu.**
-
-- Bukan web app: browser tidak bisa koneksi Icecast/RTMP mentah dan
-  rapuh untuk rekaman berjam-jam.
-- Bukan Android utama: kompromi mixer, baterai, dan editor. Versi
-  Android ringkas (live + rekam) mungkin belakangan, memakai inti
-  Rust yang sama.
-- Bukan native Windows murni: pengembangan lebih lambat dan terkunci
-  di Windows, padahal Rust + WASAPI sudah cukup untuk capture.
-
-## Jalankan program uji tahap 0: cukup .exe, tanpa Rust
-
-Atas kata Arsyad 14 Desember 2026 ("Jadikan exe aja"), jalur utama
-sekarang **tidak perlu memasang Rust/Cargo/Build Tools** di laptop
-pondok. Salin tiga berkas dari folder `dist/` ke satu folder di
-laptop Windows, lalu klik dua kali `MULAI-DISINI.bat`:
-
-```text
-dist/siarkajian-spike.exe   (1.299.968 byte, PE32+ Windows x86-64)
-dist/MULAI-DISINI.bat
-dist/MULAI-DISINI.txt
+```powershell
+cd src-tauri
+cargo build --release
 ```
 
-Terminal bantuan terbuka, folder `rekaman` dibuat otomatis, dan
-daftar perangkat input audio langsung ditampilkan. Exe hanya
-bergantung pada DLL sistem Windows (termasuk mmdevapi untuk
-WASAPI), tanpa DLL tambahan. FFmpeg pendamping hanya untuk cabang
-siaran; rekaman lokal tidak membutuhkannya. Panduan lengkap di
-[docs/TAHAP0.md](docs/TAHAP0.md) dan [docs/SIARAN.md](docs/SIARAN.md).
+Hasilnya `target/release/kalam.exe`. Repo ini juga membangun exe
+Windows otomatis lewat GitHub Actions pada setiap push ke `main`.
 
-Jalur cadangan pengembang tetap ada: `install.ps1` membangun dari
-sumber di laptop (memasang Rust dan Build Tools lewat winget), dan
-`update.ps1` memperbaruinya. Itu bukan lagi jalur utama.
+Uji logika inti:
 
-Catatan jujur: Muse tidak bisa mengakses laptop pondok dari jauh
-kecuali Arsyad memasang jalur aksesnya sendiri, dan Muse tidak
-meminta password laptop.
+```powershell
+cargo test --workspace
+```
 
-## Cara jalan sementara (sebelum aplikasi jadi)
+## Font dan lisensi
 
-Tidak perlu menunggu Kalam:
-
-1. **AzuraCast + rekaman: BUTT** (Broadcast Using This Tool, gratis,
-   Windows). Stream dan rekam bersamaan dengan bitrate berbeda,
-   misalnya stream MP3 96 kbps dan rekaman 192 kbps.
-   - Di panel AzuraCast: Live Streaming > Streamer/DJ Accounts,
-     salin Server, Port DJ, Mount `/`, username dan password DJ dari
-     kotak Connection Information. Nilai persisnya per stasiun.
-   - Di BUTT: Settings > Main > ADD server, Type **Icecast**,
-     Address = hostname server saja (tanpa `https://`), Port = port
-     DJ, mountpoint `/`, user dan password DJ.
-   - Tab Audio: pilih perangkat input, codec MP3. Tab Rec: folder
-     dan nama file rekaman.
-2. **Telegram: OBS** dengan poster kajian sebagai gambar diam.
-   - Di channel Telegram (admin): mulai Live Stream, pilih stream
-     dengan aplikasi lain. Telegram memberi Server URL dan Stream Key.
-   - Di OBS: Settings > Stream, Service **Custom**, tempel Server URL
-     dan Stream Key. Scene berisi poster + Audio Input Capture.
-   - Urutan: mulai streaming di OBS dulu, lalu Start Streaming di
-     Telegram.
-
-Uji dulu 10 menit sebelum kajian, termasuk putus-sambung internet,
-dan pastikan rekaman tetap jalan.
-
-## Keamanan
-
-- Rahasia tujuan (kata sandi source, Stream Key) **tidak pernah**
-  ditulis di repo, chat, log, atau berkas pengaturan. Operator
-  mengisinya di aplikasi; tersimpan di Windows Credential Manager
-  dan tidak ditampilkan lagi.
+Logo كلام memakai font **Hayyakum Allah Taweel (Bold)**. Judul Arab
+memakai Hayyakum, teks biasa Arab **Readex Pro**, teks Indonesia
+**Plus Jakarta Sans**. Ketiganya berlisensi **SIL Open Font
+License 1.1**: boleh dipakai dan didistribusikan bersama aplikasi,
+termasuk komersial, selama pemberitahuan copyright dan teks lisensi
+disertakan. Teks lisensi Hayyakum ada di
+`app/fonts/OFL-Hayyakum.txt`. Seluruh atribusi pihak ketiga
+(font, ikon Lucide, foto Unsplash) dikumpulkan di
+[docs/ATRIBUSI.md](docs/ATRIBUSI.md) dan tidak ditampilkan di
+antarmuka.
 
 ## Dokumen
 
 - [docs/SIARAN.md](docs/SIARAN.md) — tujuan siaran generik, protokol, FFmpeg pendamping
-- [docs/UPDATE.md](docs/UPDATE.md) — pemeriksa update, batas repo privat, aktivasi paket bertanda tangan
-- [docs/TAHAP1.md](docs/TAHAP1.md) — aplikasi Tauri tahap 1: yang berfungsi, langkah uji
-- [docs/TAHAP0.md](docs/TAHAP0.md) — program uji tahap 0: cara
-  menjalankan di laptop pondok, urutan uji, tabel hasil
-- [docs/PLAN_EKSEKUSI.md](docs/PLAN_EKSEKUSI.md) — plan eksekusi
-  lengkap: perangkat keras, prasyarat, uji tahap 0 dan kriteria
-  lulusnya, fitur tiap tahap, urutan modul, risiko
-- [docs/RENCANA.md](docs/RENCANA.md) — rencana tahap 0–3
+- [docs/UPDATE.md](docs/UPDATE.md) — pemeriksa update dan rilis
+- [docs/TAHAP1.md](docs/TAHAP1.md) — aplikasi Tauri: yang berfungsi, langkah uji
 - [docs/ARSITEKTUR.md](docs/ARSITEKTUR.md) — pipeline dan modul Rust
+- [docs/RENCANA.md](docs/RENCANA.md) — rencana tahap pengembangan
 
 ## Yang tidak dibuat
 
 DAW lengkap, multitrack, efek studio, mixer rumit. Fokusnya alat
 operator kajian, bukan aplikasi produksi musik.
+
+---
+
+Nama resmi sejak 15 Desember 2026: **Kalam** (sebelumnya
+SiarKajian, nama repo dipertahankan). Folder rekaman lama
+`Documents/SiarKajian` otomatis diganti nama menjadi
+`Documents/Kalam` pada jalan pertama, rekaman lama tidak hilang.
