@@ -1100,7 +1100,7 @@
   .session-marks-block{flex:none;padding:13px 15px;border-radius:15px;
     border:1px solid rgba(238,246,238,.10);background:rgba(238,246,238,.045)}
   #page-live .session>div:first-child>.session-marks-block{flex:none;overflow:hidden}
-  .session-marks-block #session-marks{max-height:56px;margin-top:9px !important}
+  .session-marks-block #session-marks{max-height:56px;margin-top:0 !important}
   /* nama tujuan banyak di kartu cabang atas: potong rapi, tidak meluber */
   #page-live .branch h3,#page-live .b-state{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   @media (max-height:940px){
@@ -1128,6 +1128,15 @@
     line-height:1.5;color:var(--muted)}
   .dest-enabled-row .switch{margin-inline-start:auto}
   .dest-enabled-row .switch.busy{opacity:.55;pointer-events:none}
+  /* ---------- ux15: strip Penanda Sesi tengah vertikal ---------- */
+  /* Isi strip tidak lagi terdorong margin atas; label, teks kosong, dan
+     chip penanda sejajar di tengah strip, kosong maupun berisi. */
+  .session-marks-block{align-items:center}
+  .session-marks-block .tag{line-height:1.35}
+  .session-marks-block #session-marks{margin-top:0 !important;
+    align-items:center;align-content:center}
+  .session-marks-block #session-marks>span{display:flex;align-items:center;
+    line-height:1.5}
 </style>
 </head>
 <body>

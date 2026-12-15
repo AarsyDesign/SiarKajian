@@ -90,6 +90,9 @@ tanggalnya, dan catatan rilis GitHub diambil dari bagian tersebut.
 
 ### Diperbaiki
 
+- Strip **Penanda Sesi** di halaman Live: tulisan keadaan kosong dan
+  chip penanda kini sejajar di tengah strip secara vertikal, tidak
+  lagi turun ke bawah labelnya, di kedua bahasa.
 - Jendela konsol hitam tidak lagi muncul saat memasang FFmpeg,
   menyiarkan, atau mengekspor MP3; semua proses berjalan tanpa
   jendela dan lognya tampil di panel Kalam.
