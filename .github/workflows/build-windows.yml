@@ -23,13 +23,15 @@ jobs:
         with:
           workspaces: src-tauri
 
-      - name: Bangun exe Tauri
+      - name: Bangun installer NSIS dan exe portabel
         working-directory: src-tauri
-        run: cargo build --release
+        run: npx -y @tauri-apps/cli@2 build --bundles nsis
 
-      - name: Unggah exe sebagai artifact
+      - name: Unggah installer dan exe sebagai artifact
         uses: actions/upload-artifact@v4
         with:
           name: kalam-windows
-          path: src-tauri/target/release/kalam.exe
+          path: |
+            src-tauri/target/release/bundle/nsis/*-setup.exe
+            src-tauri/target/release/kalam.exe
           if-no-files-found: error
