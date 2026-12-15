@@ -12,7 +12,7 @@ Aplikasi operator kajian untuk Windows — rekam lokal, edit, lalu siarkan.
 [![Release](https://img.shields.io/github/v/release/AarsyDesign/SiarKajian?label=Release)](https://github.com/AarsyDesign/SiarKajian/releases/latest)
 [![License MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-[Unduh](#unduh--pasang) · [Fitur](#fitur) · [Tangkapan layar](#tangkapan-layar) · [FFmpeg](#ffmpeg-pendamping) · [Bangun dari sumber](#bangun-dari-sumber)
+[Unduh](#unduh--pasang) · [Fitur](#fitur) · [Tangkapan layar](#tangkapan-layar) · [FFmpeg](#ffmpeg-pendamping) · [Bangun dari sumber](#bangun-dari-sumber) · [Kontribusi](#kontribusi)
 
 </div>
 
@@ -151,6 +151,24 @@ cargo test --workspace
 - [docs/ARSITEKTUR.md](docs/ARSITEKTUR.md) — pipeline dan modul Rust
 - [docs/RENCANA.md](docs/RENCANA.md) — rencana tahap pengembangan
 - [docs/ATRIBUSI.md](docs/ATRIBUSI.md) — atribusi pihak ketiga
+
+## Kontribusi
+
+Kalam terbuka untuk kontribusi: laporan bug, usulan fitur, perbaikan
+dokumentasi, pemeriksaan bahasa Arab, uji di laptop pondok sungguhan,
+dan kode. Arsyad ([@AarsyDesign](https://github.com/AarsyDesign))
+adalah pemelihara proyek dan penentu akhir arah produk; setiap
+perubahan ditinjau dan disetujui beliau sebelum masuk.
+
+Sebelum mulai, baca **[CONTRIBUTING.md](CONTRIBUTING.md)** — cara
+membangun dan menguji, gaya commit, aturan rahasia yang tidak pernah
+boleh masuk repo, dan arah produk yang tidak bisa ditawar: rekaman
+lokal selalu jalan, tujuan siaran generik tanpa hardcode merek, dan
+antarmuka dua bahasa Indonesia–Arab. Semua yang terlibat mengikuti
+[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+
+Tugas kecil untuk awal ditandai label `good first issue`. Untuk
+perubahan besar, buka issue dulu supaya searah sebelum menulis kode.
 
 ## Lisensi
 
