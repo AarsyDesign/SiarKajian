@@ -47,7 +47,8 @@
           "English"
         ],
         "displayLanguageSelector": true,
-        "startMenuFolder": "Kalam"
+        "startMenuFolder": "Kalam",
+        "template": "./windows/installer.nsi"
       }
     }
   },

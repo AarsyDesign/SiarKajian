@@ -577,37 +577,75 @@ impl SettingsStore {
 #[derive(Debug, Clone, Serialize)]
 pub struct FfmpegStatus {
     pub found: bool,
+    /// true bila FFmpeg yang dipakai adalah bawaan di samping
+    /// kalam.exe (komponen installer atau pendamping exe portabel).
+    pub bundled: bool,
     pub path: Option<String>,
     pub version: Option<String>,
     pub detail: String,
 }
 
-/// Cari FFmpeg pendamping: KALAM_FFMPEG, di samping kalam.exe,
-/// folder data Kalam/tools, lalu PATH. Aplikasi tetap ringan
-/// karena FFmpeg tidak dibundel; operator memasangnya sekali.
-pub fn find_ffmpeg() -> Option<PathBuf> {
-    if let Ok(path) = std::env::var("KALAM_FFMPEG") {
-        let p = PathBuf::from(path.trim());
-        if p.is_file() {
-            return Some(p);
+/// Kandidat FFmpeg menurut urutan pencarian, tanpa memeriksa
+/// keberadaan berkas: bawaan di samping kalam.exe lebih dulu,
+/// lalu KALAM_FFMPEG, lalu folder data Kalam/tools.
+fn ffmpeg_candidates(
+    exe_dir: Option<&Path>,
+    env_path: Option<&str>,
+    tools_dir: &Path,
+    exe_name: &str,
+) -> Vec<PathBuf> {
+    let mut candidates = Vec::new();
+    if let Some(dir) = exe_dir {
+        candidates.push(dir.join(exe_name));
+    }
+    if let Some(path) = env_path {
+        let path = path.trim();
+        if !path.is_empty() {
+            candidates.push(PathBuf::from(path));
         }
     }
+    candidates.push(tools_dir.join(exe_name));
+    candidates
+}
+
+/// FFmpeg disebut bawaan bila berkasnya berada di folder yang sama
+/// dengan kalam.exe.
+fn is_bundled_ffmpeg(path: &Path, exe_dir: Option<&Path>) -> bool {
+    match (path.parent(), exe_dir) {
+        (Some(parent), Some(dir)) => parent == dir,
+        _ => false,
+    }
+}
+
+fn current_exe_dir() -> Option<PathBuf> {
+    std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(Path::to_path_buf))
+}
+
+/// Cari FFmpeg pendamping: bawaan di samping kalam.exe lebih dulu
+/// (dibundel installer sebagai komponen pilihan operator, dan
+/// mendampingi exe portabel), lalu KALAM_FFMPEG, folder data
+/// Kalam/tools, hasil pasang winget, terakhir PATH. Tombol pasang
+/// winget tetap jadi cadangan bila bawaan dimatikan atau hilang.
+pub fn find_ffmpeg() -> Option<PathBuf> {
     let exe_name = if cfg!(windows) {
         "ffmpeg.exe"
     } else {
         "ffmpeg"
     };
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(dir) = exe.parent() {
-            let candidate = dir.join(exe_name);
-            if candidate.is_file() {
-                return Some(candidate);
-            }
+    let exe_dir = current_exe_dir();
+    let env_path = std::env::var("KALAM_FFMPEG").ok();
+    let tools_dir = data_dir().join("tools");
+    for candidate in ffmpeg_candidates(
+        exe_dir.as_deref(),
+        env_path.as_deref(),
+        &tools_dir,
+        exe_name,
+    ) {
+        if candidate.is_file() {
+            return Some(candidate);
         }
-    }
-    let candidate = data_dir().join("tools").join(exe_name);
-    if candidate.is_file() {
-        return Some(candidate);
     }
     // Hasil pasang winget: PATH proses yang sudah berjalan belum
     // tentu memuat folder Links winget, jadi periksa langsung
@@ -635,9 +673,10 @@ pub fn ffmpeg_status() -> FfmpegStatus {
     match find_ffmpeg() {
         None => FfmpegStatus {
             found: false,
+            bundled: false,
             path: None,
             version: None,
-            detail: "FFmpeg belum ditemukan. Pasang sekali lewat winget install --id Gyan.FFmpeg -e, atau letakkan ffmpeg.exe di samping kalam.exe.".to_string(),
+            detail: "FFmpeg belum ditemukan. Pasang lewat tombol di bawah, letakkan ffmpeg.exe di samping kalam.exe, atau pasang ulang Kalam dengan komponen FFmpeg pendamping tercentang.".to_string(),
         },
         Some(path) => {
             let version = hidden_command(&path)
@@ -650,11 +689,17 @@ pub fn ffmpeg_status() -> FfmpegStatus {
                         .next()
                         .map(|l| l.trim().to_string())
                 });
+            let bundled = is_bundled_ffmpeg(&path, current_exe_dir().as_deref());
             FfmpegStatus {
                 found: true,
+                bundled,
                 path: Some(path.to_string_lossy().into_owned()),
                 version,
-                detail: "FFmpeg pendamping siap.".to_string(),
+                detail: if bundled {
+                    "FFmpeg bawaan siap.".to_string()
+                } else {
+                    "FFmpeg pendamping siap.".to_string()
+                },
             }
         }
     }
@@ -2221,6 +2266,46 @@ mod tests {
             Some(links.join("ffmpeg.exe"))
         );
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn ffmpeg_bawaan_di_samping_exe_dicari_lebih_dulu() {
+        let exe_dir = Path::new("C:/Kalam");
+        let tools = Path::new("C:/Data/Kalam/tools");
+        let candidates = ffmpeg_candidates(
+            Some(exe_dir),
+            Some("D:/ffmpeg-saya/ffmpeg.exe"),
+            tools,
+            "ffmpeg.exe",
+        );
+        assert_eq!(
+            candidates,
+            vec![
+                PathBuf::from("C:/Kalam/ffmpeg.exe"),
+                PathBuf::from("D:/ffmpeg-saya/ffmpeg.exe"),
+                PathBuf::from("C:/Data/Kalam/tools/ffmpeg.exe"),
+            ]
+        );
+        // Tanpa folder exe dan env kosong, tinggal folder tools.
+        assert_eq!(
+            ffmpeg_candidates(None, Some("  "), tools, "ffmpeg.exe"),
+            vec![PathBuf::from("C:/Data/Kalam/tools/ffmpeg.exe")]
+        );
+    }
+
+    #[test]
+    fn ffmpeg_bawaan_hanya_yang_di_folder_exe() {
+        let exe_dir = Path::new("C:/Kalam");
+        assert!(is_bundled_ffmpeg(
+            Path::new("C:/Kalam/ffmpeg.exe"),
+            Some(exe_dir)
+        ));
+        assert!(!is_bundled_ffmpeg(
+            Path::new("C:/Data/Kalam/tools/ffmpeg.exe"),
+            Some(exe_dir)
+        ));
+        assert!(!is_bundled_ffmpeg(Path::new("ffmpeg.exe"), Some(exe_dir)));
+        assert!(!is_bundled_ffmpeg(Path::new("C:/Kalam/ffmpeg.exe"), None));
     }
 
     #[test]

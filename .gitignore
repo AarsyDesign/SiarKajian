@@ -36,3 +36,6 @@ logs/
 Thumbs.db
 .vscode/
 .idea/
+
+# FFmpeg bawaan hasil scripts/unduh-ffmpeg.ps1 — besar, jangan masuk repo
+src-tauri/ffmpeg/

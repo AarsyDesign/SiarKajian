@@ -3106,8 +3106,12 @@
     $("#app-version").textContent = view.app_version;
     $("#about-version").textContent = view.app_version;
     var ff = view.ffmpeg || {};
-    $("#ffmpeg-title").textContent = ff.found ? "FFmpeg siap" : "FFmpeg belum ditemukan";
-    $("#ffmpeg-detail").textContent = "Dibutuhkan untuk siaran Icecast/RTMP dan ekspor MP3. Rekaman lokal tidak membutuhkannya.";
+    $("#ffmpeg-title").textContent = ff.found
+      ? (ff.bundled ? "FFmpeg siap (bawaan)" : "FFmpeg siap")
+      : "FFmpeg belum ditemukan";
+    $("#ffmpeg-detail").textContent = ff.bundled
+      ? "FFmpeg bawaan Kalam, untuk siaran Icecast/RTMP dan ekspor MP3. Tidak perlu memasang apa pun."
+      : "Dibutuhkan untuk siaran Icecast/RTMP dan ekspor MP3. Rekaman lokal tidak membutuhkannya.";
     var ffPath = $("#ffmpeg-path");
     ffPath.textContent = ff.found ? ((ff.version || "FFmpeg") + (ff.path ? " · " + ff.path : "")) : "";
     ffPath.hidden = !ff.found;
@@ -3978,7 +3982,7 @@
     "FFmpeg Pendamping":"FFmpeg المرافق","Memeriksa FFmpeg…":"جارٍ فحص FFmpeg…",
     "Dibutuhkan untuk siaran Icecast/RTMP dan ekspor MP3. Rekaman lokal tidak membutuhkannya.":"يلزم لبثّ Icecast/RTMP وتصدير MP3. التسجيل المحلي لا يحتاجه.",
     "Pasang sekali di Windows lewat PowerShell, atau letakkan ffmpeg.exe di samping kalam.exe:":"ثبِّته مرة واحدة في Windows عبر PowerShell، أو ضع ffmpeg.exe بجانب kalam.exe:",
-    "FFmpeg siap":"FFmpeg جاهز","FFmpeg belum ditemukan":"لم يُعثر على FFmpeg",
+    "FFmpeg siap":"FFmpeg جاهز","FFmpeg siap (bawaan)":"FFmpeg جاهز (مدمج)","FFmpeg belum ditemukan":"لم يُعثر على FFmpeg","FFmpeg bawaan Kalam, untuk siaran Icecast/RTMP dan ekspor MP3. Tidak perlu memasang apa pun.":"FFmpeg مدمج مع كلام، لبثّ Icecast/RTMP وتصدير MP3. لا حاجة لتثبيت أي شيء.",
     "Cara manual":"الطريقة اليدوية","Pasang FFmpeg":"تثبيت FFmpeg","Memasang FFmpeg…":"جارٍ تثبيت FFmpeg…",
     "Satu klik lewat winget resmi Windows. Perlu internet dan bisa beberapa menit. Kemajuan tampil di panel ini, tanpa jendela konsol. Tidak ada yang dipasang sebelum kamu menyetujui.":"نقرة واحدة عبر winget الرسمي في Windows. يلزم إنترنت وقد يستغرق بضع دقائق. يظهر التقدم في هذه اللوحة، دون نافذة وحدة تحكم. لا يُثبَّت شيء قبل موافقتك.",
     "Log pemasangan":"سجل التثبيت",

@@ -15,6 +15,16 @@ tanggalnya, dan catatan rilis GitHub diambil dari bagian tersebut.
 
 ### Ditambahkan
 
+- FFmpeg essentials resmi Gyan sekarang **dibundel bersama Kalam**
+  (versi dipin, checksum SHA-256 diverifikasi saat build), jadi
+  sekali pasang siaran dan ekspor MP3 langsung jalan tanpa memasang
+  apa pun lagi. Installer punya halaman pilihan komponen: Kalam
+  wajib, FFmpeg pendamping tercentang bawaan dan bisa dimatikan
+  operator yang sudah punya FFmpeg sendiri; pilihan tersimpan dan
+  dihormati update berikutnya. Exe portabel didampingi `ffmpeg.exe`
+  dan `LICENSE-FFmpeg.txt` (GPLv3) dalam zip yang sama. Panel FFmpeg
+  menampilkan keterangan **bawaan**, dan tombol pasang winget tetap
+  jadi cadangan bila bawaan dimatikan atau hilang.
 - Editor rekaman yang berfungsi: waveform asli dari berkas WAV, klik
   untuk memindah posisi putar, seret untuk memilih potongan, putar
   pilihan, fade masuk/keluar, normalisasi volume ke puncak −1 dBFS,

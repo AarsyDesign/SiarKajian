@@ -68,7 +68,7 @@ Tidak ada yang diunduh atau dipasang tanpa klik operator.
 | Tujuan siaran **RTMP multi-stream** bernama bebas (misalnya Telegram): banyak tujuan sekaligus dari suara yang sama, alamat server, Stream Key, bitrate audio mulai 32 kbps, poster JPG/PNG atau poster bawaan dengan **pratinjau gambar** setelah dipilih | ✅ Teruji lokal, belum teruji live ke server sungguhan |
 | Cabang independen per tujuan: satu tujuan mati tidak menjatuhkan rekaman maupun tujuan lain | ✅ Berfungsi |
 | Dua bahasa: Indonesia dan Arab (RTL penuh), diganti dari Pengaturan, pilihan tersimpan | ✅ Berfungsi |
-| FFmpeg pendamping satu klik dari Pengaturan lewat winget resmi Windows, dengan persetujuan operator dan kemajuan pemasangan; jalan manual tetap tersedia | ✅ Berfungsi |
+| FFmpeg essentials **dibundel** bersama Kalam: installer punya halaman pilihan komponen (Kalam wajib, FFmpeg tercentang bawaan dan bisa dimatikan, pilihan tersimpan untuk update berikutnya), exe portabel didampingi `ffmpeg.exe`; tombol pasang winget tetap jadi cadangan | ✅ Berfungsi |
 | Panel **Tentang** di Pengaturan: versi, Written in Rust, pengembang Aarsy Digital Media, tautan repo dan rilis, lisensi ringkas | ✅ Berfungsi |
 | Rahasia aman: kata sandi source dan Stream Key diisi operator di aplikasi, tersimpan di Windows Credential Manager, tidak pernah ditulis di repo/log/berkas pengaturan, tidak ditampilkan lagi | ✅ Berfungsi |
 | Shoutcast dan SRT | 🛠 Struktur siap, mesin belum aktif, tombol menolak dengan jujur |
@@ -93,19 +93,36 @@ palsu di aplikasi.
 
 Rekaman lokal, pemutaran, dan ekspor WAV hasil edit jalan tanpa FFmpeg.
 Untuk **siaran** Icecast/RTMP dan **ekspor MP3** dari editor, Kalam
-memakai FFmpeg pendamping agar paket tetap ringan. Di Pengaturan ada
-tombol **Pasang FFmpeg** satu klik lewat winget resmi Windows
-(paket Gyan.FFmpeg), dengan dialog persetujuan dan kemajuan pemasangan.
-Jalan manualnya tetap ada:
+memakai FFmpeg — dan sekarang **dibundel sekalian**, jadi sekali
+pasang langsung bisa siaran tanpa memasang apa pun lagi:
+
+- **Installer** punya halaman pilihan komponen: **Kalam (wajib)** dan
+  **FFmpeg pendamping** yang tercentang bawaan. Operator yang sudah
+  punya FFmpeg sendiri boleh mematikannya; pilihan itu tersimpan dan
+  dihormati update berikutnya, termasuk pemasangan pasif/senyap.
+- **Exe portabel** didampingi `ffmpeg.exe` dan `LICENSE-FFmpeg.txt`
+  dalam zip yang sama; ekstrak semuanya ke satu folder.
+- Yang dibundel adalah FFmpeg **essentials** resmi Gyan (versi dipin,
+  checksum SHA-256 diverifikasi saat build oleh
+  `scripts/unduh-ffmpeg.ps1`), berlisensi GPLv3 — teks lisensinya
+  ikut terpasang sebagai `LICENSE-FFmpeg.txt` di samping `kalam.exe`,
+  atribusi lengkap di [docs/ATRIBUSI.md](docs/ATRIBUSI.md).
+
+Kalam mencari FFmpeg bawaan di samping `kalam.exe` lebih dulu, lalu
+`KALAM_FFMPEG`, folder data `Kalam\tools`, hasil pasang winget, dan
+PATH. Bila komponen FFmpeg dimatikan atau berkas bawaan hilang,
+panel FFmpeg di Pengaturan tetap menyediakan tombol **Pasang FFmpeg**
+satu klik lewat winget resmi Windows (paket Gyan.FFmpeg) sebagai
+cadangan, dan jalan manualnya:
 
 ```powershell
 winget install --id Gyan.FFmpeg -e
 ```
 
-Atau letakkan `ffmpeg.exe` di folder yang sama dengan `kalam.exe`.
-Status FFmpeg tampil di Pengaturan; tanpa FFmpeg tujuan siaran dan
-ekspor MP3 menolak mulai dengan alasan yang jelas, sedangkan rekaman
-lokal tetap jalan. Rincian: [docs/SIARAN.md](docs/SIARAN.md).
+Status FFmpeg tampil di Pengaturan, termasuk keterangan **bawaan**
+bila yang dipakai adalah bundel Kalam. Tanpa FFmpeg tujuan siaran
+dan ekspor MP3 menolak mulai dengan alasan yang jelas, sedangkan
+rekaman lokal tetap jalan. Rincian: [docs/SIARAN.md](docs/SIARAN.md).
 
 ## Cara kerja
 
@@ -181,8 +198,10 @@ memakai Hayyakum, teks biasa Arab **Readex Pro**, teks Indonesia
 **Plus Jakarta Sans**. Ketiganya berlisensi **SIL Open Font License
 1.1**: boleh dipakai dan didistribusikan bersama aplikasi, termasuk
 komersial, selama pemberitahuan copyright dan teks lisensi disertakan.
-Teks lisensi Hayyakum ada di `app/fonts/OFL-Hayyakum.txt`. Seluruh
-atribusi pihak ketiga (font, ikon Lucide, foto Unsplash) dikumpulkan di
+Teks lisensi Hayyakum ada di `app/fonts/OFL-Hayyakum.txt`. FFmpeg essentials yang dibundel
+berlisensi **GPLv3**; teks lisensinya ikut terpasang sebagai
+`LICENSE-FFmpeg.txt` di samping `kalam.exe`. Seluruh
+atribusi pihak ketiga (FFmpeg, font, ikon Lucide, foto Unsplash) dikumpulkan di
 [docs/ATRIBUSI.md](docs/ATRIBUSI.md); ringkasannya tampil di panel
 Tentang pada Pengaturan.
 

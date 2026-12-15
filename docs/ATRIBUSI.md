@@ -99,3 +99,28 @@ BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
 ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## 4. FFmpeg — GPLv3 (dibundel)
+
+Siaran Icecast/RTMP dan ekspor MP3 memakai **FFmpeg** sebagai proses
+terpisah. Installer dan paket portabel Kalam membundel `ffmpeg.exe`
+dari build **essentials** resmi Gyan Doshi (gyan.dev /
+github.com/GyanD/codexffmpeg), versi dipin di
+`scripts/unduh-ffmpeg.ps1` dan checksum SHA-256 arsipnya
+diverifikasi sebelum diekstrak saat build. Komponen ini pilihan
+operator di halaman komponen installer (tercentang bawaan, bisa
+dimatikan); exe portabel didampingi berkas yang sama.
+
+Build essentials Gyan berlisensi **GNU General Public License v3**
+(GPLv3) karena memuat komponen GPL seperti libx264. Teks lisensi
+lengkap dari arsip resmi ikut terdistribusi sebagai
+`LICENSE-FFmpeg.txt` di samping `kalam.exe`, baik pada pemasangan
+installer maupun paket portabel.
+
+FFmpeg adalah karya para pengembang FFmpeg (https://ffmpeg.org).
+Kode sumber FFmpeg tersedia di https://ffmpeg.org/download.html dan
+https://github.com/FFmpeg/FFmpeg; skrip dan konfigurasi build Gyan
+tersedia di https://github.com/GyanD/codexffmpeg dan
+https://www.gyan.dev/ffmpeg/builds/. Kalam sendiri tetap berlisensi
+MIT dan menjalankan FFmpeg sebagai proses terpisah, tanpa menautkan
+pustakanya.

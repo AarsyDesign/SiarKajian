@@ -53,26 +53,36 @@ tidak retry membabi buta.
 
 ## FFmpeg pendamping
 
-Encoder MP3 (Icecast) dan poster+AAC RTMP memakai **FFmpeg
-terpisah** agar `kalam.exe` tetap ringan (~12 MB). Panel FFmpeg
-Pendamping di Pengaturan punya tombol **Pasang FFmpeg** satu klik:
-setelah operator menyetujui dialog konfirmasi, Kalam menjalankan
+Encoder MP3 (Icecast) dan poster+AAC RTMP memakai **FFmpeg** sebagai
+proses terpisah. FFmpeg essentials resmi Gyan **dibundel bersama
+Kalam**: installer punya halaman pilihan komponen — Kalam wajib,
+FFmpeg pendamping tercentang bawaan dan bisa dimatikan operator yang
+sudah punya FFmpeg sendiri, pilihan tersimpan di registry dan
+dihormati update berikutnya termasuk mode pasif/senyap — sedangkan
+exe portabel didampingi `ffmpeg.exe` dan `LICENSE-FFmpeg.txt` dalam
+zip yang sama. Versi FFmpeg dipin dan checksum SHA-256 arsipnya
+diverifikasi saat build oleh `scripts/unduh-ffmpeg.ps1`; lisensinya
+GPLv3, atribusi di [ATRIBUSI.md](ATRIBUSI.md).
+
+Kalam mencari FFmpeg bawaan di samping `kalam.exe` lebih dulu, lalu
+`KALAM_FFMPEG`, folder data `Kalam\tools`, lokasi hasil pasang
+winget, terakhir PATH, dan menampilkan statusnya di Pengaturan
+(termasuk keterangan **bawaan**). Bila komponen FFmpeg dimatikan
+atau berkas bawaan hilang, panel FFmpeg Pendamping di Pengaturan
+punya tombol **Pasang FFmpeg** satu klik sebagai cadangan: setelah
+operator menyetujui dialog konfirmasi, Kalam menjalankan
 `winget install --id Gyan.FFmpeg -e` dari sumber winget resmi,
-menjalankannya **tanpa jendela konsol** (CREATE_NO_WINDOW) dan
-menampilkan log kemajuannya di panel itu saja, lalu memeriksa ulang FFmpeg (termasuk
-lokasi WinGet Links/Packages) tanpa membuka ulang aplikasi. Bila
-winget tidak ada atau gagal, alasannya ditampilkan dan jalan manual
-tetap tersedia:
+**tanpa jendela konsol** (CREATE_NO_WINDOW), menampilkan log
+kemajuannya di panel itu saja, lalu memeriksa ulang FFmpeg tanpa
+membuka ulang aplikasi. Jalan manualnya tetap tersedia:
 
 ```powershell
 winget install --id Gyan.FFmpeg -e
 ```
 
-atau letakkan `ffmpeg.exe` di samping `kalam.exe`. Kalam mencari
-FFmpeg di `KALAM_FFMPEG`, samping exe, folder data
-`Kalam\tools`, lokasi hasil pasang winget, lalu PATH, dan menampilkan statusnya di
-pengaturan. Tanpa FFmpeg, rekaman lokal tetap jalan dan tujuan
-siaran menolak mulai dengan alasan yang jelas.
+atau letakkan `ffmpeg.exe` di samping `kalam.exe`. Tanpa FFmpeg,
+rekaman lokal tetap jalan dan tujuan siaran menolak mulai dengan
+alasan yang jelas.
 
 ## Batas yang belum teruji live
 

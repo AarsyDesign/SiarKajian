@@ -93,9 +93,19 @@ Kalam adalah aplikasi Windows. Untuk membangunnya butuh:
 - Dependensi Tauri 2 untuk Windows: WebView2 dan Microsoft C++ Build
   Tools (lihat [prasyarat Tauri](https://tauri.app/start/prerequisites/))
 - Node.js, untuk menjalankan Tauri CLI lewat `npx`
-- FFmpeg pendamping bersifat opsional untuk pengembangan: dibutuhkan
-  hanya untuk siaran Icecast/RTMP dan ekspor MP3, bisa dipasang satu
-  klik dari Pengaturan Kalam atau `winget install --id Gyan.FFmpeg -e`
+- FFmpeg essentials dibundel bersama Kalam. Untuk membangun
+  installer NSIS, jalankan dulu
+  `powershell -ExecutionPolicy Bypass -File scripts/unduh-ffmpeg.ps1`
+  (perlu 7-Zip): skrip mengunduh build essentials resmi Gyan yang
+  versinya dipin, memverifikasi checksum SHA-256, dan menaruh
+  `ffmpeg.exe` + `LICENSE-FFmpeg.txt` di `src-tauri/ffmpeg/`
+  (tidak masuk repo). Tanpa berkas itu bundel NSIS gagal dibuat.
+  Template installer kustom ada di `src-tauri/windows/installer.nsi`
+  (halaman pilihan komponen Kalam/FFmpeg); CLI Tauri dipin di
+  workflow supaya cocok dengan basis template itu — naikkan
+  keduanya bersamaan. Untuk pengembangan biasa FFmpeg tetap
+  opsional: dibutuhkan hanya untuk siaran Icecast/RTMP dan ekspor
+  MP3.
 
 Struktur repo secara garis besar:
 
