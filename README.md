@@ -12,7 +12,7 @@ Aplikasi operator kajian untuk Windows — rekam lokal, edit, lalu siarkan.
 [![Release](https://img.shields.io/github/v/release/AarsyDesign/kalam?label=Release)](https://github.com/AarsyDesign/kalam/releases/latest)
 [![License MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-[Unduh](#unduh--pasang) · [Fitur](#fitur) · [Tangkapan layar](#tangkapan-layar) · [FFmpeg](#ffmpeg-pendamping) · [Bangun dari sumber](#bangun-dari-sumber) · [Kontribusi](#kontribusi)
+[Unduh](#unduh--pasang) · [Fitur](#fitur) · [Tangkapan layar](#tangkapan-layar) · [FFmpeg](#ffmpeg-pendamping) · [Changelog](CHANGELOG.md) · [Bangun dari sumber](#bangun-dari-sumber) · [Kontribusi](#kontribusi)
 
 </div>
 
@@ -54,8 +54,9 @@ rilis terbaru dari repo ini dan menawarkan unduhan bila ada versi baru.
 Tidak ada yang diunduh atau dipasang tanpa klik operator.
 
 > README ini mengikuti cabang `main`. Rilis yang bisa diunduh dapat
-> tertinggal dari fitur terbaru di `main`; catatan tiap rilis adalah
-> acuan isi paketnya.
+> tertinggal dari fitur terbaru di `main`; [CHANGELOG.md](CHANGELOG.md)
+> mencatat perubahan tiap versi, termasuk yang belum dirilis, dan
+> catatan tiap rilis diambil dari sana.
 
 ## Fitur
 
@@ -145,6 +146,7 @@ cargo test --workspace
 
 ## Dokumen
 
+- [CHANGELOG.md](CHANGELOG.md) — perubahan tiap versi, termasuk yang belum dirilis
 - [docs/SIARAN.md](docs/SIARAN.md) — tujuan siaran generik, protokol, FFmpeg pendamping
 - [docs/UPDATE.md](docs/UPDATE.md) — pemeriksa update dan rilis
 - [docs/TAHAP1.md](docs/TAHAP1.md) — aplikasi Tauri: yang berfungsi, langkah uji

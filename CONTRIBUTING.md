@@ -162,6 +162,31 @@ jujur di pull request bagian mana yang sudah dan belum kamu uji.
   workflow GitHub Actions dalam pull request fitur, kecuali memang itu
   tujuan pull request-nya dan sudah disepakati di issue.
 
+## Changelog — wajib
+
+Setiap update Kalam harus memiliki changelog. Aturannya:
+
+- Setiap perubahan yang terasa oleh pengguna — fitur baru, perubahan
+  perilaku atau tampilan, perbaikan bug, penghapusan — wajib dicatat
+  di bagian **Belum Dirilis** pada [CHANGELOG.md](CHANGELOG.md), dalam
+  commit atau pull request yang sama dengan perubahannya. Jangan
+  menunda pencatatan ke commit terpisah sesudahnya.
+- Tulis dari sudut pandang operator: apa yang berubah untuk pemakai,
+  bukan rincian implementasi. Kelompokkan dengan judul **Ditambahkan**,
+  **Diubah**, **Diperbaiki**, atau **Dihapus** mengikuti format
+  [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
+- Perubahan yang tidak terasa pengguna (perapihan kode internal,
+  workflow, dokumentasi pengembang) tidak wajib masuk changelog,
+  tetapi boleh dicatat bila membantu peninjau.
+- Saat versi baru diterbitkan, isi bagian Belum Dirilis dipindah ke
+  judul versi beserta tanggal rilisnya, bagian Belum Dirilis
+  dikosongkan lagi, dan **catatan rilis GitHub diambil dari bagian
+  changelog versi itu** — bukan ditulis ulang dari ingatan. Manifest
+  `latest.json` memakai ringkasan dari catatan yang sama.
+
+Pull request yang mengubah perilaku atau tampilan tanpa entri
+changelog akan diminta melengkapinya sebelum digabungkan.
+
 ## Lisensi kontribusi
 
 Kalam berlisensi [MIT](LICENSE). Dengan mengirim kontribusi, kamu

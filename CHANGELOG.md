@@ -1,0 +1,151 @@
+# Changelog
+
+Semua perubahan penting Kalam dicatat di berkas ini.
+
+Formatnya mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
+dan penomoran versi mengikuti
+[Semantic Versioning](https://semver.org/lang/id/).
+
+Setiap perubahan yang terasa oleh pengguna wajib dicatat di bagian
+**Belum Dirilis** pada commit atau pull request yang sama. Saat versi
+baru diterbitkan, isi bagian itu dipindah ke judul versi beserta
+tanggalnya, dan catatan rilis GitHub diambil dari bagian tersebut.
+
+## [Belum Dirilis]
+
+### Ditambahkan
+
+- Editor rekaman yang berfungsi: waveform asli dari berkas WAV, klik
+  untuk memindah posisi putar, seret untuk memilih potongan, putar
+  pilihan, fade masuk/keluar, normalisasi volume ke puncak −1 dBFS,
+  penanda bab yang tersimpan bersama rekaman, simpan WAV potongan
+  sebagai berkas baru, dan ekspor MP3 bertag judul, pemateri, dan
+  tanggal memakai FFmpeg pendamping. Berkas WAV asli tidak pernah
+  ditimpa.
+- Folder rekaman bisa dipilih sendiri lewat Pengaturan, dengan tombol
+  kembali ke folder bawaan `Documents/Kalam/rekaman`. Rekaman lama
+  tidak dipindah otomatis, dan folder yang hilang atau tidak bisa
+  ditulis ditolak dengan pesan jujur.
+- Tombol **Pasang FFmpeg** satu klik di Pengaturan: memasang paket
+  resmi Gyan.FFmpeg lewat winget Windows setelah persetujuan operator,
+  kemajuan dan log tampil di panel Kalam saja tanpa jendela konsol,
+  lalu keberadaan FFmpeg diperiksa ulang tanpa membuka ulang aplikasi.
+- Pratinjau gambar poster channel RTMP setelah berkas dipilih, lengkap
+  dengan tombol ganti dan hapus poster. Poster tersimpan dari sesi
+  sebelumnya tampil lagi, berkas yang hilang ditandai jujur.
+- Panel **Tentang** di Pengaturan: logo, tagline resmi **Rekaman aman,
+  siaran tenang**, Written in Rust, versi, pengembang Aarsy Digital
+  Media, tautan repo dan rilis, serta lisensi ringkas.
+- Paket kontribusi terbuka: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`,
+  templat issue dan pull request, dan bagian Kontribusi di README.
+- Changelog ini, dengan aturan pencatatan wajib di `CONTRIBUTING.md`.
+
+### Diubah
+
+- Bitrate audio tujuan siaran sekarang mulai 32 kbps (pilihan 32, 48,
+  64, 96, 128, 160, 192 kbps), cocok untuk suara kajian dan koneksi
+  sempit.
+- Saklar tujuan diperjelas labelnya menjadi **Ikut disiarkan?** dengan
+  pilihan Ya — disiarkan atau Tidak — dilewati.
+- Kartu tujuan siaran di halaman Live sekarang terpisah jelas per
+  tujuan: nama besar, chip protokol, status terbaca, saklar berlabel.
+  Tujuan banyak digulir tipis di area tujuan saja, penanda sesi
+  terpisah dari kartu tujuan.
+- Panel formulir Tujuan Baru tersembunyi secara bawaan, hanya muncul
+  setelah tombol Tambah Tujuan atau Ubah ditekan.
+- Pilihan bahasa antarmuka hanya ada di Pengaturan; tombol bahasa di
+  dock dihapus.
+- Scrollbar kustom tipis menyatu tema kaca gelap, panel Live utama
+  tanpa scrollbar, tombol dan formulir diberi jarak napas yang rapi
+  dan classy, kontrol tidak lagi putih.
+- Copywriting semua panel dirapikan: kalimat ringkas tanpa jargon,
+  panel Update Aplikasi satu kalimat jelas, catatan rilis tidak
+  mengulang nomor versi.
+- Nama repo GitHub diganti dari `AarsyDesign/SiarKajian` menjadi
+  `AarsyDesign/kalam`; tautan di aplikasi, README, dan pemeriksa
+  update disesuaikan. Alamat lama dialihkan otomatis oleh GitHub.
+
+### Diperbaiki
+
+- Jendela konsol hitam tidak lagi muncul saat memasang FFmpeg,
+  menyiarkan, atau mengekspor MP3; semua proses berjalan tanpa
+  jendela dan lognya tampil di panel Kalam.
+- Kotak log kosong di panel FFmpeg tidak lagi tampil sebelum
+  pemasangan berjalan, dan perintah manual disembunyikan bila FFmpeg
+  sudah ditemukan.
+- Panel Perangkat rapi: nama mikrofon muat utuh, folder rekaman tidak
+  patah kata.
+- Halaman Terjadwal dan arsip rekaman tidak lagi menyisakan ruang
+  kosong berlebihan, keadaan kosong arsip rapi di tengah panel, dan
+  bar bawah timer tidak terpotong.
+
+### Dihapus
+
+- Kolom Alamat manifest update dan tombol simpannya di panel Update
+  Aplikasi; pemeriksa update selalu membaca rilis publik GitHub Kalam.
+
+## [0.2.2] - 2026-12-15
+
+### Ditambahkan
+
+- Installer Windows NSIS: terpasang per pengguna tanpa hak admin,
+  bahasa installer Indonesia/English, folder Start Menu Kalam, bisa
+  dihapus lewat Settings → Apps, WebView2 diunduh otomatis bila belum
+  ada. Exe portabel tetap disediakan.
+- README profesional dengan lencana Written in Rust, tabel unduh
+  installer lawan portabel, langkah pasang, tabel fitur berstatus
+  jujur, dan tangkapan layar.
+- Berkas `LICENSE` MIT.
+
+### Diubah
+
+- Manifest update menunjuk ke installer, jadi tombol Unduh Versi Baru
+  di aplikasi mengunduh installer.
+
+## [0.2.1] - 2026-12-15
+
+### Diperbaiki
+
+- Indikator rekaman lokal tidak lagi berbentuk saklar yang tidak bisa
+  dimatikan; diganti lencana terkunci bertuliskan Selalu jalan.
+- Panel Editor dan Rekaman tidak lagi tenggelam atau terpotong di
+  bawah; panel bisa digulir dan seluruh isi terlihat.
+- Halaman Jadwal proporsinya seimbang, panel samping tidak kebesaran.
+- Indikator status cabang di dock berlabel STATUS dengan titik Lokal,
+  Icecast, dan RTMP, tepat di tengah dock.
+- Halaman Pengaturan dirapikan dua kolom seimbang.
+
+## [0.2.0] - 2026-12-15
+
+Rilis publik pertama Kalam. **Rekaman aman, siaran tenang.**
+
+### Ditambahkan
+
+- Rekaman lokal WAV: pilihan perangkat input termasuk mic bawaan
+  laptop dan receiver wireless yang terbaca Windows, level meter
+  langsung, penanda bab saat merekam. Rekaman lokal selalu jalan dan
+  tidak bergantung pada jaringan.
+- Pemutaran rekaman di aplikasi: putar, jeda, lompat posisi, dari
+  daftar arsip maupun bar pemutar bawah.
+- Tujuan siaran generik bernama bebas mengikuti server yang dicolok:
+  Icecast (misalnya AzuraCast) dengan reconnect otomatis bertahap,
+  dan RTMP multi-stream (misalnya Telegram) banyak tujuan sekaligus
+  dari suara yang sama, poster JPG/PNG atau poster bawaan. Setiap
+  tujuan cabang independen; satu tujuan mati tidak menjatuhkan
+  rekaman maupun tujuan lain.
+- Dua bahasa: Indonesia dan Arab RTL penuh, pilihan tersimpan.
+- Logo كلام Hayyakum Allah Taweel Bold putih lembut, font Arab Readex
+  Pro, teks Indonesia Plus Jakarta Sans.
+- Pemeriksa update dari GitHub Releases: memberi tahu versi baru dan
+  menawarkan unduhan, tidak memasang apa pun tanpa klik operator.
+- Rahasia kata sandi source dan Stream Key tersimpan di Windows
+  Credential Manager, tidak pernah masuk repo atau berkas pengaturan.
+- Struktur Shoutcast dan SRT siap dengan formulirnya, mesinnya belum
+  aktif dan tombolnya menolak dengan jujur.
+- Editor dan Terjadwal tampil sebagai pratinjau berlabel jelas belum
+  berfungsi, tanpa data contoh palsu.
+
+[Belum Dirilis]: https://github.com/AarsyDesign/kalam/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/AarsyDesign/kalam/compare/v0.2.1...v0.2.2
+[0.2.1]: https://github.com/AarsyDesign/kalam/compare/v0.2.0...v0.2.1
+[0.2.0]: https://github.com/AarsyDesign/kalam/releases/tag/v0.2.0
