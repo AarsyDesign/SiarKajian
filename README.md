@@ -56,7 +56,7 @@ Tidak ada yang diunduh atau dipasang tanpa klik operator.
 |---|---|
 | Rekam lokal WAV ke `Documents/Kalam/rekaman`, pilihan perangkat input (mic bawaan laptop atau receiver wireless yang terbaca Windows), level meter langsung, penanda bab saat merekam | ✅ Berfungsi, terbukti di Windows |
 | Pemutaran rekaman di aplikasi: putar, jeda, lompat posisi, dari daftar arsip maupun bar pemutar bawah | ✅ Berfungsi |
-| Tujuan siaran **Icecast** bernama bebas (misalnya AzuraCast): host, port, mount, username source/DJ, kata sandi, bitrate MP3 64–192 kbps, reconnect otomatis bertahap | ✅ Teruji lokal, belum teruji live ke server sungguhan |
+| Tujuan siaran **Icecast** bernama bebas (misalnya AzuraCast): host, port, mount, username source/DJ, kata sandi, bitrate MP3 32–192 kbps, reconnect otomatis bertahap | ✅ Teruji lokal, belum teruji live ke server sungguhan |
 | Tujuan siaran **RTMP multi-stream** bernama bebas (misalnya Telegram): banyak tujuan sekaligus dari suara yang sama, alamat server, Stream Key, poster JPG/PNG atau poster bawaan | ✅ Teruji lokal, belum teruji live |
 | Cabang independen per tujuan: satu tujuan mati tidak menjatuhkan rekaman maupun tujuan lain | ✅ Berfungsi |
 | Dua bahasa: Indonesia dan Arab (RTL penuh), diganti dari dock atau Pengaturan, pilihan tersimpan | ✅ Berfungsi |
@@ -99,7 +99,7 @@ Mic wireless -> receiver -> laptop
         |
 Capture audio (cpal + WASAPI) -> hub audio -> level meter
         |-- Rekaman lokal: WAV di laptop
-        |-- Tujuan Icecast bernama bebas: MP3 64-192 kbps, reconnect
+        |-- Tujuan Icecast bernama bebas: MP3 32-192 kbps, reconnect
         `-- Tujuan RTMP bernama bebas (banyak sekaligus): AAC + poster
 ```
 

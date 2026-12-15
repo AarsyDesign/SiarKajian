@@ -25,14 +25,16 @@ Di **Pengaturan → Tujuan Siaran → Tambah Tujuan**:
 
 - **Icecast**: nama bebas, host server (tanpa `https://`), port
   DJ, mount (biasanya `/`), nama pengguna source/DJ, kata sandi,
-  bitrate 64–192 kbps. Nilai persisnya dari kotak *Connection
+  bitrate 32–192 kbps (minimum 32 kbps untuk koneksi sempit). Nilai persisnya dari kotak *Connection
   Information* server stream kamu (di AzuraCast: halaman
   Streamers/DJ Accounts).
 - **RTMP**: nama bebas, alamat server RTMP (tanpa Stream Key),
   Stream Key sesi Live Stream, poster JPG/PNG (kosong memakai
   poster bawaan), bitrate audio. Tambah beberapa tujuan RTMP
   untuk multi-stream beberapa channel sekaligus; tiap tujuan
-  punya saklar dan status sendiri.
+  punya pilihan ikut disiarkan dan status sendiri: aktif berarti
+  ikut disiarkan saat tombol siaran ditekan, tidak aktif berarti
+  tetap tersimpan tetapi dilewati.
 - Rahasia diisi di aplikasi dan disimpan di **Windows
   Credential Manager**. Berkas pengaturan
   (`%APPDATA%\Kalam\settings.json`) tidak berisi rahasia, dan

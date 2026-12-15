@@ -153,8 +153,8 @@ impl Destination {
         if self.name.trim().is_empty() {
             return Err("nama tujuan belum diisi".to_string());
         }
-        if ![64, 96, 128, 160, 192].contains(&self.bitrate_kbps) {
-            return Err("bitrate pilih 64, 96, 128, 160, atau 192 kbps".to_string());
+        if ![32, 48, 64, 96, 128, 160, 192].contains(&self.bitrate_kbps) {
+            return Err("bitrate pilih 32, 48, 64, 96, 128, 160, atau 192 kbps".to_string());
         }
         match self.protocol {
             Protocol::Icecast | Protocol::Shoutcast => {
@@ -1446,6 +1446,59 @@ pub fn save_poster(file_name: &str, base64_data: &str) -> Result<String, String>
     Ok(path.to_string_lossy().into_owned())
 }
 
+/// Pratinjau poster tersimpan sebagai data URL untuk formulir tujuan.
+/// Hanya membaca berkas di folder poster Kalam sendiri; berkas yang
+/// hilang, di luar folder itu, atau bukan JPG/PNG dilaporkan None
+/// supaya UI jujur menampilkan poster tidak ditemukan.
+pub fn poster_preview(path: &str) -> Option<String> {
+    let chosen = path.trim();
+    if chosen.is_empty() {
+        return None;
+    }
+    let dir = fs::canonicalize(data_dir().join("poster")).ok()?;
+    let file = fs::canonicalize(chosen).ok()?;
+    if file.parent() != Some(dir.as_path()) {
+        return None;
+    }
+    let meta = fs::metadata(&file).ok()?;
+    if !meta.is_file() || meta.len() > 10 * 1024 * 1024 {
+        return None;
+    }
+    let bytes = fs::read(&file).ok()?;
+    let mime = if bytes.starts_with(&[0xFF, 0xD8, 0xFF]) {
+        "image/jpeg"
+    } else if bytes.starts_with(&[0x89, b'P', b'N', b'G']) {
+        "image/png"
+    } else {
+        return None;
+    };
+    Some(format!("data:{mime};base64,{}", base64_encode(&bytes)))
+}
+
+pub fn base64_encode(bytes: &[u8]) -> String {
+    const TABLE: &[u8; 64] =
+        b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let n = (chunk[0] as u32) << 16
+            | (*chunk.get(1).unwrap_or(&0) as u32) << 8
+            | *chunk.get(2).unwrap_or(&0) as u32;
+        out.push(TABLE[(n >> 18) as usize & 63] as char);
+        out.push(TABLE[(n >> 12) as usize & 63] as char);
+        out.push(if chunk.len() > 1 {
+            TABLE[(n >> 6) as usize & 63] as char
+        } else {
+            '='
+        });
+        out.push(if chunk.len() > 2 {
+            TABLE[n as usize & 63] as char
+        } else {
+            '='
+        });
+    }
+    out
+}
+
 pub fn base64_decode(input: &str) -> Result<Vec<u8>, String> {
     let clean: Vec<u8> = input.bytes().filter(|b| !b.is_ascii_whitespace()).collect();
     let value = |b: u8| -> Result<u32, String> {
@@ -1712,6 +1765,12 @@ mod tests {
         assert!(dest.validate().is_ok());
         dest.bitrate_kbps = 100;
         assert!(dest.validate().is_err());
+        dest.bitrate_kbps = 31;
+        assert!(dest.validate().is_err());
+        dest.bitrate_kbps = 32;
+        assert!(dest.validate().is_ok());
+        dest.bitrate_kbps = 48;
+        assert!(dest.validate().is_ok());
         dest.bitrate_kbps = 96;
         dest.name = "  ".into();
         assert!(dest.validate().is_err());

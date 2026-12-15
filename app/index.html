@@ -1045,19 +1045,23 @@
               <div class="form-field">
                 <label>Bitrate audio</label>
                 <select id="dest-bitrate">
+                  <option value="32">32 kbps</option>
+                  <option value="48">48 kbps</option>
                   <option value="64">64 kbps</option>
                   <option value="96" selected>96 kbps</option>
                   <option value="128">128 kbps</option>
                   <option value="160">160 kbps</option>
                   <option value="192">192 kbps</option>
                 </select>
+                <small>Minimum 32 kbps untuk koneksi sempit.</small>
               </div>
               <div class="form-field">
-                <label>Saklar tujuan aktif</label>
+                <label>Ikut disiarkan?</label>
                 <select id="dest-enabled">
-                  <option value="true">Aktif</option>
-                  <option value="false">Tidak aktif</option>
+                  <option value="true">Ya — disiarkan</option>
+                  <option value="false">Tidak — dilewati</option>
                 </select>
+                <small>Aktif berarti tujuan ikut disiarkan saat tombol siaran ditekan. Tidak aktif berarti tujuan tetap tersimpan, tetapi dilewati.</small>
               </div>
             </div>
             <div class="form-actions">
@@ -2241,7 +2245,7 @@
           '<span style="margin-inline-start:auto;font-size:13.5px;color:var(--muted)">' + stateText(st.state) + '</span></div>' +
           '<div class="dest-meta">' + destMeta(d) + '<br>' + esc(st.detail || "") +
           '<br>Rahasia: ' + (d.has_secret ? "tersimpan di brankas sistem" : "belum disimpan") +
-          ' · Saklar aktif: ' + (d.enabled ? "ya" : "tidak") + '</div>' +
+          ' · Ikut disiarkan: ' + (d.enabled ? "ya" : "tidak — dilewati") + '</div>' +
           '<div class="dest-actions">' +
           (soon
             ? '<button class="btn" disabled>Belum aktif</button>'
@@ -2802,6 +2806,11 @@
     "Diisi di sini, disimpan brankas sistem":"يُدخَل هنا ويُحفَظ في خزنة النظام",
     "Kosongkan bila tidak mengganti rahasia tersimpan. Jangan pernah kirim lewat chat.":"اتركه فارغًا إن لم تغيّر السر المحفوظ. لا ترسله عبر المحادثة أبدًا.",
     "Saklar tujuan aktif":"مفتاح تفعيل الوجهة","Aktif":"نشط","Tidak aktif":"غير نشط",
+    "Minimum 32 kbps untuk koneksi sempit.":"الحدّ الأدنى 32 kbps للاتصال الضيّق.",
+    "Ikut disiarkan?":"هل تُبثّ مع البثّ؟",
+    "Ya — disiarkan":"نعم — تُبثّ","Tidak — dilewati":"لا — تُتخطّى",
+    "Aktif berarti tujuan ikut disiarkan saat tombol siaran ditekan. Tidak aktif berarti tujuan tetap tersimpan, tetapi dilewati.":"نشط يعني أن الوجهة تُبثّ عند ضغط زرّ البثّ. غير نشط يعني أن الوجهة تبقى محفوظة لكن تُتخطّى.",
+    "Ikut disiarkan:":"تُبثّ مع البثّ:","tidak — dilewati":"لا — تُتخطّى",
     "Simpan Tujuan":"حفظ الوجهة","Belum dimulai":"لم يبدأ بعد","Belum aktif":"غير مفعّل",
     "Menyambung ulang…":"جارٍ إعادة الاتصال…","Gagal":"فشل","Mulai Siaran":"ابدأ البثّ",
     "Ubah":"تعديل","Hapus":"حذف","Rahasia:":"السر:","tersimpan di brankas sistem":"محفوظ في خزنة النظام",
