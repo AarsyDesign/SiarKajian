@@ -6,6 +6,8 @@
 <title>Kalam — Operator Kajian</title>
 <style>
   @font-face{font-family:"Ohoud";src:url("fonts/ohoud-kalam.woff2") format("woff2");font-weight:400 900;font-display:swap}
+  @font-face{font-family:"Readex Pro";src:url("fonts/readex-pro.woff2") format("woff2");font-weight:160 700;font-display:swap}
+  @font-face{font-family:"Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans.woff2") format("woff2");font-weight:200 800;font-display:swap}
   :root{
     --ink:#eef3ec; --muted:#a7b6a9; --faint:#7e8f80;
     --lime:#b5d97e; --lime-dim:rgba(181,217,126,.14);
@@ -15,7 +17,7 @@
     --edge:rgba(238,246,238,.11);
     --radius:16px;
     --mono:ui-monospace,"SF Mono","Cascadia Mono",Consolas,monospace;
-    --sans:"Plus Jakarta Sans",-apple-system,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
+    --sans:"Plus Jakarta Sans","Readex Pro",-apple-system,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
     --display:"Ohoud","Plus Jakarta Sans",sans-serif;
   }
   *{box-sizing:border-box;margin:0;padding:0}
@@ -88,11 +90,9 @@
   /* ---------- panel samping gaya launcher ---------- */
   .brand{display:flex;align-items:center;gap:11px;padding:2px 6px 16px}
   .brand-mark{
-    width:52px;height:38px;flex:none;border-radius:11px;display:grid;place-items:center;
-    background:linear-gradient(160deg,#0b4032,#072a22);
-    border:1px solid rgba(216,178,90,.45);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.14);
-    font-family:var(--display);font-size:19px;line-height:1;color:#d8b25a;
+    flex:none;display:grid;place-items:center;background:none;border:none;box-shadow:none;
+    font-family:var(--display);font-size:23px;letter-spacing:0;white-space:nowrap;line-height:1.15;color:#d8b25a;padding:2px 0;
+    text-shadow:0 2px 14px rgba(216,178,90,.35);
   }
   .brand h1{font-family:var(--display);font-size:19px;font-weight:700;letter-spacing:.06em;line-height:1.1}
   .brand small{display:block;font-size:11px;color:var(--muted);font-weight:500;margin-top:2px}
@@ -413,6 +413,34 @@
   }
 
   .mock-label{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--faint);text-transform:uppercase;text-align:right;line-height:1.6}
+
+  /* ---------- bahasa Arab: kanan-ke-kiri ---------- */
+  .lang-toggle{flex-direction:column;gap:3px !important;font-size:11px !important;padding:10px 0 !important}
+  .lang-toggle span{font-family:"Readex Pro",var(--sans);font-weight:650}
+  html[dir="rtl"] body{font-family:"Readex Pro","Plus Jakarta Sans",sans-serif}
+  html[dir="rtl"] .tag,html[dir="rtl"] .clip,html[dir="rtl"] .status-chip,html[dir="rtl"] .mock-label{letter-spacing:0}
+  html[dir="rtl"] .page-head h2,html[dir="rtl"] .branch h3,html[dir="rtl"] .rail-card h3{font-family:"Readex Pro",sans-serif;font-weight:700}
+  html[dir="rtl"] .btn-start,html[dir="rtl"] .btn-mark{font-family:var(--display)}
+  html[dir="rtl"] .sidebar{left:auto;right:18px}
+  html[dir="rtl"] .sidebar [data-tip]::after{left:auto;right:calc(100% + 16px);transform:translate(-4px,-50%)}
+  html[dir="rtl"] .sidebar [data-tip]:hover::after,html[dir="rtl"] .sidebar [data-tip]:focus-visible::after{transform:translate(0,-50%)}
+  html[dir="rtl"] .head-actions,html[dir="rtl"] .meter-db,html[dir="rtl"] .transport,
+  html[dir="rtl"] .switch,html[dir="rtl"] .nav-badge,html[dir="rtl"] .side-status .row b{margin-left:0;margin-inline-start:auto}
+  html[dir="rtl"] .nav-item{text-align:right}
+  html[dir="rtl"] .nav-badge{right:auto;left:4px}
+  html[dir="rtl"] .flow .wire::after{right:auto;left:-1px;transform:scaleX(-1)}
+  html[dir="rtl"] .toast-wrap{right:auto;left:22px;align-items:flex-start}
+  html[dir="rtl"] .photo-credit{text-align:left}
+  html[dir="rtl"] .mock-label{text-align:left}
+  html[dir="rtl"] .rec-row:hover{transform:translateX(-4px)}
+  html[dir="rtl"] .kv b{text-align:left}
+  html[dir="rtl"] .rec-meta{text-align:left}
+  html[dir="rtl"] .switch::after{left:auto;right:2px;transition:right .2s,background .2s}
+  html[dir="rtl"] .switch.on::after{left:auto;right:22px}
+  html[dir="rtl"] .btn-start{clip-path:polygon(0 0,100% 0,100% 100%,14px 100%,0 calc(100% - 14px))}
+  .meter-db,.meter-peak,.timer,.scale,.gain-val,.file-line,.clock,.rec-meta,.sched-date small{direction:ltr;unicode-bidi:isolate}
+  html[dir="rtl"] .bottom-meta .mono{direction:ltr;unicode-bidi:isolate;text-align:right}
+
 </style>
 </head>
 <body>
@@ -432,19 +460,23 @@
     </div>
     <nav class="nav-capsule" id="nav"><span class="nav-indicator" id="nav-indicator"></span>
       <button class="nav-item active" data-page="live" data-tip="Live & Rekam" aria-label="Live & Rekam">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 1 0-7 0v5A3.5 3.5 0 0 0 12 15Zm6.5-3.5a6.5 6.5 0 0 1-13 0H3.7a8.3 8.3 0 0 0 7.3 8.2V22h2v-2.3a8.3 8.3 0 0 0 7.3-8.2h-1.8Z"/></svg>
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19v3" /> <path d="M19 10v2a7 7 0 0 1-14 0v-2" /> <rect x="9" y="2" width="6" height="13" rx="3" /></svg>
+        
         Live &amp; Rekam
       </button>
       <button class="nav-item" data-page="editor" data-tip="Editor" aria-label="Editor">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3 10h2v4H3zM7 7h2v10H7zM11 4h2v16h-2zM15 8h2v8h-2zM19 10h2v4h-2z"/></svg>
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3" /> <path d="M8.12 8.12 12 12" /> <path d="M20 4 8.12 15.88" /> <circle cx="6" cy="18" r="3" /> <path d="M14.8 14.8 20 20" /></svg>
+        
         Editor
       </button>
       <button class="nav-item" data-page="rekaman" data-tip="Rekaman" aria-label="Rekaman">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5Z"/></svg>
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></svg>
+        
         Rekaman <span class="nav-badge" id="badge-rekaman">0</span>
       </button>
       <button class="nav-item" data-page="terjadwal" data-tip="Terjadwal" aria-label="Terjadwal">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm0 6v9h14v-9H5Zm3-8h2v4H8V2Zm8 0h2v4h-2V2Z"/></svg>
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3" /> <path d="M16 2v3" /> <rect x="3" y="3" width="18" height="18" rx="2" /> <path d="M3 9h18" /> <path d="M8 13h.01" /> <path d="M12 13h.01" /> <path d="M16 13h.01" /> <path d="M8 17h.01" /> <path d="M12 17h.01" /> <path d="M16 17h.01" /></svg>
+        
         Terjadwal <span class="nav-badge" id="badge-terjadwal" style="background:rgba(238,246,238,.16);color:var(--ink);display:none">0</span>
       </button>
     </nav>
@@ -455,8 +487,13 @@
       <div class="row" data-tip="Telegram" role="img" aria-label="Status Telegram"><span class="dot" id="side-dot-tele"></span>Telegram<b id="side-tele">Siap</b></div>
     </div>
     <div class="side-foot">
+      <button class="nav-item lang-toggle" id="lang-toggle" data-tip="Bahasa / اللغة" aria-label="Ganti bahasa">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6" /> <path d="m4 14 6-6 2-3" /> <path d="M2 5h12" /> <path d="M7 2h1" /> <path d="m22 22-5-10-5 10" /> <path d="M14 18h6" /></svg>
+        <span id="lang-toggle-label">العربية</span>
+      </button>
       <button class="nav-item" data-page="pengaturan" data-tip="Pengaturan" aria-label="Pengaturan" id="nav-settings">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.7 7.7 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.7 7.7 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.7 7.7 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.7 7.7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6ZM12.9 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg>
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /> <circle cx="12" cy="12" r="3" /></svg>
+        
         Pengaturan
       </button>
     </div>
@@ -480,7 +517,7 @@
       <div class="branch-row">
         <div class="branch glass" id="branch-rec">
           <div class="b-head">
-            <div class="b-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="6"/></svg></div>
+            <div class="b-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1" /> <circle cx="12" cy="12" r="10" /></svg></div>
             <div><h3>Rekaman Lokal</h3><div class="b-sub">WAV di laptop pondok</div></div>
           </div>
           <div class="b-state state-ready" id="state-rec"><span class="dot"></span>Siap merekam</div>
@@ -488,7 +525,7 @@
         </div>
         <div class="branch glass" id="branch-radio">
           <div class="b-head">
-            <div class="b-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M6 18a8.5 8.5 0 0 1 0-12M18 6a8.5 8.5 0 0 1 0 12"/></svg></div>
+            <div class="b-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478" /> <path d="M19.075 4.933a10 10 0 0 1 0 14.134" /> <path d="M4.925 19.067a10 10 0 0 1 0-14.134" /> <path d="M7.753 16.239a6 6 0 0 1 0-8.478" /> <circle cx="12" cy="12" r="2" /></svg></div>
             <div><h3>Radio AzuraCast</h3><div class="b-sub">Terkunci</div></div>
           </div>
           <div class="b-state state-ready" id="state-radio"><span class="dot"></span>Belum terhubung — terkunci</div>
@@ -496,7 +533,7 @@
         </div>
         <div class="branch glass" id="branch-tele">
           <div class="b-head">
-            <div class="b-icon" style="color:var(--violet)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.4 18.8 19c-.2 1-.9 1.3-1.8.8l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1L18.2 6c.4-.4-.1-.6-.6-.2L6.2 13.2 1.3 11.7c-1.1-.3-1.1-1 .2-1.5L20.6 3c.9-.3 1.6.2 1.3 1.4Z"/></svg></div>
+            <div class="b-icon" style="color:var(--violet)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z" /> <path d="M20.7 3.3 9.34 14.66" /></svg></div>
             <div><h3>Telegram</h3><div class="b-sub">Terkunci</div></div>
           </div>
           <div class="b-state state-ready" id="state-tele"><span class="dot"></span>Belum terhubung — terkunci</div>
@@ -506,22 +543,22 @@
 
       <div class="flow glass">
         <div class="node" id="node-0">
-          <div class="n-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 1 0-7 0v5A3.5 3.5 0 0 0 12 15Z"/></svg></div>
+          <div class="n-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19v3" /> <path d="M19 10v2a7 7 0 0 1-14 0v-2" /> <rect x="9" y="2" width="6" height="13" rx="3" /></svg></div>
           <div><b>Mic Wireless</b><small>Receiver USB</small></div>
         </div>
         <div class="wire" id="wire-1"><i></i></div>
         <div class="node" id="node-1">
-          <div class="n-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M4 5h16v3H4zM4 10.5h16v3H4zM4 16h10v3H4z"/></svg></div>
+          <div class="n-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.65 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v10.35" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M8 20v-7l3 1.474" /> <circle cx="6" cy="20" r="2" /></svg></div>
           <div><b>Rekaman WAV</b><small>Di laptop ini</small></div>
         </div>
         <div class="wire" id="wire-2"><i></i></div>
         <div class="node" id="node-2">
-          <div class="n-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7"/></svg></div>
+          <div class="n-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478" /> <path d="M19.075 4.933a10 10 0 0 1 0 14.134" /> <path d="M4.925 19.067a10 10 0 0 1 0-14.134" /> <path d="M7.753 16.239a6 6 0 0 1 0-8.478" /> <circle cx="12" cy="12" r="2" /></svg></div>
           <div><b>AzuraCast</b><small>Server radio</small></div>
         </div>
         <div class="wire" id="wire-3"><i></i></div>
         <div class="node" id="node-3">
-          <div class="n-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M4 11a8 8 0 0 1 16 0v5a3 3 0 0 1-3 3h-1v-8h4v5.2A10 10 0 0 0 4 16.2V11Zm0 5h4v8H7a3 3 0 0 1-3-3v-5Z" transform="translate(0,-2)"/></svg></div>
+          <div class="n-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" /></svg></div>
           <div><b>Pendengar</b><small>Belum terhubung</small></div>
         </div>
       </div>
@@ -613,9 +650,9 @@
         </div>
         <div class="scale" style="margin-top:9px"><span>00:00</span><span>07:00</span><span>14:00</span><span>21:00</span><span>28:00</span><span>35:00</span><span>42:18</span></div>
         <div style="display:flex;align-items:center;gap:10px;margin-top:16px">
-          <button class="t-btn" aria-label="Mundur"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9.5 12z"/></svg></button>
+          <button class="t-btn" aria-label="Mundur"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.971 4.285A2 2 0 0 1 21 6v12a2 2 0 0 1-3.029 1.715l-9.997-5.998a2 2 0 0 1-.003-3.432z" /> <path d="M3 20V4" /></svg></button>
           <button class="t-btn main" id="editor-play" aria-label="Putar" data-tip="Putar / jeda (Spasi)"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
-          <button class="t-btn" aria-label="Maju"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l10.5-7z"/></svg></button>
+          <button class="t-btn" aria-label="Maju"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4v16" /> <path d="M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z" /></svg></button>
           <span style="font-family:var(--mono);font-size:12.5px;color:var(--muted)"><b id="editor-time" style="color:var(--ink)">02:57</b> / 42:18</span>
           <div style="margin-left:auto;display:flex;gap:9px">
             <button class="btn tool-btn" data-tool="Potong">Potong</button>
@@ -718,7 +755,7 @@
           <div style="margin-top:14px">
             <div class="kv"><span>Ekspor bawaan</span><b>Belum berfungsi</b></div>
             <div class="kv"><span>Normalisasi</span><b>−14 LUFS</b></div>
-            <div class="kv"><span>Bahasa antarmuka</span><b>Indonesia</b></div>
+            <div class="kv"><span>Bahasa antarmuka</span><select id="lang-select" style="background:rgba(8,13,10,.5);border:1px solid rgba(238,246,238,.14);border-radius:9px;color:var(--ink);font:600 13px var(--sans);padding:8px 10px;outline:none"><option value="id">Indonesia</option><option value="ar">العربية</option></select></div>
           </div>
         </div>
       </div>
@@ -829,7 +866,8 @@
       <span class="photo-credit">Foto latar: <a href="https://unsplash.com/photos/QDPo00WyGXg" target="_blank" rel="noopener">Chris Barbalis</a>, <a href="https://unsplash.com/photos/8UduFQnQ718" target="_blank" rel="noopener">Héctor J. Rivas</a>, <a href="https://unsplash.com/photos/PXXtq6bp6cs" target="_blank" rel="noopener">Tobias Tullius</a>, <a href="https://unsplash.com/photos/sqL5xItVgpg" target="_blank" rel="noopener">Gez Xavier Mansfield</a>, <a href="https://unsplash.com/photos/bDTCJgdQPBM" target="_blank" rel="noopener">Ciprian Boiciuc</a> via Unsplash</span>
       <span class="mock-label"><span id="app-label">Kalam</span> · <span class="clock" id="clock">--:--:--</span><br><span id="app-sublabel">AzuraCast &amp; Telegram belum terhubung</span></span>
       <button class="t-btn" aria-label="Tandai bab" id="btn-mark-2" data-tip="Tandai bab (M)">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z" /></svg>
+      
       </button>
       <button class="t-btn main" id="btn-transport" aria-label="Mulai atau berhenti" data-tip="Mulai / Berhenti">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" id="transport-icon"><path d="M8 5v14l11-7z"/></svg>
@@ -1967,5 +2005,235 @@
 })();
 </script>
 
+<script>
+/* ===== bahasa antarmuka: Indonesia / العربية =====
+   Teks sumber Indonesia diterjemahkan saat bahasa Arab aktif.
+   Pilihan tersimpan di localStorage; ?lang=ar|id menimpa untuk pratinjau. */
+(function(){
+  "use strict";
+  var AR = {
+    "Operator kajian pondok":"مشغِّل دروس المعهد",
+    "Live & Rekam":"البثّ والتسجيل","Editor":"المحرِّر","Rekaman":"التسجيلات",
+    "Terjadwal":"المواعيد","Pengaturan":"الإعدادات","Stream":"البثّ",
+    "Rekaman lokal":"التسجيل المحلي","Radio AzuraCast":"راديو AzuraCast","Telegram":"تيليغرام",
+    "Siap":"جاهز","Session":"الجلسة",
+    "Satu tombol untuk rekaman lokal. Radio dan Telegram masih terkunci.":"زرّ واحد للتسجيل المحلي. الراديو وتيليغرام ما يزالان مقفلين.",
+    "STANDBY":"الاستعداد","Rekaman Lokal":"التسجيل المحلي","WAV di laptop pondok":"WAV على حاسوب المعهد",
+    "Siap merekam":"جاهز للتسجيل",
+    "Tidak tergantung internet. Tersimpan di folder rekaman laptop ini.":"لا يعتمد على الإنترنت. يُحفَظ في مجلد التسجيلات على هذا الحاسوب.",
+    "Terkunci":"مقفل","Belum terhubung — terkunci":"غير متصل — مقفل",
+    "Encoder MP3 live dan reconnect belum selesai. Cabang ini tidak menyiarkan apa pun.":"لم يكتمل مُرمِّز MP3 المباشر وإعادة الاتصال بعد. هذا الفرع لا يبثّ شيئًا.",
+    "Pipe FFmpeg RTMP belum selesai. Cabang ini tidak menyiarkan apa pun.":"لم يكتمل أنبوب FFmpeg RTMP بعد. هذا الفرع لا يبثّ شيئًا.",
+    "Mic Wireless":"الميكروفون اللاسلكي","Receiver USB":"مستقبِل USB","Rekaman WAV":"تسجيل WAV",
+    "Di laptop ini":"على هذا الحاسوب","Server radio":"خادم الراديو","Pendengar":"المستمعون",
+    "Belum terhubung":"غير متصل","Judul Kajian":"عنوان الدرس","Judul kajian":"عنوان الدرس",
+    "Pemateri":"المحاضر","Nama pemateri":"اسم المحاضر","Berkas:":"الملف:",
+    "selalu jalan":"يعمل دائمًا","terkunci":"مقفل","Penanda Sesi":"علامات الجلسة",
+    "Belum ada penanda. Tekan Tandai saat kajian berjalan, penanda muncul di sini dan di editor.":"لا علامات بعد. اضغط «علامة» أثناء الدرس، وستظهر العلامة هنا وفي المحرِّر.",
+    "Belum ada penanda. Tekan Tandai saat kajian berjalan.":"لا علامات بعد. اضغط «علامة» أثناء الدرس.",
+    "Audio":"الصوت","Gain":"الكسب","Mulai Rekam Lokal":"ابدأ التسجيل المحلي",
+    "Mulai Live + Rekam":"ابدأ البثّ والتسجيل","Berhenti":"إيقاف","Tandai":"علامة",
+    "Tandai bab (M)":"علامة فصل (M)","Tandai bab":"علامة فصل",
+    "Rekaman WAV lokal berjalan di laptop ini dan tidak tergantung internet. Radio AzuraCast dan Telegram masih terkunci sampai encoder dan pipe siaran selesai.":"التسجيل المحلي WAV يعمل على هذا الحاسوب ولا يعتمد على الإنترنت. راديو AzuraCast وتيليغرام مقفلان حتى يكتمل المُرمِّز وأنبوب البثّ.",
+    "Gelombang Langsung":"الموجة المباشرة",
+    "Editor Rekaman":"محرِّر التسجيلات",
+    "Editor belum berfungsi di tahap ini. Tampilan ini pratinjau arah tahap berikutnya.":"المحرِّر لا يعمل في هذه المرحلة بعد. هذه الشاشة معاينة للمرحلة التالية.",
+    "Simpan Draf":"حفظ المسودة","Ekspor MP3":"تصدير MP3","Waveform":"الموجة الصوتية",
+    "Seret titik awal":"اسحب نقطة البداية","Seret titik akhir":"اسحب نقطة النهاية",
+    "Titik awal potongan":"نقطة بداية القصّ","Titik akhir potongan":"نقطة نهاية القصّ",
+    "Mundur":"رجوع","Putar":"تشغيل","Maju":"تقديم","Putar / jeda (Spasi)":"تشغيل / إيقاف مؤقت (مسافة)",
+    "Potong":"قصّ","Fade":"تلاشي","Normalisasi":"تطبيع الصوت","Trim Hening":"قصّ الصمت",
+    "Penanda Bab":"علامات الفصول","Pembukaan":"المقدمة","Dalil utama":"الدليل الرئيسي",
+    "Contoh penerapan":"أمثلة تطبيقية","Penutup dan doa":"الخاتمة والدعاء",
+    "Arsip":"الأرشيف","Tersimpan di":"محفوظ في","folder rekaman":"مجلد التسجيلات",
+    "Cari judul atau pemateri…":"ابحث عن عنوان أو محاضر…",
+    "Semua":"الكل","MP3 Siap":"MP3 جاهز","Draf":"مسودة",
+    "Jadwal":"المواعيد","Terjadwal & Draf":"المواعيد والمسودات",
+    "Jadwal belum berfungsi di tahap ini. Siaran tetap dimulai operator.":"المواعيد لا تعمل في هذه المرحلة بعد. يبدأ المشغِّل البثّ بنفسه.",
+    "+ Jadwal Kajian":"+ موعد درس","Kajian Berikutnya":"الدروس القادمة",
+    "Belum ada jadwal. Fitur jadwal belum berfungsi di tahap ini.":"لا مواعيد بعد. ميزة المواعيد لا تعمل في هذه المرحلة.",
+    "Belum ada draf editor.":"لا مسودات محرِّر بعد.",
+    "Settings":"الإعدادات",
+    "Preset perangkat dan siaran. Rahasia tidak ditampilkan dan tidak disimpan di sini.":"إعدادات الجهاز والبثّ. الأسرار لا تُعرَض ولا تُحفَظ هنا.",
+    "Perangkat":"الجهاز","Input mic":"مدخل الميكروفون","Memuat perangkat…":"جارٍ تحميل الأجهزة…",
+    "Format capture":"صيغة الالتقاط","Folder rekaman":"مجلد التسجيلات",
+    "Cegah laptop tidur":"منع نوم الحاسوب","Saat sesi berjalan":"أثناء الجلسة",
+    "Status":"الحالة","Berikutnya":"التالي","Encoder MP3 live + reconnect":"مُرمِّز MP3 المباشر + إعادة الاتصال",
+    "Pipe FFmpeg RTMP + poster":"أنبوب FFmpeg RTMP + الملصق",
+    "Aplikasi ini tidak meminta kata sandi AzuraCast atau Stream Key Telegram. Keduanya baru dipakai nanti, di laptop ini, saat cabang siaran dibuka.":"لا يطلب هذا التطبيق كلمة مرور AzuraCast ولا مفتاح بثّ تيليغرام. سيُستخدَمان لاحقًا على هذا الحاسوب عند فتح فرعي البثّ.",
+    "Umum":"عام","Ekspor bawaan":"التصدير الافتراضي","Belum berfungsi":"لا يعمل بعد",
+    "Bahasa antarmuka":"لغة الواجهة","Ganti bahasa":"تغيير اللغة",
+    "Encoder MP3 live":"مُرمِّز MP3 المباشر",
+    "Cabang Telegram terkunci sampai pipe FFmpeg RTMP selesai. Tidak ada siaran yang dikirim.":"فرع تيليغرام مقفل حتى يكتمل أنبوب FFmpeg RTMP. لا يُرسَل أي بثّ.",
+    "Log Operator":"سجلّ المشغِّل","Inspector":"المفتّش","Potongan terpilih":"المقطع المحدد",
+    "Titik awal":"نقطة البداية","Titik akhir":"نقطة النهاية","Durasi hasil":"مدة النتيجة",
+    "Fade masuk/keluar":"التلاشي دخولًا/خروجًا","Loudness":"جهارة الصوت","Ekspor":"التصدير",
+    "Tag judul, pemateri, dan tanggal ikut tertulis. Berkas WAV asli tidak ditimpa.":"تُكتَب وسوم العنوان والمحاضر والتاريخ. لا يُستبدَل ملف WAV الأصلي.",
+    "Catatan":"ملاحظة",
+    "Trim hening hanya memberi saran titik potong. Operator tetap memeriksa sebelum ekspor.":"قصّ الصمت يقترح نقاط القصّ فقط. يتحقق المشغِّل قبل التصدير.",
+    "Penyimpanan":"التخزين","Memuat daftar rekaman lokal…":"جارٍ تحميل قائمة التسجيلات المحلية…",
+    "Terakhir Diedit":"آخر تحرير","Editor belum berfungsi":"المحرِّر لا يعمل بعد",
+    "Rekaman WAV tersimpan utuh dan bisa dibuka di aplikasi lain dulu.":"تسجيل WAV محفوظ كاملًا ويمكن فتحه في تطبيق آخر مؤقتًا.",
+    "Buka di Editor":"افتح في المحرِّر","Pengingat":"تذكير",
+    "Siapkan 15 menit sebelum kajian":"جهِّز قبل الدرس بـ١٥ دقيقة",
+    "Colok receiver, cek meter, isi judul, lalu tekan Mulai Rekam Lokal.":"وصِّل المستقبِل، تحقق من العدّاد، أدخِل العنوان، ثم اضغط «ابدأ التسجيل المحلي».",
+    "Jadwal tidak menyiarkan sendiri. Tombol Mulai tetap di tangan operator.":"المواعيد لا تبثّ وحدها. زرّ البدء بيد المشغِّل.",
+    "Keamanan":"الأمان","Rahasia tetap di laptop":"الأسرار تبقى على الحاسوب",
+    "Aplikasi tidak meminta atau menyimpan kata sandi AzuraCast maupun Stream Key Telegram di tahap ini.":"لا يطلب التطبيق ولا يحفظ كلمة مرور AzuraCast ولا مفتاح بثّ تيليغرام في هذه المرحلة.",
+    "Tentang":"حول التطبيق","Aplikasi":"التطبيق","Platform":"المنصة",
+    "Windows · Tauri + Rust":"Windows · Tauri + Rust","Tahap 1 — rekaman lokal":"المرحلة ١ — التسجيل المحلي",
+    "Timer":"المؤقِّت","Kajian":"الدرس","Belum merekam ·":"لا تسجيل بعد ·",
+    "Foto latar:":"صور الخلفية:","via Unsplash":"عبر Unsplash",
+    "AzuraCast & Telegram belum terhubung":"AzuraCast وتيليغرام غير متصلين",
+    "Mulai / Berhenti":"ابدأ / أوقف","Mulai atau berhenti":"ابدأ أو أوقف",
+    "Konfirmasi":"تأكيد","Berhenti sekarang?":"الإيقاف الآن؟","Batal":"إلغاء","Ya, berhenti":"نعم، أوقف",
+    "Tidak ada rekaman yang cocok.":"لا تسجيلات مطابقة.",
+    "Klik untuk memuat ke pemutar":"انقر للتحميل في المشغِّل",
+    "Merekam":"جارٍ التسجيل","MEREKAM":"جارٍ التسجيل","LIVE":"مباشر",
+    "Dimatikan operator":"أوقفه المشغِّل","Mati":"موقوف","Menghubungkan…":"جارٍ الاتصال…",
+    "Sambung…":"جارٍ الاتصال…","Terhubung":"متصل","Live":"مباشر","Siap terhubung":"جاهز للاتصال",
+    "Menunggu Stream Key":"بانتظار مفتاح البثّ","Preset siap":"الإعداد جاهز",
+    "Siaran berjalan":"البثّ جارٍ","Live di kanal":"مباشر على القناة","Poster kajian siap":"ملصق الدرس جاهز",
+    "Radio dimatikan":"الراديو موقوف","Telegram dimatikan":"تيليغرام موقوف",
+    "Rekaman lokal selalu jalan demi keamanan arsip.":"التسجيل المحلي يعمل دائمًا حفاظًا على الأرشيف.",
+    "Cabang ini terkunci: belum terhubung, tidak menyiarkan apa pun.":"هذا الفرع مقفل: غير متصل ولا يبثّ شيئًا.",
+    "Tandai hanya saat sesi berjalan.":"العلامة أثناء الجلسة فقط.",
+    "Tandai hanya saat rekaman berjalan.":"العلامة أثناء التسجيل فقط.",
+    "Editor belum berfungsi di tahap ini. Rekaman WAV tetap tersimpan utuh.":"المحرِّر لا يعمل في هذه المرحلة. يبقى تسجيل WAV محفوظًا كاملًا.",
+    "Pemutaran editor belum berfungsi di tahap ini.":"تشغيل المحرِّر لا يعمل في هذه المرحلة.",
+    "Editor belum berfungsi; penanda tercatat di sesi ini saja.":"المحرِّر لا يعمل بعد؛ تُسجَّل العلامة في هذه الجلسة فقط.",
+    "Pemutaran di aplikasi belum berfungsi. Berkas:":"التشغيل في التطبيق لا يعمل بعد. الملف:",
+    "Belum ada rekaman lokal. Tekan Mulai Rekam Lokal untuk membuat yang pertama.":"لا تسجيلات محلية بعد. اضغط «ابدأ التسجيل المحلي» لإنشاء أول تسجيل.",
+    "Tidak ada perangkat input terbaca":"لا أجهزة إدخال مقروءة",
+    "Buka lewat aplikasi Kalam":"افتح عبر تطبيق كلام",
+    "Kalam — pratinjau browser":"كلام — معاينة المتصفح",
+    "Buka lewat aplikasi untuk mic dan rekaman":"افتح عبر التطبيق للميكروفون والتسجيل",
+    "Mode pratinjau browser. Mic dan rekaman hanya di aplikasi.":"وضع معاينة المتصفح. الميكروفون والتسجيل في التطبيق فقط.",
+    "Aplikasi dibuka. Cabang AzuraCast dan Telegram":"فُتح التطبيق. فرعا AzuraCast وتيليغرام",
+    "Mic dipantau:":"يُراقَب الميكروفون:","perangkat bawaan":"الجهاز المدمج",
+    "Buka lewat aplikasi Kalam untuk merekam.":"افتح عبر تطبيق كلام للتسجيل.",
+    "Berhenti merekam dulu sebelum ganti perangkat.":"أوقف التسجيل قبل تغيير الجهاز.",
+    "Tidak ada perangkat input audio yang terbaca.":"لا أجهزة إدخال صوت مقروءة.",
+    "Berhenti merekam?":"إيقاف التسجيل؟","Ringkasan Sesi":"ملخص الجلسة",
+    "Rekaman tersimpan":"حُفِظ التسجيل","Lihat Rekaman":"عرض التسجيلات","Tutup":"إغلاق",
+    "Sesi selesai":"انتهت الجلسة","Buka Editor":"افتح المحرِّر",
+    "Ekspor MP3 selesai. Contoh, tidak ada berkas sungguhan.":"اكتمل تصدير MP3. مثال، لا ملف حقيقي.",
+    "Mengekspor MP3…":"جارٍ تصدير MP3…",
+    "MP3 192 kbps dengan tag judul, pemateri, dan tanggal. Berkas WAV asli tidak ditimpa.":"MP3 بسرعة 192 kbps مع وسوم العنوان والمحاضر والتاريخ. لا يُستبدَل ملف WAV الأصلي.",
+    "Titik potong ditandai pada posisi playhead.":"عُلِّمت نقطة القصّ عند موضع التشغيل.",
+    "Fade masuk 0,8 dtk dan keluar 1,2 dtk diterapkan.":"طُبِّق تلاشي دخول ٠٫٨ ثانية وخروج ١٫٢ ثانية.",
+    "Loudness diarahkan ke −14 LUFS.":"وُجِّهت الجهارة إلى −14 LUFS.",
+    "Saran trim hening ditampilkan, operator memeriksa dulu.":"تُعرَض مقترحات قصّ الصمت، ويتحقق المشغِّل أولًا.",
+    "Status rekaman lokal":"حالة التسجيل المحلي","Status radio AzuraCast":"حالة راديو AzuraCast",
+    "Status Telegram":"حالة تيليغرام",
+    "Tidak tergantung internet. Ruang disk cukup untuk ±14 jam.":"لا يعتمد على الإنترنت. مساحة القرص تكفي لنحو ١٤ ساعة.",
+    "Preset tersimpan. Pendengar radio mendengar siaran yang sama.":"الإعداد محفوظ. مستمعو الراديو يسمعون البثّ نفسه.",
+    "Stream Key ditempel per sesi, tidak disimpan.":"يُلصَق مفتاح البثّ لكل جلسة ولا يُحفَظ.",
+    "Menyambung kembali…":"جارٍ إعادة الاتصال…","Siaran radio berjalan, 96 kbps.":"بثّ الراديو جارٍ، 96 kbps.",
+    "Live stream Telegram berjalan dengan poster kajian.":"بثّ تيليغرام المباشر جارٍ مع ملصق الدرس.",
+    "Cabang ini tidak ikut sesi. Sakelar bisa dinyalakan lagi.":"هذا الفرع لا يشارك في الجلسة. يمكن تشغيل المفتاح مجددًا.",
+    "WAV lokal berjalan. Internet putus tidak menghentikan rekaman.":"تسجيل WAV المحلي جارٍ. انقطاع الإنترنت لا يوقف التسجيل.",
+    "Rekaman terakhir tersimpan di laptop.":"حُفِظ آخر تسجيل على الحاسوب.",
+    "Sesi dimulai.":"بدأت الجلسة.","Rekaman lokal berjalan lebih dulu.":"التسجيل المحلي يعمل أولًا.",
+    "Menyambung ke server AzuraCast…":"جارٍ الاتصال بخادم AzuraCast…",
+    "Mengirim poster dan audio ke Telegram…":"جارٍ إرسال الملصق والصوت إلى تيليغرام…",
+    "Radio AzuraCast":"راديو AzuraCast","terhubung.":"متصل.","terhubung kembali.":"متصل مجددًا.",
+    "terhubung, poster tampil.":"متصل، والملصق ظاهر.",
+    "Sesi selesai.":"انتهت الجلسة.","Rekaman tersimpan, siap diedit.":"حُفِظ التسجيل، جاهز للتحرير.",
+    "dinyalakan.":"شُغِّل.","dimatikan.":"أُوقِف.",
+    "dinyalakan operator.":"شغّله المشغِّل.","dimatikan operator.":"أوقفه المشغِّل.",
+    "Peringatan:":"تنبيه:","potongan hilang":"مقاطع مفقودة",
+    "Rekaman lokal dimulai:":"بدأ التسجيل المحلي:","Merekam ke":"جارٍ التسجيل إلى",
+    "Rekaman selesai:":"اكتمل التسجيل:","Berkas":"الملف","Durasi":"المدة",
+    "Tidak ada potongan audio hilang.":"لا مقاطع صوت مفقودة.",
+    "potongan audio hilang.":"مقاطع صوت مفقودة.",
+    "Rekaman sudah berjalan":"التسجيل جارٍ منذ","dengan":"مع","penanda. Berkas WAV difinalisasi dan tersimpan di laptop ini.":"علامات. يُنهى ملف WAV ويُحفَظ على هذا الحاسوب.",
+    "penanda bab. Rekaman lokal tersimpan, radio dan Telegram berhenti.":"علامات فصول. يُحفَظ التسجيل المحلي ويتوقف الراديو وتيليغرام.",
+    "Sesi sudah berjalan":"الجلسة جارية منذ",
+    "rekaman tersimpan di laptop dan siap diedit. Contoh data, belum terhubung perangkat sungguhan.":"التسجيل محفوظ على الحاسوب وجاهز للتحرير. بيانات مثال، غير متصل بجهاز حقيقي بعد.",
+    "Dimuat ke pemutar:":"حُمِّل في المشغِّل:","Tekan play di bar bawah.":"اضغط التشغيل في الشريط السفلي.",
+    "Melompat ke":"الانتقال إلى","Durasi hasil":"مدة النتيجة",
+    "dibuka di editor.":"فُتح في المحرِّر.","Penanda bab":"علامة الفصل","pada":"عند",
+    "Terbaru:":"الأحدث:","Belum ada rekaman. Folder dibuat otomatis saat rekaman pertama.":"لا تسجيلات بعد. يُنشَأ المجلد تلقائيًا عند أول تسجيل.",
+    "rekaman lokal":"تسجيلات محلية","dari":"من","rekaman":"تسجيلات","rekaman contoh":"تسجيلات مثال",
+    "Gagal mulai rekam:":"فشل بدء التسجيل:","Gagal berhenti:":"فشل الإيقاف:",
+    "Daftar rekaman gagal dimuat:":"فشل تحميل قائمة التسجيلات:",
+    "Daftar perangkat gagal dimuat:":"فشل تحميل قائمة الأجهزة:",
+    "Mic tidak bisa dibuka:":"تعذّر فتح الميكروفون:","Mic gagal dibuka:":"فشل فتح الميكروفون:"
+  };
+  var lang = "id";
+  try{
+    var q = new URLSearchParams(location.search).get("lang");
+    lang = (q === "ar" || q === "id") ? q : (localStorage.getItem("kalam-lang") || "id");
+  }catch(e){}
+  var originals = new WeakMap();
+  function trText(node){
+    if(!originals.has(node)) originals.set(node, node.nodeValue);
+    var orig = originals.get(node);
+    if(lang !== "ar"){ if(node.nodeValue !== orig) node.nodeValue = orig; return; }
+    var trimmed = orig.trim().replace(/\s+/g, " ");
+    if(!trimmed) return;
+    var hit = AR[trimmed];
+    if(hit){ var v=orig.replace(orig.trim(), hit); if(node.nodeValue!==v) node.nodeValue=v; return; }
+    var out = trimmed;
+    Object.keys(AR).forEach(function(k){
+      if(k.length > 12 && out.indexOf(k) >= 0) out = out.split(k).join(AR[k]);
+    });
+    if(out !== trimmed){ var v2=orig.replace(orig.trim(), out); if(node.nodeValue!==v2) node.nodeValue=v2; }
+  }
+  function walk(root){
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: function(n){
+        var p = n.parentElement;
+        if(!p || p.closest("script,style")) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    var nodes = [];
+    while(walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(trText);
+    root.querySelectorAll("[placeholder],[data-tip],[aria-label]").forEach(function(el){
+      ["placeholder","data-tip","aria-label"].forEach(function(attr){
+        if(!el.hasAttribute(attr)) return;
+        var key = "data-orig-" + attr;
+        if(!el.hasAttribute(key)) el.setAttribute(key, el.getAttribute(attr));
+        var orig = el.getAttribute(key);
+        el.setAttribute(attr, lang === "ar" && AR[orig] ? AR[orig] : orig);
+      });
+    });
+  }
+  function apply(next){
+    lang = next === "ar" ? "ar" : "id";
+    try{ localStorage.setItem("kalam-lang", lang); }catch(e){}
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+    document.title = lang === "ar" ? "كلام — مشغِّل الدروس" : "Kalam — Operator Kajian";
+    var label = document.getElementById("lang-toggle-label");
+    if(label) label.textContent = lang === "ar" ? "Indonesia" : "العربية";
+    var sel = document.getElementById("lang-select");
+    if(sel) sel.value = lang;
+    walk(document.body);
+    var active = document.querySelector(".nav-item.active");
+    if(active) active.click();
+  }
+  var toggle = document.getElementById("lang-toggle");
+  if(toggle) toggle.addEventListener("click", function(){ apply(lang === "ar" ? "id" : "ar"); });
+  var select = document.getElementById("lang-select");
+  if(select) select.addEventListener("change", function(){ apply(select.value); });
+  var observer = new MutationObserver(function(muts){
+    if(lang !== "ar") return;
+    muts.forEach(function(m){
+      m.addedNodes.forEach(function(n){
+        if(n.nodeType === 3) trText(n);
+        else if(n.nodeType === 1) walk(n);
+      });
+      if(m.type === "characterData") trText(m.target);
+    });
+  });
+  observer.observe(document.body, {childList:true, subtree:true, characterData:true});
+  apply(lang);
+})();
+</script>
 </body>
+
 </html>
