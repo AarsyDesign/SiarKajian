@@ -9,7 +9,9 @@ struktur Shoutcast/SRT disiapkan) — tanpa berpindah aplikasi.
 > Logo كلام memakai font Hayyakum Allah Taweel (Bold), putih lembut seamless
 > transparan di dock dan berlatar hijau zamrud pada ikon aplikasi;
 > berlisensi SIL Open Font License 1.1, teks lisensi dan pemberitahuan
-> copyright ada di app/fonts/OFL-Hayyakum.txt. Judul Arab dan tombol
+> copyright ada di app/fonts/OFL-Hayyakum.txt; seluruh atribusi dan
+> lisensi pihak ketiga dikumpulkan di docs/ATRIBUSI.md dan tidak
+> ditampilkan di antarmuka. Judul Arab dan tombol
 > khusus memakai Hayyakum, teks biasa Arab Readex Pro, teks Indonesia
 > Plus Jakarta Sans. Folder rekaman lama
 > Documents/SiarKajian otomatis diganti nama menjadi Documents/Kalam

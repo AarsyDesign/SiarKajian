@@ -1,0 +1,100 @@
+# Atribusi & Lisensi Pihak Ketiga — Kalam
+
+Seluruh atribusi dan lisensi pihak ketiga Kalam dikumpulkan di berkas
+ini. Antarmuka aplikasi tidak menampilkan atribusi apa pun di halaman
+mana pun; berkas lisensi yang wajib menyertai komponen tetap berada di
+repo dan ikut terdistribusi bersama aplikasi.
+
+## 1. Foto latar — Unsplash
+
+Foto pemandangan di `app/backgrounds/` (beda tiap halaman) diunduh
+langsung dari Unsplash, bukan lewat Unsplash API. Lisensi Unsplash
+mengizinkan penggunaan komersial maupun nonkomersial tanpa izin dan
+tanpa atribusi wajib; atribusi hanya dianjurkan. Kredit fotografer
+disimpan di sini:
+
+- Chris Barbalis — https://unsplash.com/photos/QDPo00WyGXg
+- Héctor J. Rivas — https://unsplash.com/photos/8UduFQnQ718
+- Tobias Tullius — https://unsplash.com/photos/PXXtq6bp6cs
+- Gez Xavier Mansfield — https://unsplash.com/photos/sqL5xItVgpg
+- Ciprian Boiciuc — https://unsplash.com/photos/bDTCJgdQPBM
+
+## 2. Font — SIL Open Font License 1.1
+
+Ketiga font di bawah berlisensi SIL Open Font License 1.1 (OFL):
+boleh dipakai, dibundel, dan didistribusikan bersama aplikasi,
+termasuk komersial, selama pemberitahuan copyright dan teks lisensi
+disertakan dan font tidak dijual tersendiri. Berkas font di aplikasi
+adalah subset ringan (Arab + Latin dasar / Latin) dari aslinya.
+Ringkasan per berkas: `app/fonts/README.md`.
+
+### Hayyakum Allah Taweel
+
+Logo كلام, judul bahasa Arab, dan tombol khusus.
+Karya Fahd Al Fraikh & Abdullah Othman, dimodifikasi Ahmed Alaa
+Elgharib (ALMASBAK Type Foundry).
+Copyright 2026 Ministry of Media; Copyright © 2026 Ahmed Alaa
+Elgharib. Teks lisensi OFL lengkap beserta pemberitahuan copyright:
+`app/fonts/OFL-Hayyakum.txt` (ikut terdistribusi bersama aplikasi).
+
+### Readex Pro
+
+Teks biasa bahasa Arab. Copyright The Readex Pro Project Authors.
+SIL Open Font License 1.1.
+
+### Plus Jakarta Sans
+
+Teks bahasa Indonesia. Copyright The Plus Jakarta Sans Project
+Authors. SIL Open Font License 1.1.
+
+## 3. Ikon — Lucide (ISC / MIT)
+
+Semua ikon SVG di `app/icons/` dari Lucide (https://lucide.dev),
+gaya garis 24×24, stroke 2: mic, scissors, folder, calendar-days,
+settings, radio, send, headphones, file-music, audio-lines, bookmark,
+play, pause, square, skip-back, skip-forward, circle-dot, languages.
+Catatan per berkas: `app/icons/README.md`.
+
+### ISC License
+
+Copyright (c) Lucide Icons and Contributors.
+
+Permission to use, copy, modify, and/or distribute this software for
+any purpose with or without fee is hereby granted, provided that the
+above copyright notice and this permission notice appear in all
+copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL
+WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE
+AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL
+DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR
+PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+PERFORMANCE OF THIS SOFTWARE.
+
+### MIT License (ikon turunan Feather)
+
+Sebagian ikon Lucide adalah turunan Feather.
+
+Copyright (c) 2013-present Cole Bemis.
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS
+BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
+ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

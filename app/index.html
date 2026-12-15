@@ -46,9 +46,6 @@
   .bg-rekaman{background-image:url("backgrounds/rekaman-foggy-hills.jpg")}
   .bg-terjadwal{background-image:url("backgrounds/terjadwal-tropical-valley.jpg")}
   .bg-pengaturan{background-image:url("backgrounds/pengaturan-mist-forest.jpg")}
-  .photo-credit{max-width:285px;font-size:10px;color:var(--faint);line-height:1.5;text-align:right}
-  .photo-credit a{color:var(--muted);text-decoration:none}
-  .photo-credit a:hover{text-decoration:underline}
 
   /* ---------- panel kaca ---------- */
   .glass{
@@ -433,7 +430,6 @@
   html[dir="rtl"] .nav-badge{right:auto;left:4px}
   html[dir="rtl"] .flow .wire::after{right:auto;left:-1px;transform:scaleX(-1)}
   html[dir="rtl"] .toast-wrap{right:auto;left:22px;align-items:flex-start}
-  html[dir="rtl"] .photo-credit{text-align:left}
   html[dir="rtl"] .mock-label{text-align:left}
   html[dir="rtl"] .rec-row:hover{transform:translateX(-4px)}
   html[dir="rtl"] .kv b{text-align:left}
@@ -1004,7 +1000,6 @@
       <div class="bottom-progress"><i id="bottom-progress-fill"></i></div>
     </div>
     <div class="transport">
-      <span class="photo-credit">Foto latar: <a href="https://unsplash.com/photos/QDPo00WyGXg" target="_blank" rel="noopener">Chris Barbalis</a>, <a href="https://unsplash.com/photos/8UduFQnQ718" target="_blank" rel="noopener">Héctor J. Rivas</a>, <a href="https://unsplash.com/photos/PXXtq6bp6cs" target="_blank" rel="noopener">Tobias Tullius</a>, <a href="https://unsplash.com/photos/sqL5xItVgpg" target="_blank" rel="noopener">Gez Xavier Mansfield</a>, <a href="https://unsplash.com/photos/bDTCJgdQPBM" target="_blank" rel="noopener">Ciprian Boiciuc</a> via Unsplash</span>
       <span class="mock-label"><span id="app-label">Kalam</span> · <span class="clock" id="clock">--:--:--</span><br><span id="app-sublabel">Tujuan siaran belum dimulai</span></span>
       <button class="t-btn" aria-label="Tandai bab" id="btn-mark-2" data-tip="Tandai bab (M)">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z" /></svg>
@@ -2533,7 +2528,6 @@
     "Tentang":"حول التطبيق","Aplikasi":"التطبيق","Platform":"المنصة",
     "Windows · Tauri + Rust":"Windows · Tauri + Rust","Tahap 1 — rekaman lokal":"المرحلة ١ — التسجيل المحلي",
     "Timer":"المؤقِّت","Kajian":"الدرس","Belum merekam ·":"لا تسجيل بعد ·",
-    "Foto latar:":"صور الخلفية:","via Unsplash":"عبر Unsplash",
     "AzuraCast & Telegram belum terhubung":"AzuraCast وتيليغرام غير متصلين",
     "Mulai / Berhenti":"ابدأ / أوقف","Mulai atau berhenti":"ابدأ أو أوقف",
     "Konfirmasi":"تأكيد","Berhenti sekarang?":"الإيقاف الآن؟","Batal":"إلغاء","Ya, berhenti":"نعم، أوقف",
