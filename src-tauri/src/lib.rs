@@ -12,8 +12,9 @@ use std::path::{Component, Path};
 use std::sync::Mutex;
 
 use app_core::broadcast::{
-    check_update, ffmpeg_status, save_poster, AudioHub, BranchRuntime, BroadcastManager,
-    Destination, FfmpegStatus, Protocol, UpdateCheck,
+    check_update, ffmpeg_status, install_ffmpeg, poster_preview, save_poster, AudioHub,
+    BranchRuntime, BroadcastManager, Destination, FfmpegInstallResult, FfmpegStatus, Protocol,
+    UpdateCheck,
 };
 use app_core::{
     default_recordings_dir, list_input_devices, list_recordings, Engine, EngineStatus, LevelEvent,
@@ -26,6 +27,7 @@ struct AppState {
     engine: Mutex<Option<Engine>>,
     hub: AudioHub,
     broadcast: BroadcastManager,
+    ffmpeg_installing: std::sync::atomic::AtomicBool,
 }
 
 impl Default for AppState {
@@ -35,6 +37,7 @@ impl Default for AppState {
             engine: Mutex::new(None),
             broadcast: BroadcastManager::open_default(hub.clone()),
             hub,
+            ffmpeg_installing: std::sync::atomic::AtomicBool::new(false),
         }
     }
 }
@@ -517,6 +520,41 @@ fn save_poster_image(file_name: String, base64_data: String) -> Result<String, S
     save_poster(&file_name, &base64_data)
 }
 
+#[tauri::command]
+fn poster_preview_image(path: String) -> Option<String> {
+    poster_preview(&path)
+}
+
+// ------------------------------------------------------------ FFmpeg satu klik
+
+/// Pasang FFmpeg lewat winget resmi Windows atas klik dan
+/// konfirmasi operator di UI. Kemajuan winget diteruskan sebagai
+/// peristiwa kalam://ffmpeg-install; hasil akhir jujur termasuk
+/// bila winget tidak ada atau gagal.
+#[tauri::command]
+async fn install_ffmpeg_one_click(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<FfmpegInstallResult, String> {
+    use std::sync::atomic::Ordering;
+    if state
+        .ffmpeg_installing
+        .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+        .is_err()
+    {
+        return Err("Pemasangan FFmpeg sedang berjalan.".to_string());
+    }
+    let emit_handle = app.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        install_ffmpeg(|line| {
+            let _ = emit_handle.emit("kalam://ffmpeg-install", line.to_string());
+        })
+    })
+    .await;
+    state.ffmpeg_installing.store(false, Ordering::SeqCst);
+    result.map_err(|e| format!("pemasangan FFmpeg gagal dijalankan: {e}"))
+}
+
 // ------------------------------------------------------------ update
 
 #[tauri::command]
@@ -554,6 +592,8 @@ pub fn run() {
             start_enabled_destinations,
             broadcast_status,
             save_poster_image,
+            poster_preview_image,
+            install_ffmpeg_one_click,
             check_for_update
         ])
         .on_window_event(|window, event| {

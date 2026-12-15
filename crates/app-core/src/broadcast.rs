@@ -564,6 +564,16 @@ pub fn find_ffmpeg() -> Option<PathBuf> {
     if candidate.is_file() {
         return Some(candidate);
     }
+    // Hasil pasang winget: PATH proses yang sudah berjalan belum
+    // tentu memuat folder Links winget, jadi periksa langsung
+    // lokasi resminya agar FFmpeg terbaca tanpa buka ulang aplikasi.
+    if cfg!(windows) {
+        if let Ok(local) = std::env::var("LOCALAPPDATA") {
+            if let Some(found) = winget_ffmpeg_candidate(Path::new(&local)) {
+                return Some(found);
+            }
+        }
+    }
     // Terakhir PATH: kembalikan nama polos, spawn akan mencarinya.
     let probe = Command::new(exe_name)
         .arg("-version")
@@ -600,6 +610,215 @@ pub fn ffmpeg_status() -> FfmpegStatus {
                 path: Some(path.to_string_lossy().into_owned()),
                 version,
                 detail: "FFmpeg pendamping siap.".to_string(),
+            }
+        }
+    }
+}
+
+/// Lokasi FFmpeg hasil pasang winget di bawah LOCALAPPDATA:
+/// alias perintah di Microsoft\WinGet\Links, atau berkas asli di
+/// Microsoft\WinGet\Packages\Gyan.FFmpeg…\…\bin\ffmpeg.exe.
+fn winget_ffmpeg_candidate(local_app_data: &Path) -> Option<PathBuf> {
+    let winget = local_app_data.join("Microsoft").join("WinGet");
+    let alias = winget.join("Links").join("ffmpeg.exe");
+    if alias.is_file() {
+        return Some(alias);
+    }
+    let packages = winget.join("Packages");
+    let entries = fs::read_dir(&packages).ok()?;
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if !name.starts_with("Gyan.FFmpeg") {
+            continue;
+        }
+        if let Some(found) = find_named_file(&entry.path(), "ffmpeg.exe", 4) {
+            return Some(found);
+        }
+    }
+    None
+}
+
+/// Cari berkas bernama persis di bawah folder, kedalaman terbatas.
+fn find_named_file(dir: &Path, file_name: &str, depth: usize) -> Option<PathBuf> {
+    let direct = dir.join(file_name);
+    if direct.is_file() {
+        return Some(direct);
+    }
+    if depth == 0 {
+        return None;
+    }
+    let entries = fs::read_dir(dir).ok()?;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            if let Some(found) = find_named_file(&path, file_name, depth - 1) {
+                return Some(found);
+            }
+        }
+    }
+    None
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct FfmpegInstallResult {
+    /// already | installed | installed_unverified | winget_missing |
+    /// failed | unsupported
+    pub state: String,
+    pub detail: String,
+    /// Baris keluaran terakhir winget, untuk ditampilkan jujur.
+    pub output_tail: String,
+    pub status: FfmpegStatus,
+}
+
+/// Argumen resmi pemasangan FFmpeg lewat winget. Paket Gyan.FFmpeg
+/// dari sumber winget bawaan Windows; tidak ada unduhan dari
+/// sumber lain. Persetujuan operator diberikan lewat tombol dan
+/// dialog konfirmasi di aplikasi sebelum perintah ini berjalan.
+pub fn winget_install_args() -> Vec<&'static str> {
+    vec![
+        "install",
+        "--id",
+        "Gyan.FFmpeg",
+        "-e",
+        "--accept-package-agreements",
+        "--accept-source-agreements",
+    ]
+}
+
+/// Jalankan perintah sambil meneruskan tiap baris keluaran ke
+/// callback kemajuan. Mengembalikan (sukses, ekor keluaran).
+fn run_with_progress<F: FnMut(&str)>(
+    program: &str,
+    args: &[&str],
+    mut on_line: F,
+) -> Result<(bool, String), String> {
+    let mut child = Command::new(program)
+        .args(args)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    let (tx, rx) = std::sync::mpsc::channel::<String>();
+    for pipe in [
+        child
+            .stdout
+            .take()
+            .map(|p| Box::new(p) as Box<dyn Read + Send>),
+        child
+            .stderr
+            .take()
+            .map(|p| Box::new(p) as Box<dyn Read + Send>),
+    ]
+    .into_iter()
+    .flatten()
+    {
+        let tx = tx.clone();
+        std::thread::spawn(move || {
+            let mut pipe = pipe;
+            let mut buf = [0u8; 4096];
+            let mut pending = String::new();
+            loop {
+                match pipe.read(&mut buf) {
+                    Ok(0) | Err(_) => break,
+                    Ok(n) => {
+                        pending.push_str(&String::from_utf8_lossy(&buf[..n]));
+                        // winget memakai \r untuk bilah kemajuan;
+                        // perlakukan sama seperti baris baru.
+                        while let Some(pos) = pending.find(['\n', '\r']) {
+                            let line: String = pending.drain(..=pos).collect();
+                            let line = line.trim().to_string();
+                            if !line.is_empty() {
+                                let _ = tx.send(line);
+                            }
+                        }
+                    }
+                }
+            }
+            let rest = pending.trim().to_string();
+            if !rest.is_empty() {
+                let _ = tx.send(rest);
+            }
+        });
+    }
+    drop(tx);
+    let mut tail: Vec<String> = Vec::new();
+    for line in rx {
+        on_line(&line);
+        tail.push(line);
+        if tail.len() > 20 {
+            tail.remove(0);
+        }
+    }
+    let status = child.wait().map_err(|e| e.to_string())?;
+    Ok((status.success(), tail.join("\n")))
+}
+
+/// Pasang FFmpeg satu klik lewat winget resmi Windows, lalu periksa
+/// ulang keberadaannya tanpa membuka ulang aplikasi. Kegagalan
+/// dilaporkan jujur beserta ekor keluaran winget; jalan manual
+/// tetap tersedia di UI.
+pub fn install_ffmpeg<F: FnMut(&str)>(mut on_line: F) -> FfmpegInstallResult {
+    let before = ffmpeg_status();
+    if before.found {
+        return FfmpegInstallResult {
+            state: "already".to_string(),
+            detail: "FFmpeg sudah terpasang dan siap dipakai.".to_string(),
+            output_tail: String::new(),
+            status: before,
+        };
+    }
+    if !cfg!(windows) {
+        return FfmpegInstallResult {
+            state: "unsupported".to_string(),
+            detail: "Pasang satu klik hanya untuk Windows. Pasang FFmpeg manual lalu letakkan di PATH atau di samping kalam.exe.".to_string(),
+            output_tail: String::new(),
+            status: before,
+        };
+    }
+    let winget_probe = Command::new("winget")
+        .arg("--version")
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status();
+    if !matches!(winget_probe, Ok(s) if s.success()) {
+        return FfmpegInstallResult {
+            state: "winget_missing".to_string(),
+            detail: "winget tidak ditemukan di Windows ini, jadi pasang satu klik tidak bisa jalan. Pakai jalan manual di bawah, atau pasang App Installer dari Microsoft Store lalu coba lagi.".to_string(),
+            output_tail: String::new(),
+            status: before,
+        };
+    }
+    on_line("Menjalankan winget install --id Gyan.FFmpeg -e …");
+    match run_with_progress("winget", &winget_install_args(), &mut on_line) {
+        Err(e) => FfmpegInstallResult {
+            state: "failed".to_string(),
+            detail: format!("winget gagal dijalankan: {e}. Pakai jalan manual di bawah."),
+            output_tail: String::new(),
+            status: ffmpeg_status(),
+        },
+        Ok((success, tail)) => {
+            let status = ffmpeg_status();
+            if status.found {
+                FfmpegInstallResult {
+                    state: "installed".to_string(),
+                    detail: "FFmpeg terpasang dan langsung terbaca Kalam. Siaran Icecast dan RTMP siap memakai encoder-nya.".to_string(),
+                    output_tail: tail,
+                    status,
+                }
+            } else if success {
+                FfmpegInstallResult {
+                    state: "installed_unverified".to_string(),
+                    detail: "winget selesai, tetapi FFmpeg belum terbaca Kalam. Tutup lalu buka lagi Kalam, atau pakai jalan manual di bawah.".to_string(),
+                    output_tail: tail,
+                    status,
+                }
+            } else {
+                FfmpegInstallResult {
+                    state: "failed".to_string(),
+                    detail: "winget gagal memasang FFmpeg. Periksa koneksi internet, lalu coba lagi atau pakai jalan manual di bawah.".to_string(),
+                    output_tail: tail,
+                    status,
+                }
             }
         }
     }
@@ -1476,8 +1695,7 @@ pub fn poster_preview(path: &str) -> Option<String> {
 }
 
 pub fn base64_encode(bytes: &[u8]) -> String {
-    const TABLE: &[u8; 64] =
-        b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
     for chunk in bytes.chunks(3) {
         let n = (chunk[0] as u32) << 16
@@ -1862,6 +2080,72 @@ mod tests {
         let bytes = base64_decode(png).unwrap();
         assert!(bytes.starts_with(&[0x89, b'P', b'N', b'G']));
         assert!(base64_decode("!!!bukan base64!!!").is_err());
+        assert_eq!(base64_encode(&bytes), png);
+        assert_eq!(base64_encode(b"a"), "YQ==");
+        assert_eq!(base64_encode(b"ab"), "YWI=");
+    }
+
+    #[test]
+    fn pratinjau_poster_hilang_jujur_none() {
+        assert_eq!(poster_preview(""), None);
+        assert_eq!(poster_preview("/tidak/ada/poster-uji.jpg"), None);
+        // Berkas di luar folder poster Kalam tidak pernah dibaca.
+        assert_eq!(poster_preview(env!("CARGO_MANIFEST_DIR")), None);
+    }
+
+    #[test]
+    fn argumen_winget_ffmpeg_resmi() {
+        assert_eq!(
+            winget_install_args(),
+            vec![
+                "install",
+                "--id",
+                "Gyan.FFmpeg",
+                "-e",
+                "--accept-package-agreements",
+                "--accept-source-agreements",
+            ]
+        );
+    }
+
+    #[test]
+    fn kandidat_ffmpeg_winget_ditemukan_tanpa_path() {
+        let dir = std::env::temp_dir().join(format!("kalam-winget-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let bin = dir
+            .join("Microsoft")
+            .join("WinGet")
+            .join("Packages")
+            .join("Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe")
+            .join("ffmpeg-8.0-full_build")
+            .join("bin");
+        fs::create_dir_all(&bin).unwrap();
+        fs::write(bin.join("ffmpeg.exe"), b"tiruan").unwrap();
+        assert_eq!(winget_ffmpeg_candidate(&dir), Some(bin.join("ffmpeg.exe")));
+        // Alias Links didahulukan bila ada.
+        let links = dir.join("Microsoft").join("WinGet").join("Links");
+        fs::create_dir_all(&links).unwrap();
+        fs::write(links.join("ffmpeg.exe"), b"alias").unwrap();
+        assert_eq!(
+            winget_ffmpeg_candidate(&dir),
+            Some(links.join("ffmpeg.exe"))
+        );
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn kemajuan_pasang_diteruskan_per_baris() {
+        let (program, args): (&str, Vec<&str>) = if cfg!(windows) {
+            ("cmd", vec!["/C", "echo baris-satu&echo baris-dua"])
+        } else {
+            ("sh", vec!["-c", "echo baris-satu; echo baris-dua"])
+        };
+        let mut lines = Vec::new();
+        let (success, tail) =
+            run_with_progress(program, &args, |line| lines.push(line.to_string())).unwrap();
+        assert!(success);
+        assert!(lines.iter().any(|l| l.contains("baris-satu")));
+        assert!(tail.contains("baris-dua"));
     }
 
     #[test]

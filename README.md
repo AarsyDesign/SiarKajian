@@ -81,8 +81,10 @@ palsu di aplikasi.
 ## Syarat FFmpeg untuk siaran
 
 Rekaman lokal jalan tanpa apa pun. Untuk **siaran** Icecast/RTMP, Kalam
-memakai FFmpeg pendamping agar paket tetap ringan. Pasang sekali di
-Windows:
+memakai FFmpeg pendamping agar paket tetap ringan. Di Pengaturan ada
+tombol **Pasang FFmpeg** satu klik lewat winget resmi Windows
+(paket Gyan.FFmpeg), dengan dialog persetujuan dan kemajuan pemasangan.
+Jalan manualnya tetap ada:
 
 ```powershell
 winget install --id Gyan.FFmpeg -e

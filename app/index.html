@@ -543,6 +543,12 @@
   .proto-note[hidden]{display:none}
   .file-picker{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
   .file-picker .file-name{font-size:14px;color:var(--muted);line-height:1.5;word-break:break-all}
+  .poster-preview{margin:12px 0 4px;max-width:340px}
+  .poster-preview[hidden]{display:none}
+  .poster-preview img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;
+    border-radius:14px;border:1px solid rgba(181,217,126,.4);
+    background:rgba(10,18,12,.55);box-shadow:0 10px 26px rgba(0,0,0,.32)}
+  #dest-poster-remove[hidden]{display:none}
   .visually-hidden-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;
     clip:rect(0 0 0 0);white-space:nowrap}
   .dest-card .btn:disabled{opacity:.55}
@@ -973,7 +979,13 @@
             <div class="tag">[ <b>FFmpeg Pendamping</b> ]</div>
             <h3 style="font-size:16px;margin-top:10px" id="ffmpeg-title">Memeriksa FFmpeg…</h3>
             <p style="font-size:14px;color:var(--muted);line-height:1.6;margin-top:6px" id="ffmpeg-detail">Encoder MP3 Icecast dan RTMP memakai FFmpeg terpisah agar Kalam tetap ringan.</p>
-            <p style="font-size:14px;color:var(--muted);line-height:1.6;margin-top:10px">Pasang sekali di Windows lewat PowerShell, atau letakkan ffmpeg.exe di samping kalam.exe:</p>
+            <div id="ffmpeg-install-wrap" style="margin-top:14px">
+              <button class="btn lime" id="btn-install-ffmpeg">Pasang FFmpeg</button>
+              <p style="font-size:13.5px;color:var(--muted);line-height:1.6;margin-top:9px">Satu klik memasang FFmpeg resmi lewat winget Windows (paket Gyan.FFmpeg). Perlu internet dan bisa beberapa menit; tidak ada yang dipasang sebelum kamu menyetujui.</p>
+              <p style="font-size:14px;color:var(--ink);line-height:1.6;margin-top:10px;display:none" id="ffmpeg-install-status"></p>
+              <div class="mono-box" id="ffmpeg-install-log" style="margin-top:9px;display:none;max-height:150px;overflow:auto;white-space:pre-wrap;word-break:break-word;font-size:12.5px;line-height:1.55"></div>
+            </div>
+            <p style="font-size:14px;color:var(--muted);line-height:1.6;margin-top:14px">Atau pasang manual sekali di Windows lewat PowerShell, atau letakkan ffmpeg.exe di samping kalam.exe:</p>
             <div class="mono-box" style="margin-top:9px">winget install --id Gyan.FFmpeg -e</div>
           </div>
         </div>
@@ -1029,8 +1041,12 @@
               </div>
               <div class="form-field full" data-protos="rtmp">
                 <label>Poster channel</label>
+                <figure class="poster-preview" id="dest-poster-preview" hidden>
+                  <img id="dest-poster-img" alt="Pratinjau poster channel">
+                </figure>
                 <div class="file-picker">
                   <button type="button" class="btn" id="dest-poster-btn">Pilih Berkas Poster</button>
+                  <button type="button" class="btn" id="dest-poster-remove" hidden>Hapus Poster</button>
                   <span class="file-name" id="dest-poster-name">Belum ada berkas dipilih</span>
                 </div>
                 <input id="dest-poster-file" class="visually-hidden-file" type="file" accept="image/png,image/jpeg" tabindex="-1" aria-hidden="true">
@@ -2156,6 +2172,9 @@
       closeModal();
       var nav = document.querySelector('.nav-item[data-page="rekaman"]');
       if(nav) nav.click();
+    } else if(modalMode === "ffmpeg-install"){
+      closeModal();
+      startFfmpegInstall();
     }
   });
   var btnStart = clone($("#btn-start"));
@@ -2194,6 +2213,7 @@
 
   /* ---------- tujuan siaran generik ---------- */
   var settingsView = null;
+  var ffmpegInstalling = false;
   var protoLabel = { icecast:"Icecast", rtmp:"RTMP", shoutcast:"Shoutcast", srt:"SRT" };
   function statusOf(id){
     if(!settingsView) return null;
@@ -2215,6 +2235,9 @@
     $("#ffmpeg-detail").textContent = ff.found
       ? ((ff.version || "FFmpeg") + " · " + (ff.path || ""))
       : "Encoder MP3 Icecast dan RTMP memakai FFmpeg terpisah agar Kalam tetap ringan.";
+    if(!ffmpegInstalling){
+      $("#ffmpeg-install-wrap").style.display = ff.found ? "none" : "";
+    }
     renderDestinations();
     renderBranchSummaries();
   }
@@ -2427,6 +2450,57 @@
       (proto === "shoutcast" || proto === "srt")
         ? "Simpan Struktur (belum aktif)" : "Simpan Tujuan";
   }
+  var posterPreviewToken = 0;
+  function posterFileName(path){
+    return String(path || "").split(/[\\/]/).pop() || "";
+  }
+  function paintPoster(src, name, note, hasPoster){
+    var box = $("#dest-poster-preview");
+    var img = $("#dest-poster-img");
+    if(src){
+      img.src = src;
+      box.hidden = false;
+    } else {
+      img.removeAttribute("src");
+      box.hidden = true;
+    }
+    $("#dest-poster-name").textContent = name || "Belum ada berkas dipilih";
+    $("#dest-poster-note").textContent = note;
+    $("#dest-poster-btn").textContent =
+      hasPoster ? "Ganti Poster" : "Pilih Berkas Poster";
+    $("#dest-poster-remove").hidden = !hasPoster;
+  }
+  function showSavedPoster(path){
+    var token = ++posterPreviewToken;
+    $("#dest-poster-file").value = "";
+    if(!path){
+      paintPoster("", "", "Kosong memakai poster bawaan Kalam. PNG atau JPG.", false);
+      return;
+    }
+    var name = posterFileName(path);
+    if(!invoke){
+      paintPoster("", name,
+        "Poster tersimpan. Pratinjau hanya tampil di aplikasi Kalam.", true);
+      return;
+    }
+    paintPoster("", name, "Memuat pratinjau poster tersimpan…", true);
+    invoke("poster_preview_image", { path: path })
+      .then(function(src){
+        if(token !== posterPreviewToken) return;
+        if(src){
+          paintPoster(src, name,
+            "Poster tersimpan. Pilih berkas lain untuk mengganti.", true);
+        } else {
+          paintPoster("", name,
+            "Berkas poster tersimpan tidak ditemukan. Pilih poster lagi, atau hapus poster ini.", true);
+        }
+      })
+      .catch(function(){
+        if(token !== posterPreviewToken) return;
+        paintPoster("", name,
+          "Berkas poster tersimpan tidak ditemukan. Pilih poster lagi, atau hapus poster ini.", true);
+      });
+  }
   function openDestForm(d){
     $("#dest-form-wrap").style.display = "";
     $("#dest-form-title").textContent = d ? "Ubah Tujuan" : "Tujuan Baru";
@@ -2439,12 +2513,7 @@
     $("#dest-username").value = d ? (d.username || "") : "";
     $("#dest-server-url").value = d ? (d.server_url || "") : "";
     $("#dest-poster-path").value = d ? (d.poster_path || "") : "";
-    $("#dest-poster-name").textContent = d && d.poster_path
-      ? d.poster_path.split(/[\\/]/).pop()
-      : "Belum ada berkas dipilih";
-    $("#dest-poster-note").textContent = d && d.poster_path
-      ? "Poster tersimpan. Pilih berkas lain untuk mengganti."
-      : "Kosong memakai poster bawaan Kalam. PNG atau JPG.";
+    showSavedPoster(d ? (d.poster_path || "") : "");
     $("#dest-bitrate").value = String(d ? d.bitrate_kbps : 96);
     $("#dest-enabled").value = d && !d.enabled ? "false" : "true";
     $("#dest-secret").value = "";
@@ -2460,23 +2529,43 @@
   $("#dest-poster-btn").addEventListener("click", function(){
     $("#dest-poster-file").click();
   });
+  $("#dest-poster-remove").addEventListener("click", function(){
+    posterPreviewToken++;
+    $("#dest-poster-path").value = "";
+    $("#dest-poster-file").value = "";
+    paintPoster("", "",
+      "Poster dihapus dari tujuan ini. Simpan tujuan untuk menerapkan. Kosong memakai poster bawaan Kalam.",
+      false);
+  });
   $("#dest-poster-file").addEventListener("change", function(e){
     var file = e.target.files && e.target.files[0];
     if(!file) return;
-    $("#dest-poster-name").textContent = file.name;
-    if(!invoke){ toast("Buka lewat aplikasi Kalam untuk menyimpan poster."); return; }
+    var token = ++posterPreviewToken;
+    var previousPath = $("#dest-poster-path").value;
     var reader = new FileReader();
     reader.onload = function(){
+      if(token !== posterPreviewToken) return;
       var data = String(reader.result || "");
+      /* Pratinjau langsung dari berkas terpilih, sebelum tersimpan. */
+      paintPoster(data, file.name, "Menyimpan poster…", true);
+      if(!invoke){ toast("Buka lewat aplikasi Kalam untuk menyimpan poster."); return; }
       var base64 = data.indexOf(",") >= 0 ? data.split(",")[1] : data;
       invoke("save_poster_image", { fileName: file.name, base64Data: base64 })
         .then(function(path){
+          if(token !== posterPreviewToken) return;
           $("#dest-poster-path").value = path;
-          $("#dest-poster-note").textContent = "Poster tersimpan. Pilih berkas lain untuk mengganti.";
+          paintPoster(data, file.name,
+            "Poster tersimpan. Pilih berkas lain untuk mengganti.", true);
           toast("Poster disimpan.");
         })
-        .catch(function(err){ toast(String(err)); });
+        .catch(function(err){
+          if(token !== posterPreviewToken) return;
+          $("#dest-poster-path").value = previousPath;
+          showSavedPoster(previousPath);
+          toast(String(err));
+        });
     };
+    reader.onerror = function(){ toast("Berkas poster tidak bisa dibaca."); };
     reader.readAsDataURL(file);
   });
   $("#btn-save-dest").addEventListener("click", function(){
@@ -2502,6 +2591,61 @@
       })
       .catch(function(e){ toast(String(e)); });
   });
+
+  /* ---------- pasang FFmpeg satu klik ---------- */
+  function ffmpegLog(line){
+    var log = $("#ffmpeg-install-log");
+    log.style.display = "";
+    log.textContent += (log.textContent ? "\n" : "") + line;
+    log.scrollTop = log.scrollHeight;
+  }
+  function startFfmpegInstall(){
+    if(!invoke){ toast("Buka lewat aplikasi Kalam untuk memasang FFmpeg."); return; }
+    if(ffmpegInstalling) return;
+    ffmpegInstalling = true;
+    var btn = $("#btn-install-ffmpeg");
+    btn.disabled = true;
+    btn.textContent = "Memasang FFmpeg…";
+    var status = $("#ffmpeg-install-status");
+    status.style.display = "";
+    status.textContent = "Memasang FFmpeg lewat winget resmi Windows. Jangan tutup Kalam sampai selesai.";
+    $("#ffmpeg-install-log").textContent = "";
+    $("#ffmpeg-install-log").style.display = "none";
+    invoke("install_ffmpeg_one_click")
+      .then(function(result){
+        status.textContent = result.detail;
+        if(result.output_tail && $("#ffmpeg-install-log").textContent.indexOf(result.output_tail) < 0){
+          ffmpegLog(result.output_tail);
+        }
+        if(result.state === "installed" || result.state === "already"){
+          toast("FFmpeg siap dipakai.");
+        } else {
+          toast("FFmpeg belum terpasang. Lihat keterangan di panel FFmpeg.");
+        }
+        return refreshSettings();
+      })
+      .catch(function(e){
+        status.textContent = "Pemasangan FFmpeg gagal: " + e + " Pakai jalan manual di bawah.";
+      })
+      .then(function(){
+        ffmpegInstalling = false;
+        btn.disabled = false;
+        btn.textContent = "Pasang FFmpeg";
+        if(settingsView && settingsView.ffmpeg && settingsView.ffmpeg.found){
+          $("#ffmpeg-install-wrap").style.display = "none";
+        }
+      });
+  }
+  $("#btn-install-ffmpeg").addEventListener("click", function(){
+    if(!invoke){ toast("Buka lewat aplikasi Kalam untuk memasang FFmpeg."); return; }
+    modalMode = "ffmpeg-install";
+    openModal("Pasang FFmpeg", "Pasang FFmpeg sekarang?",
+      "Kalam akan menjalankan <b style='color:var(--ink)'>winget install --id Gyan.FFmpeg -e</b>, paket FFmpeg resmi dari sumber winget Windows. Perlu internet, unduhannya bisa beberapa menit, dan Windows mungkin meminta persetujuan tambahan. Tidak ada berkas dari sumber lain yang diunduh.",
+      "Ya, pasang FFmpeg", "Batal");
+  });
+  if(listen) listen("kalam://ffmpeg-install", function(ev){
+    if(ffmpegInstalling && ev && ev.payload) ffmpegLog(String(ev.payload));
+  }).catch(function(){});
 
   /* ---------- pemeriksa update ---------- */
   var updateDownloadUrl = null;
@@ -2784,6 +2928,25 @@
     "Encoder MP3 Icecast dan RTMP memakai FFmpeg terpisah agar Kalam tetap ringan.":"يستخدم مُرمِّز MP3 لـIcecast وRTMP برنامج FFmpeg منفصلًا ليبقى كلام خفيفًا.",
     "Pasang sekali di Windows lewat PowerShell, atau letakkan ffmpeg.exe di samping kalam.exe:":"ثبِّته مرة واحدة في Windows عبر PowerShell، أو ضع ffmpeg.exe بجانب kalam.exe:",
     "FFmpeg siap":"FFmpeg جاهز","FFmpeg belum ditemukan":"لم يُعثر على FFmpeg",
+    "Pasang FFmpeg":"تثبيت FFmpeg","Memasang FFmpeg…":"جارٍ تثبيت FFmpeg…",
+    "Satu klik memasang FFmpeg resmi lewat winget Windows (paket Gyan.FFmpeg). Perlu internet dan bisa beberapa menit; tidak ada yang dipasang sebelum kamu menyetujui.":"نقرة واحدة تثبِّت FFmpeg الرسمي عبر winget في Windows (حزمة Gyan.FFmpeg). يلزم إنترنت وقد يستغرق بضع دقائق؛ لا يُثبَّت شيء قبل موافقتك.",
+    "Atau pasang manual sekali di Windows lewat PowerShell, atau letakkan ffmpeg.exe di samping kalam.exe:":"أو ثبِّته يدويًا مرة واحدة في Windows عبر PowerShell، أو ضع ffmpeg.exe بجانب kalam.exe:",
+    "Pasang FFmpeg sekarang?":"تثبيت FFmpeg الآن؟","Ya, pasang FFmpeg":"نعم، ثبِّت FFmpeg",
+    "Kalam akan menjalankan":"سيشغِّل كلام",
+    ", paket FFmpeg resmi dari sumber winget Windows. Perlu internet, unduhannya bisa beberapa menit, dan Windows mungkin meminta persetujuan tambahan. Tidak ada berkas dari sumber lain yang diunduh.":"، حزمة FFmpeg الرسمية من مصدر winget في Windows. يلزم إنترنت، وقد يستغرق التنزيل بضع دقائق، وقد يطلب Windows موافقة إضافية. لا تُنزَّل ملفات من مصدر آخر.",
+    "Memasang FFmpeg lewat winget resmi Windows. Jangan tutup Kalam sampai selesai.":"جارٍ تثبيت FFmpeg عبر winget الرسمي في Windows. لا تغلق كلام حتى ينتهي.",
+    "FFmpeg siap dipakai.":"FFmpeg جاهز للاستخدام.",
+    "FFmpeg belum terpasang. Lihat keterangan di panel FFmpeg.":"لم يُثبَّت FFmpeg بعد. انظر الشرح في لوحة FFmpeg.",
+    "Pemasangan FFmpeg gagal:":"فشل تثبيت FFmpeg:",
+    "Pakai jalan manual di bawah.":"استخدم الطريقة اليدوية أدناه.",
+    "Buka lewat aplikasi Kalam untuk memasang FFmpeg.":"افتح عبر تطبيق كلام لتثبيت FFmpeg.",
+    "FFmpeg sudah terpasang dan siap dipakai.":"FFmpeg مثبَّت وجاهز للاستخدام.",
+    "Pasang satu klik hanya untuk Windows. Pasang FFmpeg manual lalu letakkan di PATH atau di samping kalam.exe.":"التثبيت بنقرة واحدة لWindows فقط. ثبِّت FFmpeg يدويًا ثم ضعه في PATH أو بجانب kalam.exe.",
+    "winget tidak ditemukan di Windows ini, jadi pasang satu klik tidak bisa jalan. Pakai jalan manual di bawah, atau pasang App Installer dari Microsoft Store lalu coba lagi.":"لم يُعثر على winget في Windows هذا، فلا يعمل التثبيت بنقرة واحدة. استخدم الطريقة اليدوية أدناه، أو ثبِّت App Installer من Microsoft Store ثم حاول مجددًا.",
+    "winget gagal dijalankan:":"فشل تشغيل winget:",
+    "FFmpeg terpasang dan langsung terbaca Kalam. Siaran Icecast dan RTMP siap memakai encoder-nya.":"ثُبِّت FFmpeg وقرأه كلام مباشرة. بثّ Icecast وRTMP جاهز لاستخدام مُرمِّزه.",
+    "winget selesai, tetapi FFmpeg belum terbaca Kalam. Tutup lalu buka lagi Kalam, atau pakai jalan manual di bawah.":"انتهى winget، لكن كلام لم يقرأ FFmpeg بعد. أغلق كلام وافتحه مجددًا، أو استخدم الطريقة اليدوية أدناه.",
+    "winget gagal memasang FFmpeg. Periksa koneksi internet, lalu coba lagi atau pakai jalan manual di bawah.":"فشل winget في تثبيت FFmpeg. تحقق من اتصال الإنترنت، ثم حاول مجددًا أو استخدم الطريقة اليدوية أدناه.",
     "Update Aplikasi":"تحديث التطبيق","Versi Kalam":"إصدار كلام","Manifest rilis":"بيان الإصدار",
     "GitHub Releases · latest.json":"GitHub Releases · latest.json",
     "Pemeriksaan hanya membaca manifest. Tidak ada yang diunduh atau dipasang tanpa klik kamu.":"الفحص يقرأ البيان فقط. لا يُنزَّل ولا يُثبَّت شيء دون نقرك.",
@@ -2893,6 +3056,15 @@
     "Belum ada berkas dipilih":"لم يُختَر ملف بعد",
     "Kosong memakai poster bawaan Kalam. PNG atau JPG.":"الفارغ يستخدم ملصق كلام الافتراضي. PNG أو JPG.",
     "Poster tersimpan. Pilih berkas lain untuk mengganti.":"حُفِظ الملصق. اختر ملفًا آخر للاستبدال.",
+    "Ganti Poster":"استبدال الملصق","Hapus Poster":"حذف الملصق",
+    "Pratinjau poster channel":"معاينة ملصق القناة",
+    "Memuat pratinjau poster tersimpan…":"جارٍ تحميل معاينة الملصق المحفوظ…",
+    "Menyimpan poster…":"جارٍ حفظ الملصق…",
+    "Poster tersimpan. Pratinjau hanya tampil di aplikasi Kalam.":"الملصق محفوظ. تظهر المعاينة في تطبيق كلام فقط.",
+    "Berkas poster tersimpan tidak ditemukan. Pilih poster lagi, atau hapus poster ini.":"لم يُعثر على ملف الملصق المحفوظ. اختر ملصقًا مجددًا أو احذف هذا الملصق.",
+    "Poster dihapus dari tujuan ini. Simpan tujuan untuk menerapkan. Kosong memakai poster bawaan Kalam.":"حُذف الملصق من هذه الوجهة. احفظ الوجهة للتطبيق. الفارغ يستخدم ملصق كلام الافتراضي.",
+    "Berkas poster tidak bisa dibaca.":"تعذّرت قراءة ملف الملصق.",
+    "Buka lewat aplikasi Kalam untuk menyimpan poster.":"افتح عبر تطبيق كلام لحفظ الملصق.",
     "Kata sandi DJ":"كلمة مرور DJ","Kata sandi source":"كلمة مرور المصدر",
     "Passphrase SRT":"عبارة مرور SRT",
     "Simpan Struktur (belum aktif)":"حفظ البنية (غير مفعّلة بعد)",
@@ -2932,8 +3104,8 @@
     var nodes = [];
     while(walker.nextNode()) nodes.push(walker.currentNode);
     nodes.forEach(trText);
-    root.querySelectorAll("[placeholder],[data-tip],[aria-label]").forEach(function(el){
-      ["placeholder","data-tip","aria-label"].forEach(function(attr){
+    root.querySelectorAll("[placeholder],[data-tip],[aria-label],[alt]").forEach(function(el){
+      ["placeholder","data-tip","aria-label","alt"].forEach(function(attr){
         if(!el.hasAttribute(attr)) return;
         var key = "data-orig-" + attr;
         if(!el.hasAttribute(key)) el.setAttribute(key, el.getAttribute(attr));

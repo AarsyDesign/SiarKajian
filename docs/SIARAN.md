@@ -54,8 +54,14 @@ tidak retry membabi buta.
 ## FFmpeg pendamping
 
 Encoder MP3 (Icecast) dan poster+AAC RTMP memakai **FFmpeg
-terpisah** agar `kalam.exe` tetap ringan (~12 MB). Pasang sekali
-di Windows:
+terpisah** agar `kalam.exe` tetap ringan (~12 MB). Panel FFmpeg
+Pendamping di Pengaturan punya tombol **Pasang FFmpeg** satu klik:
+setelah operator menyetujui dialog konfirmasi, Kalam menjalankan
+`winget install --id Gyan.FFmpeg -e` dari sumber winget resmi,
+menampilkan kemajuan winget, lalu memeriksa ulang FFmpeg (termasuk
+lokasi WinGet Links/Packages) tanpa membuka ulang aplikasi. Bila
+winget tidak ada atau gagal, alasannya ditampilkan dan jalan manual
+tetap tersedia:
 
 ```powershell
 winget install --id Gyan.FFmpeg -e
@@ -63,7 +69,7 @@ winget install --id Gyan.FFmpeg -e
 
 atau letakkan `ffmpeg.exe` di samping `kalam.exe`. Kalam mencari
 FFmpeg di `KALAM_FFMPEG`, samping exe, folder data
-`Kalam\tools`, lalu PATH, dan menampilkan statusnya di
+`Kalam\tools`, lokasi hasil pasang winget, lalu PATH, dan menampilkan statusnya di
 pengaturan. Tanpa FFmpeg, rekaman lokal tetap jalan dan tujuan
 siaran menolak mulai dengan alasan yang jelas.
 
