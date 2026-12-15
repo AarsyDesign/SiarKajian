@@ -2,7 +2,9 @@
 
 # Kalam كلام
 
-**Aplikasi operator kajian untuk Windows — rekam lokal, edit, lalu siarkan.**
+**Rekaman aman, siaran tenang.**
+
+Aplikasi operator kajian untuk Windows — rekam lokal, edit, lalu siarkan.
 
 [![Written in Rust](https://img.shields.io/badge/Written_in-Rust-DEA584?logo=rust&logoColor=white)](https://www.rust-lang.org/)
 [![Tauri 2](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)](https://tauri.app/)
