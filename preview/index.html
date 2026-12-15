@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SiarKajian — Preview UI Operator</title>
+<style>
+  :root{
+    --bg:#fff6e9; --cream:#fffbf3; --panel:#ffffff; --panel2:#fff3df; --line:#e7d0a8;
+    --ink:#23234d; --muted:#5c5a78; --orange:#ff7a1a; --orange-dark:#e85d04;
+    --indigo:#34377d; --mint:#19b98a; --yellow:#ffc531;
+    --red:#e63946; --green:#0e9f6e; --amber:#d97706; --radius:12px;
+    --shadow:0 2px 8px rgba(35,35,77,.05);
+    /* warna folder pastel */
+    --f-live:#ffe3c2;    --f-live-edge:#ffb066;
+    --f-editor:#e3dcff;  --f-editor-edge:#b7a6f5;
+    --f-rekaman:#d9f4ea; --f-rekaman-edge:#8fd8bd;
+    --f-jadwal:#fff0bf;  --f-jadwal-edge:#ffd34d;
+    --f-atur:#ffe0e8;    --f-atur-edge:#f5a8bc;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{background:var(--bg); color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;}
+  body{padding:18px; background:
+    radial-gradient(700px 320px at 8% -60px, #ffe3c2 0, transparent 60%),
+    radial-gradient(640px 300px at 96% -40px, #e3dcff 0, transparent 55%),
+    var(--bg);}
+  .app{max-width:1440px; margin:0 auto; display:flex; flex-direction:column; min-height:calc(100vh - 36px);}
+
+  /* ======= logo: tab folder paling kiri, menyatu deretan tab ======= */
+  .logo-tab{
+    position:relative; flex:0 1 auto; margin-right:-14px; z-index:6;
+    border:2px solid var(--f-live-edge); border-bottom:0; border-radius:10px 12px 0 0;
+    background:linear-gradient(160deg,#ffffff,#fff3df);
+    padding:12px 24px 22px 18px; display:flex; align-items:center; gap:12px;
+    box-shadow:0 -3px 10px rgba(35,35,77,.06);
+  }
+  .logo-tab::after{content:""; position:absolute; top:-2px; right:-16px; width:30px; height:34px;
+    background:linear-gradient(160deg,#ffffff,#fff3df); border:2px solid var(--f-live-edge);
+    border-left:0; border-bottom:0; border-radius:0 8px 0 0;
+    transform:skewX(24deg); transform-origin:bottom left; z-index:-1;}
+  .logo-mark{width:44px; height:44px; border-radius:8px; flex:none;
+    background:linear-gradient(135deg,#7b5cff,#ff7a1a);
+    display:flex; align-items:center; justify-content:center; color:#fff; font-weight:900; font-size:22px;}
+  .logo-tab b{font-size:20px; letter-spacing:.2px; color:var(--indigo); display:block; line-height:1.15; white-space:nowrap;}
+  .logo-tab small{display:block; color:var(--muted); font-size:11.5px; font-weight:700; white-space:nowrap;}
+  .preview-label{background:#fff3df; color:#9a4a00; border:1px solid #ffd9ae;
+    padding:5px 12px; border-radius:8px; font-size:12px; font-weight:800; white-space:nowrap;}
+  .clock{font-variant-numeric:tabular-nums; font-weight:800; font-size:14px; color:var(--indigo);}
+
+  /* ======= TUMPUKAN FOLDER ======= */
+  .folder-stack{position:relative; padding:0 26px;}
+  .folder-tabs{display:flex; align-items:flex-end; gap:0; position:relative; z-index:1;}
+  .ftab{
+    position:relative; flex:0 1 auto; min-width:172px; margin-right:-14px;
+    border:2px solid; border-bottom:0; border-radius:10px 12px 0 0;
+    padding:14px 22px 20px 20px; cursor:pointer; font:inherit; text-align:left;
+    display:flex; align-items:center; gap:11px;
+    transform:translateY(10px); transition:transform .15s ease, filter .15s ease;
+    filter:saturate(.85) brightness(.985);
+    box-shadow:0 -2px 8px rgba(35,35,77,.05);
+  }
+  /* lidah folder miring di sisi kanan tab */
+  .ftab::after{content:""; position:absolute; top:-2px; right:-16px; width:30px; height:34px;
+    background:inherit; border:2px solid; border-left:0; border-bottom:0;
+    border-radius:0 8px 0 0; transform:skewX(24deg); transform-origin:bottom left; z-index:-1;}
+  .ftab .f-ico{width:38px; height:38px; border-radius:8px; background:rgba(255,255,255,.75);
+    display:flex; align-items:center; justify-content:center; flex:none;}
+  .ftab .f-ico svg{width:22px; height:22px;}
+  .ftab b{font-size:16px; color:var(--indigo); display:block; line-height:1.15; white-space:nowrap;}
+  .ftab small{color:var(--muted); font-size:11.5px; font-weight:700; white-space:nowrap;}
+  .ftab:hover{transform:translateY(5px); filter:none;}
+  .ftab.active{
+    transform:translateY(0); filter:none; z-index:5; padding-top:19px; padding-bottom:24px;
+    background:var(--cream); box-shadow:0 -3px 10px rgba(35,35,77,.06);
+  }
+  .ftab.active::after{background:var(--cream);}
+  .ftab.active .f-ico{background:#fff; box-shadow:inset 0 0 0 1.5px var(--line);}
+  .ftab[data-page="live"]{background:var(--f-live); border-color:var(--f-live-edge); z-index:1;}
+  .ftab[data-page="live"]::after{border-color:var(--f-live-edge);}
+  .ftab[data-page="editor"]{background:var(--f-editor); border-color:var(--f-editor-edge); z-index:2;}
+  .ftab[data-page="editor"]::after{border-color:var(--f-editor-edge);}
+  .ftab[data-page="rekaman"]{background:var(--f-rekaman); border-color:var(--f-rekaman-edge); z-index:3;}
+  .ftab[data-page="rekaman"]::after{border-color:var(--f-rekaman-edge);}
+  .ftab[data-page="terjadwal"]{background:var(--f-jadwal); border-color:var(--f-jadwal-edge); z-index:4;}
+  .ftab[data-page="terjadwal"]::after{border-color:var(--f-jadwal-edge);}
+  .ftab[data-page="pengaturan"]{background:var(--f-atur); border-color:var(--f-atur-edge); z-index:4;}
+  .ftab[data-page="pengaturan"]::after{border-color:var(--f-atur-edge);}
+  .ftab.active{border-color:var(--line); background:var(--cream);}
+  .ftab.active::after{border-color:var(--line); background:var(--cream);}
+  .ftab .f-badge{position:absolute; top:-13px; right:16px; background:var(--red); color:#fff;
+    box-shadow:0 4px 10px rgba(230,57,70,.35);
+    font-size:10.5px; font-weight:900; letter-spacing:.6px; padding:3px 9px; border-radius:8px;
+    display:none;}
+  .ftab .f-badge.show{display:block; animation:pulse 1.2s infinite;}
+
+  /* lembar halaman: menyatu dengan tab aktif */
+  .sheet{
+    position:relative; z-index:2; margin-top:-2px; flex:1;
+    background:var(--cream); border:2px solid var(--line); border-radius:0 14px 14px 14px;
+    box-shadow:var(--shadow); display:flex; flex-direction:column; overflow:hidden;
+  }
+  .page{display:none; flex:1; min-height:0;}
+  .page.show{display:flex;}
+  .page-scroll{flex:1; padding:20px 22px; display:flex; flex-direction:column; gap:16px; min-width:0;}
+  .rightcol{width:320px; flex:none; border-left:1px solid var(--line); padding:20px 16px;
+    display:flex; flex-direction:column; gap:16px; background:#fffdf8;}
+
+  /* ======= komponen umum ======= */
+  .branches{display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px;}
+  .branch{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; box-shadow:var(--shadow);}
+  .branch .b-head{display:flex; align-items:center; gap:11px;}
+  .branch .b-ico{width:38px; height:38px; border-radius:8px; background:#ffe9d2; color:var(--orange-dark);
+    display:flex; align-items:center; justify-content:center; flex:none;}
+  .branch .b-ico svg{width:21px; height:21px;}
+  .branch:nth-child(2) .b-ico{background:#e3dcff; color:#6d4bd8;}
+  .branch:nth-child(3) .b-ico{background:#d9f4ea; color:#0b7a5c;}
+  .branch h3{font-size:16px; color:var(--indigo);}
+  .branch .b-sub{color:var(--muted); font-size:12px; font-weight:700;}
+  .branch .b-status{margin-top:13px; display:flex; align-items:center; gap:9px; font-weight:900; font-size:17px;}
+  .status-dot{width:13px; height:13px; border-radius:50%; background:#c9c2ae; flex:none;}
+  .st-idle{color:var(--muted);}
+  .st-connecting{color:var(--amber);} .st-connecting .status-dot{background:var(--amber); animation:pulse 1s infinite;}
+  .st-live{color:var(--green);} .st-live .status-dot{background:var(--green);}
+  .st-rec{color:var(--red);} .st-rec .status-dot{background:var(--red); animation:pulse 1.2s infinite;}
+  @keyframes pulse{50%{opacity:.35;}}
+  .branch .b-detail{margin-top:5px; color:var(--muted); font-size:13px; font-weight:600; font-variant-numeric:tabular-nums;}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:18px; box-shadow:var(--shadow);}
+  .card h2{font-size:13px; letter-spacing:1.6px; text-transform:uppercase; color:var(--indigo); margin-bottom:14px;}
+  .grid2{display:grid; grid-template-columns:1.15fr .85fr; gap:16px;}
+  .device-row{display:flex; align-items:center; gap:12px; background:var(--panel2);
+    border:1px solid var(--line); border-radius:10px; padding:13px 14px;}
+  .device-row .d-ico{width:42px; height:42px; border-radius:8px; background:#fff; color:var(--orange-dark);
+    display:flex; align-items:center; justify-content:center; flex:none;}
+  .device-row .d-ico svg{width:23px; height:23px;}
+  .device-row b{font-size:15px; display:block; color:var(--indigo);}
+  .device-row small{color:var(--muted); font-size:12px; font-weight:700;}
+  .badge{margin-left:auto; background:#d9f4ea; color:#0b7a5c; font-size:12px;
+    font-weight:900; padding:6px 12px; border-radius:8px; white-space:nowrap;}
+  .badge.warn{background:#fff0bf; color:#8a5a00;}
+  .badge.grey{background:#f1ead9; color:var(--muted);}
+  .meter-wrap{margin-top:18px;}
+  .meter{display:flex; gap:3px; height:48px; align-items:stretch;}
+  .seg{flex:1; border-radius:2px; background:#f3e7d3;}
+  .seg.on-g{background:var(--mint);} .seg.on-y{background:var(--orange);} .seg.on-r{background:var(--red);}
+  .seg.peak{background:var(--indigo);}
+  .scale{display:flex; justify-content:space-between; color:var(--muted); font-size:11px;
+    font-weight:800; font-variant-numeric:tabular-nums; margin-top:7px;}
+  .meter-nums{display:flex; gap:26px; margin-top:14px; align-items:baseline;}
+  .meter-nums .num b{font-size:32px; font-variant-numeric:tabular-nums; font-weight:900; color:var(--indigo);}
+  .meter-nums .num span{display:block; color:var(--muted); font-size:11px; font-weight:800;
+    letter-spacing:1.2px; text-transform:uppercase;}
+  .clip{margin-left:auto; border:2px solid #e8dcc4; color:#a89a7d; font-weight:900; font-size:13px;
+    letter-spacing:1.5px; padding:9px 17px; border-radius:8px; background:#fff;}
+  .clip.hit{border-color:var(--red); color:#fff; background:var(--red);}
+  .gain-row{display:flex; align-items:center; gap:14px; margin-top:16px; color:var(--muted);
+    font-size:13px; font-weight:800;}
+  .gain-row input[type=range]{flex:1; accent-color:var(--orange); height:6px;}
+  .field{margin-bottom:12px;}
+  .field label{display:block; font-size:12px; font-weight:800; letter-spacing:1.2px;
+    text-transform:uppercase; color:var(--muted); margin-bottom:7px;}
+  .field input,.field select{width:100%; background:#fffdf8; border:1.5px solid var(--line); color:var(--ink);
+    border-radius:9px; padding:13px 15px; font:inherit; font-size:16px; font-weight:700;}
+  .field input:focus,.field select:focus{outline:2px solid var(--orange); border-color:transparent;}
+  .field .hint{color:var(--muted); font-size:12.5px; font-weight:600; margin-top:6px; line-height:1.5;}
+  .filename{color:var(--muted); font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; margin:2px 0 14px;}
+  .filename b{color:var(--indigo);}
+  .toggles{display:flex; gap:10px; margin-bottom:16px;}
+  .toggle{flex:1; display:flex; align-items:center; justify-content:center; gap:9px;
+    background:#fffdf8; border:1.5px solid var(--line); border-radius:8px; padding:11px 6px;
+    font-weight:800; font-size:14px; color:var(--muted); cursor:pointer; user-select:none;}
+  .toggle .sw{width:34px; height:20px; border-radius:999px; background:#e8dcc4; position:relative; flex:none;}
+  .toggle .sw::after{content:""; position:absolute; top:3px; left:3px; width:14px; height:14px;
+    border-radius:50%; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.18);}
+  .toggle.on{color:var(--indigo); border-color:#ffb066; background:#fff3df;}
+  .toggle.on .sw{background:var(--orange);}
+  .toggle.on .sw::after{left:17px;}
+  .timer{text-align:center; font-size:64px; font-weight:900; letter-spacing:2px; color:var(--indigo);
+    font-variant-numeric:tabular-nums; line-height:1; margin:4px 0;}
+  .timer-sub{text-align:center; color:var(--muted); font-weight:700; font-size:13px; margin-bottom:16px;
+    font-variant-numeric:tabular-nums;}
+  .big-btn{width:100%; border:0; cursor:pointer; font:inherit; font-size:23px; font-weight:900;
+    padding:24px; border-radius:999px; background:linear-gradient(135deg,#ff8a2a,#ff6a00); color:#fff;
+    display:flex; align-items:center; justify-content:center; gap:14px;
+    box-shadow:0 6px 16px rgba(255,106,0,.28);}
+  .big-btn:hover{filter:brightness(1.05);}
+  .big-btn .rec-dot{width:20px; height:20px; border-radius:50%; background:#fff; border:5px solid var(--red); flex:none;}
+  .big-btn.stop{background:var(--red); box-shadow:0 6px 16px rgba(230,57,70,.26);}
+  .big-btn.stop .rec-dot{background:#fff; border:0; border-radius:2px;}
+  .mark-btn{width:100%; margin-top:12px; background:#fff; border:1.5px solid #e0d4ff;
+    color:#6d4bd8; font:inherit; font-weight:800; font-size:15px; padding:14px;
+    border-radius:8px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:9px;}
+  .mark-btn svg{width:17px; height:17px;}
+  .mark-btn:disabled{opacity:.4; cursor:default;}
+  .rec-item{display:flex; gap:12px; padding:12px; border-radius:10px; background:#fffdf8;
+    border:1px solid var(--line); margin-bottom:10px; align-items:center;}
+  .rec-item .thumb{width:46px; height:46px; border-radius:8px; background:linear-gradient(135deg,#ffe9d2,#ffd9ae); color:var(--orange-dark);
+    display:flex; align-items:center; justify-content:center; flex:none;}
+  .rec-item .thumb svg{width:22px; height:22px;}
+  .rec-item b{font-size:14px; display:block; line-height:1.3; color:var(--indigo);}
+  .rec-item small{color:var(--muted); font-size:12px; font-weight:700; font-variant-numeric:tabular-nums;}
+  .rec-item .dur{margin-left:auto; font-weight:900; font-variant-numeric:tabular-nums; font-size:14px; color:var(--indigo); white-space:nowrap;}
+  .log{font-size:13px; line-height:1.55; color:var(--muted); font-weight:600; font-variant-numeric:tabular-nums;}
+  .log div{padding:6px 0; border-bottom:1px dashed #f0dfc4;}
+  .log div:last-child{border-bottom:0;}
+  .log .t{color:#a89a7d; font-weight:800;}
+  .log .ok{color:var(--green); font-weight:800;}
+  .bottombar{display:flex; align-items:center; gap:26px; padding:13px 24px; background:#fff;
+    border-top:1px solid var(--line); color:var(--muted); font-size:13px; font-weight:700;
+    font-variant-numeric:tabular-nums; flex-wrap:wrap;}
+  .bottombar b{color:var(--indigo);}
+  .bottombar .right{margin-left:auto;}
+
+  /* ======= editor ======= */
+  .ed-side{width:300px; flex:none; border-left:1px solid var(--line); padding:20px 16px;
+    display:flex; flex-direction:column; gap:16px; background:#fffdf8;}
+  .ruler{display:flex; justify-content:space-between; color:var(--muted); font-size:11px;
+    font-weight:800; font-variant-numeric:tabular-nums; margin-bottom:8px;}
+  .wave{position:relative; height:190px; background:linear-gradient(180deg,#fff8ec,#fff3df); border:1px solid var(--line);
+    border-radius:12px; overflow:hidden;}
+  .wave canvas{position:absolute; inset:0; width:100%; height:100%;}
+  .playhead{position:absolute; top:0; bottom:0; width:3px; background:var(--indigo); left:18%;}
+  .playhead::before{content:""; position:absolute; top:0; left:-6px; border:7px solid transparent;
+    border-top:9px solid var(--indigo);}
+  .trim-zone{position:absolute; top:0; bottom:0; background:rgba(255,251,243,.78);}
+  .trim-handle{position:absolute; top:0; bottom:0; width:16px; background:var(--orange);
+    cursor:ew-resize; display:flex; align-items:center; justify-content:center;
+    color:#fff; font-weight:900; font-size:12px; border-radius:6px;}
+  .transport{display:flex; align-items:center; gap:14px; margin-top:16px; flex-wrap:wrap;}
+  .play-btn{width:64px; height:64px; border-radius:50%; border:0;
+    background:linear-gradient(135deg,#7b5cff,#ff7a1a); color:#fff; cursor:pointer; flex:none;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 5px 14px rgba(123,92,255,.24);}
+  .play-btn svg{width:26px; height:26px;}
+  .transport .pos{font-size:26px; font-weight:900; font-variant-numeric:tabular-nums; color:var(--indigo);}
+  .transport .pos small{color:var(--muted); font-size:15px; font-weight:700;}
+  .tool-row{display:flex; gap:10px; flex-wrap:wrap;}
+  .tool{background:#fffdf8; border:1.5px solid var(--line); color:var(--indigo); font:inherit;
+    font-weight:800; font-size:14px; padding:12px 18px; border-radius:8px; cursor:pointer;
+    display:inline-flex; align-items:center; gap:8px;}
+  .tool svg{width:16px; height:16px;}
+  .tool.sel{background:var(--orange); color:#fff; border-color:var(--orange);}
+  .chapter{display:flex; gap:12px; align-items:center; padding:11px 12px; border-radius:9px;
+    background:#fffdf8; border:1px solid var(--line); margin-bottom:9px; cursor:pointer;}
+  .chapter .ts{background:#ffe9d2; color:#9a4a00; font-weight:900; font-size:13px;
+    padding:5px 11px; border-radius:8px; font-variant-numeric:tabular-nums; flex:none;}
+  .chapter b{font-size:14px; color:var(--indigo);}
+  .insp-row{display:flex; justify-content:space-between; align-items:center; padding:11px 0;
+    border-bottom:1px dashed #f0dfc4; font-size:14px; font-weight:800; color:var(--indigo);}
+  .insp-row:last-of-type{border-bottom:0;}
+  .insp-row span{color:var(--muted); font-weight:700;}
+  .export-btn{width:100%; border:0; cursor:pointer; font:inherit; font-size:17px; font-weight:900;
+    padding:18px; border-radius:12px; background:linear-gradient(135deg,#ff8a2a,#ff6a00); color:#fff; margin-top:6px;
+    box-shadow:0 5px 14px rgba(255,106,0,.26);}
+
+  /* ======= rekaman / terjadwal / pengaturan ======= */
+  .toolbar{display:flex; gap:12px; align-items:center; flex-wrap:wrap;}
+  .search{flex:1; min-width:240px; display:flex; align-items:center; gap:10px; background:#fff;
+    border:1.5px solid var(--line); border-radius:8px; padding:12px 18px;}
+  .search svg{width:19px; height:19px; color:var(--muted); flex:none;}
+  .search input{flex:1; border:0; outline:0; font:inherit; font-size:15px; font-weight:700; color:var(--ink); background:transparent;}
+  .chip-row{display:flex; gap:9px; flex-wrap:wrap;}
+  .chip{background:#fff; border:1.5px solid var(--line); color:var(--muted); font:inherit; font-weight:800;
+    font-size:13.5px; padding:10px 17px; border-radius:8px; cursor:pointer;}
+  .chip.sel{background:var(--indigo); color:#fff; border-color:var(--indigo);}
+  table.list{width:100%; border-collapse:collapse; font-size:14.5px;}
+  table.list th{text-align:left; color:var(--muted); font-size:11.5px; letter-spacing:1.3px;
+    text-transform:uppercase; padding:10px 12px; border-bottom:2px solid var(--line);}
+  table.list td{padding:14px 12px; border-bottom:1px solid #f6ecd7; vertical-align:middle;}
+  table.list tr:last-child td{border-bottom:0;}
+  table.list td b{color:var(--indigo);}
+  table.list td small{display:block; color:var(--muted); font-size:12px; font-weight:700; margin-top:2px;}
+  .num{font-variant-numeric:tabular-nums; font-weight:800; color:var(--indigo); white-space:nowrap;}
+  .pill{display:inline-block; font-size:12px; font-weight:900; padding:5px 12px; border-radius:8px; white-space:nowrap;}
+  .pill.done{background:#d9f4ea; color:#0b7a5c;}
+  .pill.raw{background:#ffe9d2; color:#9a4a00;}
+  .pill.draft{background:#fff0bf; color:#8a5a00;}
+  .pill.sched{background:#e3dcff; color:#6d4bd8;}
+  .row-btn{background:#fffdf8; border:1.5px solid var(--line); color:var(--indigo); font:inherit;
+    font-weight:800; font-size:13px; padding:9px 16px; border-radius:8px; cursor:pointer; white-space:nowrap;}
+  .sched-grid{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+  .sched-item{display:flex; gap:14px; align-items:flex-start; background:#fffdf8; border:1px solid var(--line);
+    border-radius:12px; padding:16px; margin-bottom:12px;}
+  .sched-item .when{flex:none; text-align:center; background:#fff0bf; border:1px solid #ffd34d;
+    border-radius:9px; padding:10px 14px; min-width:86px;}
+  .sched-item .when b{display:block; font-size:19px; color:var(--indigo); font-variant-numeric:tabular-nums;}
+  .sched-item .when small{color:#8a5a00; font-weight:800; font-size:11.5px;}
+  .sched-item h3{font-size:16px; color:var(--indigo); margin-bottom:3px;}
+  .sched-item p{color:var(--muted); font-size:13px; font-weight:600; line-height:1.55;}
+  .settings-grid{display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start;}
+  .preset-head{display:flex; align-items:center; gap:12px; margin-bottom:16px;}
+  .preset-head .p-ico{width:44px; height:44px; border-radius:8px; display:flex; align-items:center; justify-content:center; flex:none;}
+  .preset-head .p-ico svg{width:23px; height:23px;}
+  .preset-head h3{font-size:17px; color:var(--indigo);}
+  .preset-head small{color:var(--muted); font-weight:700; font-size:12.5px;}
+  .secret-note{display:flex; gap:10px; background:#fff3df; border:1px solid #ffd9ae; border-radius:9px;
+    padding:13px 15px; color:#9a4a00; font-size:13px; font-weight:700; line-height:1.55; margin-top:4px;}
+  .secret-note svg{width:19px; height:19px; flex:none; margin-top:1px;}
+  .page-title{display:flex; align-items:baseline; gap:14px; flex-wrap:wrap;}
+  .page-title h1{font-size:26px; color:var(--indigo);}
+  .page-title p{color:var(--muted); font-weight:700; font-size:14px;}
+
+  @media (max-width:1100px){
+    .folder-stack{padding:0 8px;}
+    .ftab{min-width:0; padding:12px 14px 18px 12px;}
+    .ftab small{display:none;}
+    .ftab b{font-size:14px;}
+    .page{flex-direction:column;}
+    .rightcol,.ed-side{width:auto; border-left:0; border-top:1px solid var(--line);}
+    .grid2,.branches,.sched-grid,.settings-grid{grid-template-columns:1fr;}
+    .timer{font-size:48px;}
+    .logo-tab{padding:10px 16px 20px 12px;}
+    .logo-tab small{display:none;}
+    .logo-tab b{font-size:16px;}
+    .logo-mark{width:36px; height:36px; font-size:18px; border-radius:8px;}
+  }
+
+  /* ===== gabungan arah Arsyad 14 Des: Cutline + Studio-Quality + Godcast + Sonariq + Notee ===== */
+  :root{--coral:#ff7751; --midnight:#1d1d2f;}
+  /* Sonariq: clean, ruang napas, tipografi besar, coral secukupnya */
+  body{background:#fffaf2;}
+  .page-scroll{padding:26px 28px; gap:20px;}
+  .rightcol,.ed-side{padding:26px 20px; gap:20px; background:#fffdf9;}
+  .card{padding:22px; box-shadow:none;}
+  .card h2{font-size:12.5px; letter-spacing:2px; color:var(--midnight); margin-bottom:16px;}
+  .card h2::after{content:""; display:block; width:34px; height:3px; background:var(--coral); border-radius:2px; margin-top:8px;}
+  .page-title h1{font-size:34px; letter-spacing:-.5px; color:var(--midnight);}
+  .page-title p{font-size:14.5px;}
+  .branch{box-shadow:none; padding:20px;}
+  .branch h3{font-size:17px; color:var(--midnight);}
+  /* Studio-Quality: ikon garis bersih dalam lingkaran/pill */
+  .ftab .f-ico,.branch .b-ico,.device-row .d-ico,.preset-head .p-ico{
+    border-radius:50%; background:#fff; box-shadow:inset 0 0 0 1.5px var(--line);}
+  .ftab.active .f-ico{box-shadow:inset 0 0 0 2px var(--orange);}
+  .f-ico svg,.b-ico svg,.d-ico svg,.p-ico svg,.tool svg,.mark-btn svg{stroke-width:1.8;}
+  .toggle{border-radius:999px; padding:10px 6px;}
+  .toggle .t-ico{width:26px; height:26px; border-radius:50%; background:#fff; flex:none;
+    display:flex; align-items:center; justify-content:center; box-shadow:inset 0 0 0 1.5px var(--line); color:var(--orange-dark);}
+  .toggle .t-ico svg{width:15px; height:15px;}
+  .toggle.on .t-ico{box-shadow:inset 0 0 0 2px var(--orange);}
+  /* Cutline: chrome desktop bersih, timeline bawah, inspector kanan tegas */
+  .sheet{border-width:1.5px;}
+  .bottombar{background:#fffdf9; border-top:1.5px solid var(--line); padding:12px 26px;}
+  .ed-chrome{display:flex; align-items:center; gap:12px; margin-bottom:14px; flex-wrap:wrap;}
+  .ed-chrome .ed-title{font-size:19px; font-weight:900; color:var(--midnight); letter-spacing:-.2px;}
+  .ed-chrome .ed-sub{color:var(--muted); font-size:13px; font-weight:700;}
+  .ed-chrome .ed-actions{margin-left:auto; display:flex; gap:9px;}
+  .wave{height:210px; border-radius:10px; background:#fffdf8;}
+  .transport{border-top:1.5px solid var(--line); padding-top:16px; margin-top:18px;}
+  .ed-side .card{border-color:#e9ddc8;}
+  .insp-row{padding:13px 0;}
+  /* Godcast list + Notee playlist */
+  .rec-item{background:#fff; border-color:#f0e2cb; padding:13px 14px; gap:13px;}
+  .rec-item .thumb{width:52px; height:52px; border-radius:10px; color:#fff; position:relative;
+    background:linear-gradient(135deg,#7b5cff,#ff7a1a);}
+  .rec-item:nth-child(3) .thumb{background:linear-gradient(135deg,#34377d,#ff7751);}
+  .rec-item:nth-child(4) .thumb{background:linear-gradient(135deg,#6d4bd8,#ffc531);}
+  .rec-item .thumb svg{width:24px; height:24px;}
+  .mini-wave{display:flex; align-items:center; gap:2.5px; height:22px; margin-top:6px;}
+  .mini-wave i{display:block; width:3px; border-radius:2px; background:var(--orange); opacity:.85;}
+  .mini-wave i:nth-child(odd){opacity:.45;}
+  .play-mini{width:42px; height:42px; border-radius:50%; border:0; flex:none; cursor:pointer;
+    background:var(--orange); color:#fff; display:flex; align-items:center; justify-content:center;
+    box-shadow:0 4px 10px rgba(255,106,0,.28);}
+  .play-mini svg{width:17px; height:17px; margin-left:2px;}
+  .rec-item .dur{text-align:right;}
+  .log div{display:flex; gap:10px; align-items:baseline; padding:8px 2px;}
+  .log .t{background:#fff3df; color:#9a4a00; border-radius:6px; padding:2px 8px; flex:none;}
+  .chapter{background:#fff; padding:12px 14px; gap:13px;}
+  .chapter .ts{background:var(--orange); color:#fff;}
+  .chapter .mini-wave{margin:0 0 0 auto;}
+  .sched-item{background:#fff; padding:18px;}
+  .sched-item .mini-wave{margin-top:9px;}
+  table.list td{padding:16px 12px;}
+  table.list td:first-child{position:relative; padding-left:82px; min-width:320px;}
+  .cover{position:absolute; left:12px; top:50%; transform:translateY(-50%);
+    width:52px; height:52px; border-radius:10px; color:#fff;
+    display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(135deg,#7b5cff,#ff7a1a);}
+  .cover svg{width:20px; height:20px; margin-left:2px;}
+  tr:nth-child(2) .cover{background:linear-gradient(135deg,#34377d,#ff7751);}
+  tr:nth-child(3) .cover{background:linear-gradient(135deg,#6d4bd8,#ffc531);}
+  tr:nth-child(4) .cover{background:linear-gradient(135deg,#0b7a5c,#7b5cff);}
+  tr:nth-child(5) .cover{background:linear-gradient(135deg,#ff7751,#34377d);}
+  table.list td .mini-wave{margin-top:7px;}
+
+  .rec-item>div:nth-child(2){flex:1; min-width:0;}
+  .rec-item .thumb{width:46px;height:46px;}
+  .rec-item .play-mini{width:38px;height:38px;}
+  .rec-item .dur{font-size:13px; margin-left:0;}
+  .rightcol .rec-item:nth-child(3) .thumb{background:linear-gradient(135deg,#34377d,#ff7751);}
+  .rightcol .rec-item:nth-child(4) .thumb{background:linear-gradient(135deg,#6d4bd8,#ffc531);}
+
+  .rec-item{display:grid; grid-template-columns:46px 1fr auto; column-gap:12px; row-gap:5px; align-items:start;}
+  .rec-item .thumb{grid-row:1/3;}
+  .rec-item>div:nth-child(2){grid-row:1/3;}
+  .rec-item .play-mini{grid-column:3; grid-row:1;}
+  .rec-item .dur{grid-column:3; grid-row:2; text-align:right;}
+
+  /* ===== Palet Notee + pink neon (revisi warna Arsyad 14 Des) ===== */
+  :root{
+    --bg:#140826; --cream:#21103f; --panel:#2a1450; --panel2:#351a61;
+    --line:#57357f; --ink:#fff8ff; --muted:#dbcdf2;
+    --orange:#ff2fb3; --orange-dark:#ff7ad1; --indigo:#f7efff;
+    --mint:#2ee6a8; --yellow:#ffd166; --red:#ff2438;
+    --green:#25e6a3; --amber:#ffb020; --coral:#ff2fb3; --midnight:#fff8ff;
+    --pink-neon:#ff2fb3; --pink-soft:#ff7ad1; --violet:#8b5cf6;
+    --shadow:0 10px 28px rgba(5,0,18,.34);
+    --f-live:#3a145c;    --f-live-edge:#ff2fb3;
+    --f-editor:#2d1660;  --f-editor-edge:#8b5cf6;
+    --f-rekaman:#173d4a; --f-rekaman-edge:#2ee6a8;
+    --f-jadwal:#4a2b55;  --f-jadwal-edge:#ffb020;
+    --f-atur:#47143f;    --f-atur-edge:#ff7ad1;
+  }
+  html,body{background:var(--bg); color:var(--ink);}
+  body{background:
+    radial-gradient(760px 360px at 7% -80px, rgba(255,47,179,.28) 0, transparent 62%),
+    radial-gradient(760px 380px at 96% -60px, rgba(124,58,237,.42) 0, transparent 60%),
+    linear-gradient(160deg,#1d0b38 0%,#140826 58%,#10051f 100%);}
+  ::selection{background:var(--pink-neon); color:#fff;}
+  .logo-tab{background:linear-gradient(160deg,#35135f,#241040); border-color:var(--pink-neon);
+    box-shadow:0 -4px 18px rgba(255,47,179,.22);}
+  .logo-tab::after{background:linear-gradient(160deg,#35135f,#241040); border-color:var(--pink-neon);}
+  .logo-mark{background:linear-gradient(135deg,#7c3aed,#ff2fb3); box-shadow:0 0 18px rgba(255,47,179,.48);}
+  .logo-tab b{color:#fff;}
+  .logo-tab small{color:#e5d5ff;}
+  .preview-label{background:rgba(255,47,179,.14); color:#ffd7f2; border-color:rgba(255,122,209,.55);}
+  .clock{color:#fff;}
+  .ftab{color:var(--ink); box-shadow:0 -3px 14px rgba(5,0,18,.28);}
+  .ftab b{color:#fff;}
+  .ftab small{color:#dbcdf2;}
+  .ftab .f-ico,.branch .b-ico,.device-row .d-ico,.preset-head .p-ico{
+    background:rgba(20,8,38,.58)!important; box-shadow:inset 0 0 0 1.5px rgba(219,205,242,.42);}
+  .ftab[data-page="live"] .f-ico svg{stroke:var(--pink-soft);}
+  .ftab[data-page="editor"] .f-ico svg{stroke:#c4b5fd;}
+  .ftab[data-page="rekaman"] .f-ico svg{stroke:#5eead4;}
+  .ftab[data-page="terjadwal"] .f-ico svg{stroke:#fbbf24;}
+  .ftab[data-page="pengaturan"] .f-ico svg{stroke:#f9a8d4;}
+  .ftab.active{background:linear-gradient(180deg,#2d1454,#21103f); border-color:var(--pink-neon);
+    box-shadow:0 -5px 22px rgba(255,47,179,.26);}
+  .ftab.active::after{background:#2d1454; border-color:var(--pink-neon);}
+  .ftab.active .f-ico{background:rgba(255,47,179,.16); box-shadow:inset 0 0 0 2px var(--pink-neon),0 0 14px rgba(255,47,179,.38);}
+  .ftab.active .f-ico svg{stroke:#ff9ede;}
+  .sheet{background:linear-gradient(180deg,#251144,#1b0b36); border-color:var(--pink-neon);
+    box-shadow:0 18px 44px rgba(5,0,18,.42),0 0 24px rgba(255,47,179,.12);}
+  .rightcol,.ed-side{background:rgba(20,8,38,.34); border-color:var(--line);}
+  .branch,.card{background:linear-gradient(165deg,rgba(53,26,97,.96),rgba(36,16,69,.96)); border-color:var(--line);}
+  .card[style]{background:linear-gradient(150deg,rgba(76,29,116,.98),rgba(53,16,78,.98))!important;}
+  .card h2{color:#fff;}
+  .card h2::after{background:var(--pink-neon); box-shadow:0 0 10px rgba(255,47,179,.7);}
+  .page-title h1,.branch h3,.device-row b,.rec-item b,.chapter b,.sched-item h3,
+  .preset-head h3,.ed-chrome .ed-title,table.list td b{color:#fff;}
+  .branch .b-ico{color:var(--pink-soft);}
+  .branch:nth-child(2) .b-ico{color:#c4b5fd;}
+  .branch:nth-child(3) .b-ico{color:#5eead4;}
+  .status-dot{background:#8f7bb3;}
+  .st-idle{color:#dbcdf2;}
+  .st-connecting{color:#ffb020;} .st-connecting .status-dot{background:#ffb020; box-shadow:0 0 10px rgba(255,176,32,.75);}
+  .st-live{color:#25e6a3;} .st-live .status-dot{background:#25e6a3; box-shadow:0 0 10px rgba(37,230,163,.75);}
+  .st-rec{color:#ff5266;} .st-rec .status-dot{background:var(--red); box-shadow:0 0 12px rgba(255,36,56,.85);}
+  .device-row{background:rgba(20,8,38,.5); border-color:var(--line);}
+  .device-row .d-ico{color:var(--pink-soft);}
+  .badge{background:rgba(37,230,163,.16); color:#7ff0c8; border:1px solid rgba(37,230,163,.45);}
+  .badge.warn{background:rgba(255,176,32,.16); color:#ffd166; border:1px solid rgba(255,176,32,.5);}
+  .badge.grey{background:rgba(219,205,242,.14); color:#e5d5ff; border:1px solid rgba(219,205,242,.35);}
+  .seg{background:#3a1d63;}
+  .seg.on-g{background:var(--pink-neon); box-shadow:0 0 7px rgba(255,47,179,.55);}
+  .seg.on-y{background:#ff8a3d; box-shadow:0 0 7px rgba(255,138,61,.5);}
+  .seg.on-r{background:var(--red); box-shadow:0 0 9px rgba(255,36,56,.8);}
+  .seg.peak{background:#fff;}
+  .meter-nums .num b,.timer,.transport .pos,.rec-item .dur,.num{color:#fff;}
+  .clip{border-color:#6d4b96; color:#cbb8e8; background:rgba(20,8,38,.55);}
+  .clip.hit{border-color:var(--red); background:var(--red); color:#fff; box-shadow:0 0 16px rgba(255,36,56,.65);}
+  .gain-row input[type=range]{accent-color:var(--pink-neon);}
+  .field input,.field select{background:#170a31; border-color:#68458f; color:#fff;}
+  .field input::placeholder{color:#b9a5d6;}
+  .field input:focus,.field select:focus{outline:2px solid var(--pink-neon); box-shadow:0 0 0 4px rgba(255,47,179,.16);}
+  .filename b{color:#ff9ede;}
+  .toggle{background:rgba(20,8,38,.48); border-color:#68458f; color:#dbcdf2;}
+  .toggle .sw{background:#4b2b73;}
+  .toggle .t-ico{background:rgba(20,8,38,.62); box-shadow:inset 0 0 0 1.5px rgba(219,205,242,.42); color:#ff9ede;}
+  .toggle.on{color:#fff; border-color:var(--pink-neon); background:rgba(255,47,179,.14);
+    box-shadow:0 0 14px rgba(255,47,179,.2);}
+  .toggle.on .sw{background:var(--pink-neon); box-shadow:0 0 10px rgba(255,47,179,.55);}
+  .toggle.on .t-ico{box-shadow:inset 0 0 0 2px var(--pink-neon);}
+  .big-btn{background:linear-gradient(135deg,#ff2fb3,#a855f7); color:#fff;
+    box-shadow:0 8px 26px rgba(255,47,179,.42),0 0 18px rgba(255,47,179,.28);}
+  .big-btn.stop{background:linear-gradient(135deg,#ff2438,#c81e3a); box-shadow:0 8px 24px rgba(255,36,56,.42);}
+  .mark-btn{background:rgba(20,8,38,.48); border-color:#7c4db3; color:#e9d5ff;}
+  .rec-item,.chapter,.sched-item{background:rgba(43,20,80,.88); border-color:var(--line);}
+  .rec-item .thumb,.cover{box-shadow:0 0 14px rgba(255,47,179,.22);}
+  .rec-item .thumb,.cover{background:linear-gradient(135deg,#7c3aed,#ff2fb3)!important;}
+  .rec-item:nth-child(3) .thumb,.rightcol .rec-item:nth-child(3) .thumb,tr:nth-child(2) .cover{background:linear-gradient(135deg,#4c1d95,#ff5fd2)!important;}
+  .rec-item:nth-child(4) .thumb,.rightcol .rec-item:nth-child(4) .thumb,tr:nth-child(3) .cover{background:linear-gradient(135deg,#9333ea,#ff2f92)!important;}
+  tr:nth-child(4) .cover{background:linear-gradient(135deg,#312e81,#ff2fb3)!important;}
+  tr:nth-child(5) .cover{background:linear-gradient(135deg,#be185d,#7c3aed)!important;}
+  .mini-wave i{background:var(--pink-neon); box-shadow:0 0 5px rgba(255,47,179,.45);}
+  .play-mini,.play-btn{background:linear-gradient(135deg,#ff2fb3,#9333ea); color:#fff;
+    box-shadow:0 5px 18px rgba(255,47,179,.45);}
+  .log div{border-bottom-color:rgba(124,77,179,.45);}
+  .log .t{background:rgba(255,47,179,.16); color:#ffb3e6;}
+  .log .ok{color:#25e6a3;}
+  .bottombar{background:#170a31; border-top-color:var(--line); color:#dbcdf2;}
+  .bottombar b{color:#fff;}
+  .wave{background:linear-gradient(180deg,#1b0b36,#150826); border-color:#68458f;
+    box-shadow:inset 0 0 28px rgba(124,58,237,.28);}
+  .playhead{background:#fff; box-shadow:0 0 10px rgba(255,47,179,.8);}
+  .playhead::before{border-top-color:#fff;}
+  .trim-zone{background:rgba(20,8,38,.72);}
+  .trim-handle{background:var(--pink-neon); box-shadow:0 0 14px rgba(255,47,179,.55);}
+  .transport{border-top-color:var(--line);}
+  .tool{background:rgba(20,8,38,.48); border-color:#68458f; color:#f7efff;}
+  .tool.sel{background:var(--pink-neon); border-color:var(--pink-neon); color:#fff;
+    box-shadow:0 0 16px rgba(255,47,179,.42);}
+  .chapter .ts{background:var(--pink-neon); color:#fff; box-shadow:0 0 12px rgba(255,47,179,.38);}
+  .insp-row{border-bottom-color:rgba(124,77,179,.45); color:#fff;}
+  .ed-side .card{border-color:var(--line);}
+  .export-btn{background:linear-gradient(135deg,#ff2fb3,#9333ea); box-shadow:0 7px 22px rgba(255,47,179,.4);}
+  .search{background:#170a31; border-color:#68458f;}
+  .search input{color:#fff;}
+  .search input::placeholder{color:#b9a5d6;}
+  .chip{background:rgba(20,8,38,.48); border-color:#68458f; color:#dbcdf2;}
+  .chip.sel{background:var(--pink-neon); border-color:var(--pink-neon); color:#fff;
+    box-shadow:0 0 14px rgba(255,47,179,.38);}
+  table.list th{border-bottom-color:#68458f;}
+  table.list td{border-bottom-color:rgba(124,77,179,.38);}
+  .pill.done{background:rgba(37,230,163,.16); color:#7ff0c8;}
+  .pill.raw{background:rgba(255,47,179,.16); color:#ffb3e6;}
+  .pill.draft{background:rgba(255,176,32,.16); color:#ffd166;}
+  .pill.sched{background:rgba(139,92,246,.24); color:#ddd6fe;}
+  .row-btn{background:rgba(20,8,38,.48); border-color:#7c4db3; color:#f7efff;}
+  .row-btn:hover{border-color:var(--pink-neon); color:#fff;}
+  .sched-item .when{background:rgba(255,47,179,.13)!important; border:1px solid rgba(255,122,209,.55)!important;}
+  .sched-item .when b{color:#fff;}
+  .sched-item .when small{color:#ffb3e6;}
+  .preset-head .p-ico{background:rgba(20,8,38,.58)!important;}
+  .secret-note{background:rgba(255,176,32,.13); border-color:rgba(255,176,32,.52); color:#ffe1a1;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ======= TUMPUKAN FOLDER: aplikasi langsung di dalam folder,
+       logo menjadi tab paling kiri menyatu deretan tab ======= -->
+  <div class="folder-stack">
+    <nav class="folder-tabs" role="tablist" aria-label="Folder halaman SiarKajian">
+      <div class="logo-tab" aria-label="SiarKajian, operator kajian pondok">
+        <div class="logo-mark">S</div>
+        <div><b>SiarKajian</b><small>Operator kajian pondok</small></div>
+      </div>
+      <button class="ftab active" data-page="live" role="tab" onclick="showPage('live')">
+        <span class="f-ico"><svg viewBox="0 0 24 24" fill="none" stroke="#e85d04" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></svg></span>
+        <span><b>Live &amp; Rekam</b><small>Panel operator</small></span>
+        <span class="f-badge" id="live-badge">LIVE</span>
+      </button>
+      <button class="ftab" data-page="editor" role="tab" onclick="showPage('editor')">
+        <span class="f-ico"><svg viewBox="0 0 24 24" fill="none" stroke="#6d4bd8" stroke-width="2" stroke-linecap="round"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></span>
+        <span><b>Editor</b><small>Potong &amp; ekspor</small></span>
+      </button>
+      <button class="ftab" data-page="rekaman" role="tab" onclick="showPage('rekaman')">
+        <span class="f-ico"><svg viewBox="0 0 24 24" fill="none" stroke="#0b7a5c" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
+        <span><b>Rekaman</b><small>Arsip lokal</small></span>
+      </button>
+      <button class="ftab" data-page="terjadwal" role="tab" onclick="showPage('terjadwal')">
+        <span class="f-ico"><svg viewBox="0 0 24 24" fill="none" stroke="#b97e00" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>
+        <span><b>Terjadwal</b><small>Jadwal &amp; draf</small></span>
+      </button>
+      <button class="ftab" data-page="pengaturan" role="tab" onclick="showPage('pengaturan')">
+        <span class="f-ico"><svg viewBox="0 0 24 24" fill="none" stroke="#c94f72" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></span>
+        <span><b>Pengaturan</b><small>Preset &amp; perangkat</small></span>
+      </button>
+    </nav>
+
+    <!-- ======= LEMBAR HALAMAN ======= -->
+    <div class="sheet">
+
+      <!-- ===== HALAMAN: LIVE & REKAM ===== -->
+      <section class="page show" id="page-live">
+        <main class="page-scroll">
+          <div class="branches">
+            <div class="branch">
+              <div class="b-head"><div class="b-ico"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="7"/></svg></div>
+                <div><h3>Rekaman Lokal</h3><div class="b-sub">WAV di laptop pondok</div></div></div>
+              <div class="b-status st-idle" id="st-rec"><span class="status-dot"></span><span>Siap</span></div>
+              <div class="b-detail" id="dt-rec">Folder rekaman siap · disk lega</div>
+            </div>
+            <div class="branch">
+              <div class="b-head"><div class="b-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M7.5 16.5a6.4 6.4 0 0 1 0-9M16.5 7.5a6.4 6.4 0 0 1 0 9M5 19a10 10 0 0 1 0-14M19 5a10 10 0 0 1 0 14"/></svg></div>
+                <div><h3>Radio AzuraCast</h3><div class="b-sub">Icecast MP3 96 kbps</div></div></div>
+              <div class="b-status st-idle" id="st-azu"><span class="status-dot"></span><span>Siap</span></div>
+              <div class="b-detail" id="dt-azu">Preset tersimpan · belum siaran</div>
+            </div>
+            <div class="branch">
+              <div class="b-head"><div class="b-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 3.5 10.2 14.3M21 3.5l-6.8 17-3.9-6.2L3.5 10z"/></svg></div>
+                <div><h3>Telegram</h3><div class="b-sub">Live Stream RTMP + poster</div></div></div>
+              <div class="b-status st-idle" id="st-tg"><span class="status-dot"></span><span>Siap</span></div>
+              <div class="b-detail" id="dt-tg">Stream Key ditempel per sesi</div>
+            </div>
+          </div>
+
+          <div class="grid2">
+            <section class="card">
+              <h2>Input Mic Wireless</h2>
+              <div class="device-row">
+                <div class="d-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></svg></div>
+                <div><b>Receiver Mic Wireless (USB)</b>
+                  <small>Contoh perangkat · 48 kHz · mono · jalur utama USB digital</small></div>
+                <div class="badge">Terbaca</div>
+              </div>
+              <div class="meter-wrap">
+                <div class="meter" id="meter"></div>
+                <div class="scale"><span>-60</span><span>-48</span><span>-36</span><span>-24</span><span>-18</span><span>-12</span><span>-9</span><span>-6</span><span>-3</span><span>0 dB</span></div>
+              </div>
+              <div class="meter-nums">
+                <div class="num"><span>Level</span><b id="lvl">-∞</b></div>
+                <div class="num"><span>Peak</span><b id="peak">-∞</b></div>
+                <div class="clip" id="clip">CLIP</div>
+              </div>
+              <div class="gain-row"><span>Gain</span>
+                <input type="range" min="0" max="100" value="62" id="gain">
+                <span id="gain-val">62%</span></div>
+            </section>
+
+            <section class="card">
+              <h2>Sesi Kajian</h2>
+              <div class="field"><label>Judul kajian</label>
+                <input id="judul" value="Kajian Rutin Ahad Pagi (contoh)"></div>
+              <div class="field"><label>Pemateri</label>
+                <input id="pemateri" value="Ustadz Contoh"></div>
+              <div class="filename">Nama berkas otomatis: <b id="fname">2026-12-14_kajian-rutin-ahad-pagi.wav</b></div>
+              <div class="toggles">
+                <div class="toggle on" data-branch="rec" onclick="toggleBranch(this)"><span class="t-ico"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="6"/></svg></span><span class="sw"></span>Rekam</div>
+                <div class="toggle on" data-branch="azu" onclick="toggleBranch(this)"><span class="t-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M7.5 16.5a6.4 6.4 0 0 1 0-9M16.5 7.5a6.4 6.4 0 0 1 0 9"/></svg></span><span class="sw"></span>AzuraCast</div>
+                <div class="toggle on" data-branch="tg" onclick="toggleBranch(this)"><span class="t-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M21 3.5 10.2 14.3M21 3.5l-6.8 17-3.9-6.2L3.5 10z"/></svg></span><span class="sw"></span>Telegram</div>
+              </div>
+              <div class="timer" id="timer">00:00:00</div>
+              <div class="timer-sub" id="timer-sub">Belum mulai · ukuran rekaman 0 MB</div>
+              <button class="big-btn" id="big-btn" onclick="toggleLive()">
+                <span class="rec-dot"></span><span id="big-btn-text">Mulai Live + Rekam</span>
+              </button>
+              <button class="mark-btn" id="mark-btn" disabled onclick="addMark()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/></svg>
+                Tandai bagian penting</button>
+            </section>
+          </div>
+        </main>
+
+        <aside class="rightcol">
+          <section class="card">
+            <h2>Rekaman Lokal Terakhir</h2>
+            <div class="rec-item"><div class="thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></div>
+              <div><b>Kajian Rutin Ahad Pagi</b><small>Contoh · 7 Des 2026 · WAV 412 MB</small><span class="mini-wave" aria-hidden="true"><i style="height:14px"></i><i style="height:20px"></i><i style="height:11px"></i><i style="height:17px"></i><i style="height:22px"></i><i style="height:9px"></i><i style="height:15px"></i><i style="height:19px"></i><i style="height:12px"></i><i style="height:16px"></i><i style="height:7px"></i><i style="height:8px"></i></span></div><button class="play-mini" aria-label="Putar contoh"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l13-7.5z"/></svg></button><div class="dur">1:12:40</div></div>
+            <div class="rec-item"><div class="thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></div>
+              <div><b>Tafsir Juz 30 — Pertemuan 4</b><small>Contoh · 3 Des 2026 · WAV 356 MB</small><span class="mini-wave" aria-hidden="true"><i style="height:20px"></i><i style="height:11px"></i><i style="height:17px"></i><i style="height:22px"></i><i style="height:9px"></i><i style="height:15px"></i><i style="height:19px"></i><i style="height:12px"></i><i style="height:16px"></i><i style="height:7px"></i><i style="height:8px"></i><i style="height:14px"></i></span></div><button class="play-mini" aria-label="Putar contoh"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l13-7.5z"/></svg></button><div class="dur">1:02:18</div></div>
+            <div class="rec-item"><div class="thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></div>
+              <div><b>Kajian Rutin Ahad Pagi</b><small>Contoh · 30 Nov 2026 · MP3 84 MB</small><span class="mini-wave" aria-hidden="true"><i style="height:11px"></i><i style="height:17px"></i><i style="height:22px"></i><i style="height:9px"></i><i style="height:15px"></i><i style="height:19px"></i><i style="height:12px"></i><i style="height:16px"></i><i style="height:7px"></i><i style="height:8px"></i><i style="height:14px"></i><i style="height:20px"></i></span></div><button class="play-mini" aria-label="Putar contoh"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l13-7.5z"/></svg></button><div class="dur">1:08:05</div></div>
+          </section>
+          <section class="card">
+            <h2>Log Operator</h2>
+            <div class="log" id="log">
+              <div><span class="t">—</span> Preview dibuka. Semua data di layar ini contoh.</div>
+              <div><span class="t">—</span> Perangkat contoh terbaca, meter menunggu sesi.</div>
+            </div>
+          </section>
+          <section class="card" style="background:linear-gradient(160deg,#fff3df,#ffe9f3);">
+            <h2>Prinsip Utama</h2>
+            <p style="color:var(--muted);font-size:13.5px;line-height:1.6;font-weight:600;">
+              Rekaman lokal tidak boleh berhenti walau internet putus. Stream menyusul, rekaman nomor satu.</p>
+          </section>
+        </aside>
+      </section>
+
+      <!-- ===== HALAMAN: EDITOR ===== -->
+      <section class="page" id="page-editor">
+        <main class="page-scroll">
+          <section class="card">
+            <div class="ed-chrome"><div><div class="ed-title">Editor — Kajian Rutin Ahad Pagi (contoh)</div>
+            <div class="ed-sub">Timeline waveform · potong, fade, normalisasi, ekspor</div></div>
+            <div class="ed-actions"><button class="tool">Simpan Draf</button><button class="tool sel">Ekspor</button></div></div>
+            <div class="ruler"><span>00:00</span><span>10:00</span><span>20:00</span><span>30:00</span><span>40:00</span><span>50:00</span><span>1:00:00</span><span>1:12:40</span></div>
+            <div class="wave" id="wave">
+              <canvas id="wave-canvas" width="1600" height="380"></canvas>
+              <div class="trim-zone" style="left:0;width:4%"></div>
+              <div class="trim-zone" style="right:0;width:6%"></div>
+              <div class="trim-handle" style="left:4%">‹</div>
+              <div class="trim-handle" style="right:6%">›</div>
+              <div class="playhead" id="playhead"></div>
+            </div>
+            <div class="transport">
+              <button class="play-btn" id="play-btn" onclick="togglePlay()" aria-label="Putar atau jeda">
+                <svg id="play-ico" viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l13-7.5z"/></svg>
+              </button>
+              <div class="pos"><span id="pos">13:04</span> <small>/ 1:12:40</small></div>
+              <div class="tool-row" style="margin-left:auto">
+                <button class="tool sel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8 7.5 20 19M8 16.5 20 5"/></svg>Potong</button>
+                <button class="tool">Fade In</button>
+                <button class="tool">Fade Out</button>
+                <button class="tool">Normalisasi</button>
+                <button class="tool">Trim Hening</button>
+              </div>
+            </div>
+          </section>
+          <section class="card">
+            <h2>Penanda Bab (dari tombol Tandai saat live)</h2>
+            <div class="chapter"><span class="ts">00:00</span><b>Pembukaan</b><span class="mini-wave" aria-hidden="true"><i style="height:11px"></i><i style="height:17px"></i><i style="height:22px"></i><i style="height:9px"></i><i style="height:15px"></i><i style="height:19px"></i><i style="height:12px"></i><i style="height:16px"></i><i style="height:7px"></i><i style="height:8px"></i><i style="height:14px"></i><i style="height:20px"></i></span><button class="play-mini" aria-label="Putar dari penanda"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l13-7.5z"/></svg></button></div>
+            <div class="chapter"><span class="ts">13:04</span><b>Materi inti dimulai</b><span class="mini-wave" aria-hidden="true"><i style="height:17px"></i><i style="height:22px"></i><i style="height:9px"></i><i style="height:15px"></i><i style="height:19px"></i><i style="height:12px"></i><i style="height:16px"></i><i style="height:7px"></i><i style="height:8px"></i><i style="height:14px"></i><i style="height:20px"></i><i style="height:11px"></i></span><button class="play-mini" aria-label="Putar dari penanda"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l13-7.5z"/></svg></button></div>
+            <div class="chapter"><span class="ts">47:31</span><b>Tanya jawab</b><span class="mini-wave" aria-hidden="true"><i style="height:22px"></i><i style="height:9px"></i><i style="height:15px"></i><i style="height:19px"></i><i style="height:12px"></i><i style="height:16px"></i><i style="height:7px"></i><i style="height:8px"></i><i style="height:14px"></i><i style="height:20px"></i><i style="height:11px"></i><i style="height:17px"></i></span><button class="play-mini" aria-label="Putar dari penanda"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l13-7.5z"/></svg></button></div>
+            <div class="chapter"><span class="ts">1:09:52</span><b>Penutup dan doa</b><span class="mini-wave" aria-hidden="true"><i style="height:9px"></i><i style="height:15px"></i><i style="height:19px"></i><i style="height:12px"></i><i style="height:16px"></i><i style="height:7px"></i><i style="height:8px"></i><i style="height:14px"></i><i style="height:20px"></i><i style="height:11px"></i><i style="height:17px"></i><i style="height:22px"></i></span><button class="play-mini" aria-label="Putar dari penanda"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l13-7.5z"/></svg></button></div>
+          </section>
+        </main>
+        <aside class="ed-side">
+          <section class="card">
+            <h2>Inspector Potongan</h2>
+            <div class="insp-row"><span>Mulai potong</span><b>02:54</b></div>
+            <div class="insp-row"><span>Akhir potong</span><b>1:08:20</b></div>
+            <div class="insp-row"><span>Durasi hasil</span><b>1:05:26</b></div>
+            <div class="insp-row"><span>Fade in / out</span><b>1,5 dtk / 2 dtk</b></div>
+            <div class="insp-row"><span>Loudness target</span><b>-16 LUFS</b></div>
+            <div class="insp-row"><span>Format ekspor</span><b>MP3 192 kbps</b></div>
+            <div class="insp-row"><span>Tag</span><b>Judul · Pemateri · Tanggal</b></div>
+            <button class="export-btn">Ekspor MP3 Siap Arsip</button>
+            <p style="color:var(--muted);font-size:13px;margin-top:12px;line-height:1.5;">
+              Berkas asli tidak ditimpa. Hasil edit menjadi berkas baru.</p>
+          </section>
+        </aside>
+      </section>
+
+      <!-- ===== HALAMAN: REKAMAN ===== -->
+      <section class="page" id="page-rekaman">
+        <main class="page-scroll">
+          <div class="page-title"><h1>Arsip Rekaman Lokal</h1>
+            <p>Semua berkas contoh · tersimpan di laptop pondok, bukan di cloud</p></div>
+          <div class="toolbar">
+            <div class="search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+              <input id="rec-search" placeholder="Cari judul, pemateri, atau tanggal…" oninput="filterRec(this.value)">
+            </div>
+            <div class="chip-row">
+              <button class="chip sel">Semua</button>
+              <button class="chip">Belum diedit</button>
+              <button class="chip">Siap arsip</button>
+              <button class="chip">Bulan ini</button>
+            </div>
+          </div>
+          <section class="card" style="padding:8px 10px;">
+            <table class="list" id="rec-table">
+              <thead><tr><th>Judul kajian</th><th>Tanggal</th><th>Durasi</th><th>Ukuran</th><th>Status</th><th></th></tr></thead>
+              <tbody>
+                <tr><td><span class="cover"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l13-7.5z"/></svg></span><b>Kajian Rutin Ahad Pagi</b><small>Contoh · Ustadz Contoh · WAV asli + MP3 hasil edit</small><span class="mini-wave" aria-hidden="true"><i style="height:20px"></i><i style="height:11px"></i><i style="height:17px"></i><i style="height:22px"></i><i style="height:9px"></i><i style="height:15px"></i><i style="height:19px"></i><i style="height:12px"></i><i style="height:16px"></i><i style="height:7px"></i><i style="height:8px"></i><i style="height:14px"></i></span></td>
+                  <td class="num">7 Des 2026</td><td class="num">1:12:40</td><td class="num">412 MB</td>
+                  <td><span class="pill done">Siap arsip</span></td>
+                  <td><button class="row-btn" onclick="showPage('editor')">Buka di Editor</button></td></tr>
+                <tr><td><span class="cover"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l13-7.5z"/></svg></span><b>Tafsir Juz 30 — Pertemuan 4</b><small>Contoh · Ustadz Contoh · WAV asli</small><span class="mini-wave" aria-hidden="true"><i style="height:11px"></i><i style="height:17px"></i><i style="height:22px"></i><i style="height:9px"></i><i style="height:15px"></i><i style="height:19px"></i><i style="height:12px"></i><i style="height:16px"></i><i style="height:7px"></i><i style="height:8px"></i><i style="height:14px"></i><i style="height:20px"></i></span></td>
+                  <td class="num">3 Des 2026</td><td class="num">1:02:18</td><td class="num">356 MB</td>
+                  <td><span class="pill raw">Belum diedit</span></td>
+                  <td><button class="row-btn" onclick="showPage('editor')">Buka di Editor</button></td></tr>
+                <tr><td><span class="cover"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l13-7.5z"/></svg></span><b>Kajian Rutin Ahad Pagi</b><small>Contoh · Ustadz Contoh · MP3 hasil edit</small><span class="mini-wave" aria-hidden="true"><i style="height:17px"></i><i style="height:22px"></i><i style="height:9px"></i><i style="height:15px"></i><i style="height:19px"></i><i style="height:12px"></i><i style="height:16px"></i><i style="height:7px"></i><i style="height:8px"></i><i style="height:14px"></i><i style="height:20px"></i><i style="height:11px"></i></span></td>
+                  <td class="num">30 Nov 2026</td><td class="num">1:08:05</td><td class="num">84 MB</td>
+                  <td><span class="pill done">Siap arsip</span></td>
+                  <td><button class="row-btn" onclick="showPage('editor')">Buka di Editor</button></td></tr>
+                <tr><td><span class="cover"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l13-7.5z"/></svg></span><b>Kajian Maghrib — Fikih Ibadah</b><small>Contoh · Ustadz Contoh · WAV asli</small><span class="mini-wave" aria-hidden="true"><i style="height:22px"></i><i style="height:9px"></i><i style="height:15px"></i><i style="height:19px"></i><i style="height:12px"></i><i style="height:16px"></i><i style="height:7px"></i><i style="height:8px"></i><i style="height:14px"></i><i style="height:20px"></i><i style="height:11px"></i><i style="height:17px"></i></span></td>
+                  <td class="num">26 Nov 2026</td><td class="num">54:12</td><td class="num">310 MB</td>
+                  <td><span class="pill raw">Belum diedit</span></td>
+                  <td><button class="row-btn" onclick="showPage('editor')">Buka di Editor</button></td></tr>
+                <tr><td><span class="cover"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l13-7.5z"/></svg></span><b>Tafsir Juz 30 — Pertemuan 3</b><small>Contoh · Ustadz Contoh · WAV asli + MP3 hasil edit</small><span class="mini-wave" aria-hidden="true"><i style="height:9px"></i><i style="height:15px"></i><i style="height:19px"></i><i style="height:12px"></i><i style="height:16px"></i><i style="height:7px"></i><i style="height:8px"></i><i style="height:14px"></i><i style="height:20px"></i><i style="height:11px"></i><i style="height:17px"></i><i style="height:22px"></i></span></td>
+                  <td class="num">19 Nov 2026</td><td class="num">58:47</td><td class="num">336 MB</td>
+                  <td><span class="pill done">Siap arsip</span></td>
+                  <td><button class="row-btn" onclick="showPage('editor')">Buka di Editor</button></td></tr>
+              </tbody>
+            </table>
+            <p id="rec-empty" style="display:none;color:var(--muted);font-weight:700;padding:18px;">
+              Tidak ada rekaman contoh yang cocok dengan pencarian itu.</p>
+          </section>
+        </main>
+      </section>
+
+      <!-- ===== HALAMAN: TERJADWAL ===== -->
+      <section class="page" id="page-terjadwal">
+        <main class="page-scroll">
+          <div class="page-title"><h1>Jadwal &amp; Draf Sesi</h1>
+            <p>Semua jadwal contoh · sesi terjadwal hanya menyiapkan preset, siaran tetap dimulai operator</p></div>
+          <div class="sched-grid">
+            <section class="card">
+              <h2>Terjadwal</h2>
+              <div class="sched-item">
+                <div class="when"><b>07.00</b><small>Ahad · contoh</small></div>
+                <div><h3>Kajian Rutin Ahad Pagi</h3>
+                  <p>Ustadz Contoh · Rekam + AzuraCast + Telegram · poster siap · preset mic tersimpan.</p><span class="mini-wave" aria-hidden="true"><i style="height:14px"></i><i style="height:20px"></i><i style="height:11px"></i><i style="height:17px"></i><i style="height:22px"></i><i style="height:9px"></i><i style="height:15px"></i><i style="height:19px"></i><i style="height:12px"></i><i style="height:16px"></i><i style="height:7px"></i><i style="height:8px"></i></span>
+                  <p style="margin-top:8px;"><span class="pill sched">Terjadwal</span></p></div>
+              </div>
+              <div class="sched-item">
+                <div class="when"><b>19.30</b><small>Rabu · contoh</small></div>
+                <div><h3>Tafsir Juz 30 — Pertemuan 5</h3>
+                  <p>Ustadz Contoh · Rekam + AzuraCast · Telegram menyusul bila Stream Key ditempel.</p><span class="mini-wave" aria-hidden="true"><i style="height:20px"></i><i style="height:11px"></i><i style="height:17px"></i><i style="height:22px"></i><i style="height:9px"></i><i style="height:15px"></i><i style="height:19px"></i><i style="height:12px"></i><i style="height:16px"></i><i style="height:7px"></i><i style="height:8px"></i><i style="height:14px"></i></span>
+                  <p style="margin-top:8px;"><span class="pill sched">Terjadwal</span></p></div>
+              </div>
+              <div class="sched-item">
+                <div class="when"><b>18.15</b><small>Jumat · contoh</small></div>
+                <div><h3>Kajian Maghrib — Fikih Ibadah</h3>
+                  <p>Ustadz Contoh · Rekam saja · tanpa siaran keluar.</p><span class="mini-wave" aria-hidden="true"><i style="height:11px"></i><i style="height:17px"></i><i style="height:22px"></i><i style="height:9px"></i><i style="height:15px"></i><i style="height:19px"></i><i style="height:12px"></i><i style="height:16px"></i><i style="height:7px"></i><i style="height:8px"></i><i style="height:14px"></i><i style="height:20px"></i></span>
+                  <p style="margin-top:8px;"><span class="pill sched">Terjadwal</span></p></div>
+              </div>
+            </section>
+            <section class="card">
+              <h2>Draf</h2>
+              <div class="sched-item">
+                <div class="when" style="background:#fff3df;border-color:#ffd9ae;"><b>Draf</b><small>belum lengkap</small></div>
+                <div><h3>Draf sesi Tafsir</h3>
+                  <p>Contoh draf · judul dan poster belum lengkap · cabang belum dipilih.</p><span class="mini-wave" aria-hidden="true"><i style="height:17px"></i><i style="height:22px"></i><i style="height:9px"></i><i style="height:15px"></i><i style="height:19px"></i><i style="height:12px"></i><i style="height:16px"></i><i style="height:7px"></i><i style="height:8px"></i><i style="height:14px"></i><i style="height:20px"></i><i style="height:11px"></i></span>
+                  <p style="margin-top:8px;"><span class="pill draft">Draf</span>
+                    <button class="row-btn" style="margin-left:8px;" onclick="showPage('live')">Lengkapi di Live &amp; Rekam</button></p></div>
+              </div>
+              <div class="sched-item">
+                <div class="when" style="background:#fff3df;border-color:#ffd9ae;"><b>Draf</b><small>belum lengkap</small></div>
+                <div><h3>Dauroh Akbar — sesi 1</h3>
+                  <p>Contoh draf · pemateri belum diisi · jadwal menunggu kepastian panitia.</p><span class="mini-wave" aria-hidden="true"><i style="height:22px"></i><i style="height:9px"></i><i style="height:15px"></i><i style="height:19px"></i><i style="height:12px"></i><i style="height:16px"></i><i style="height:7px"></i><i style="height:8px"></i><i style="height:14px"></i><i style="height:20px"></i><i style="height:11px"></i><i style="height:17px"></i></span>
+                  <p style="margin-top:8px;"><span class="pill draft">Draf</span></p></div>
+              </div>
+            </section>
+          </div>
+        </main>
+      </section>
+
+      <!-- ===== HALAMAN: PENGATURAN ===== -->
+      <section class="page" id="page-pengaturan">
+        <main class="page-scroll">
+          <div class="page-title"><h1>Pengaturan</h1>
+            <p>Preset contoh · tidak ada nilai rahasia di layar ini</p></div>
+          <div class="settings-grid">
+            <section class="card">
+              <div class="preset-head">
+                <div class="p-ico" style="background:#ffe9d2;color:#e85d04;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></svg></div>
+                <div><h3>Perangkat Input</h3><small>Mic wireless langsung ke laptop, tanpa mixer</small></div>
+                <span class="badge" style="margin-left:auto;">Contoh</span>
+              </div>
+              <div class="field"><label>Perangkat utama</label>
+                <select><option>Receiver Mic Wireless (USB) — contoh</option>
+                  <option>Jack 3,5 mm — cadangan</option></select>
+                <div class="hint">Jalur utama USB digital lewat converter USB-C ke USB-A data/audio. Jack 3,5 mm hanya cadangan.</div></div>
+              <div class="field"><label>Folder rekaman lokal</label>
+                <input value="Dokumen\SiarKajian\Rekaman (contoh)" readonly></div>
+              <div class="field"><label>Format rekaman</label>
+                <select><option>WAV 48 kHz 16-bit (contoh)</option><option>FLAC (contoh)</option></select></div>
+            </section>
+
+            <section class="card">
+              <div class="preset-head">
+                <div class="p-ico" style="background:#e3dcff;color:#6d4bd8;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M7.5 16.5a6.4 6.4 0 0 1 0-9M16.5 7.5a6.4 6.4 0 0 1 0 9M5 19a10 10 0 0 1 0-14M19 5a10 10 0 0 1 0 14"/></svg></div>
+                <div><h3>Preset Radio AzuraCast</h3><small>Icecast MP3 · contoh isian</small></div>
+                <span class="badge warn" style="margin-left:auto;">Belum diisi</span>
+              </div>
+              <div class="field"><label>Alamat server</label>
+                <input placeholder="Diisi operator dari panel AzuraCast"></div>
+              <div class="field"><label>Port &amp; mount point</label>
+                <input placeholder="Diisi operator dari panel AzuraCast"></div>
+              <div class="field"><label>Akun DJ / source</label>
+                <input placeholder="Nama akun saja, tanpa kata sandi di sini"></div>
+              <div class="field"><label>Kata sandi AzuraCast</label>
+                <input type="password" placeholder="Kosong — diisi saat sesi, tidak disimpan di preview">
+                <div class="hint">Di aplikasi sungguhan kata sandi disimpan di Credential Manager Windows, tidak pernah tampil lagi.</div></div>
+              <div class="field"><label>Bitrate stream</label>
+                <select><option>MP3 96 kbps (contoh)</option><option>MP3 64 kbps (contoh)</option><option>MP3 128 kbps (contoh)</option></select></div>
+            </section>
+
+            <section class="card">
+              <div class="preset-head">
+                <div class="p-ico" style="background:#d9f4ea;color:#0b7a5c;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 3.5 10.2 14.3M21 3.5l-6.8 17-3.9-6.2L3.5 10z"/></svg></div>
+                <div><h3>Telegram Live Stream</h3><small>RTMP + poster kajian · contoh isian</small></div>
+                <span class="badge warn" style="margin-left:auto;">Per sesi</span>
+              </div>
+              <div class="field"><label>Server URL</label>
+                <input placeholder="Ditempel dari Telegram saat sesi dimulai"></div>
+              <div class="field"><label>Stream Key</label>
+                <input type="password" placeholder="Kosong — ditempel per sesi, hanya di memori">
+                <div class="hint">Stream Key berubah tiap sesi dan tidak pernah disimpan permanen.</div></div>
+              <div class="field"><label>Poster kajian</label>
+                <input value="poster-kajian.png (contoh)" readonly></div>
+              <div class="secret-note">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>
+                <span>Kolom rahasia selalu kosong di preview ini. Jangan kirim kata sandi AzuraCast atau Stream Key lewat chat.</span>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="preset-head">
+                <div class="p-ico" style="background:#ffe0e8;color:#c94f72;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></div>
+                <div><h3>Umum</h3><small>Perilaku aplikasi operator</small></div>
+              </div>
+              <div class="toggles" style="flex-direction:column;align-items:stretch;">
+                <div class="toggle on" onclick="this.classList.toggle('on')"><span class="sw"></span>Cegah laptop sleep selama sesi</div>
+                <div class="toggle on" onclick="this.classList.toggle('on')"><span class="sw"></span>Peringatan sinyal mic hilang</div>
+                <div class="toggle on" onclick="this.classList.toggle('on')"><span class="sw"></span>Stream reconnect sendiri bila internet putus</div>
+                <div class="toggle" onclick="this.classList.toggle('on')"><span class="sw"></span>Mode operator terkunci</div>
+              </div>
+              <p style="color:var(--muted);font-size:13px;line-height:1.6;font-weight:600;">
+                Rekaman lokal tetap prioritas utama: pengaturan apa pun tidak boleh membuat rekaman berhenti karena jaringan.</p>
+            </section>
+          </div>
+        </main>
+      </section>
+
+      <!-- ======= BAR BAWAH ======= -->
+      <div class="bottombar">
+        <span>Disk rekaman: <b>lega (contoh)</b></span>
+        <span>Upload perkiraan: <b>±0,9 Mbps</b> untuk dua stream</span>
+        <span>Laptop dicegah sleep selama sesi</span>
+        <span class="right preview-label">Preview UI — belum terhubung ke mic / AzuraCast / Telegram</span>
+        <span class="clock" id="clock">--:--:--</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  /* ---------- jam ---------- */
+  function tickClock(){
+    var d=new Date(), p=function(n){return (n<10?'0':'')+n;};
+    document.getElementById('clock').textContent =
+      p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())+' WIB';
+  }
+  tickClock(); setInterval(tickClock,1000);
+
+  /* ---------- pindah folder/halaman ---------- */
+  function showPage(name){
+    var tabs=document.querySelectorAll('.ftab');
+    for(var i=0;i<tabs.length;i++)
+      tabs[i].classList.toggle('active', tabs[i].getAttribute('data-page')===name);
+    var pages=document.querySelectorAll('.page');
+    for(var j=0;j<pages.length;j++)
+      pages[j].classList.toggle('show', pages[j].id==='page-'+name);
+    if(name==='editor') drawWave();
+  }
+
+  /* ---------- meter tersegmentasi ---------- */
+  var SEG=48, meterEl=document.getElementById('meter'), segs=[];
+  for(var i=0;i<SEG;i++){ var s=document.createElement('div'); s.className='seg'; meterEl.appendChild(s); segs.push(s); }
+  var peakDb=-Infinity, peakHoldIdx=-1, peakHoldUntil=0;
+  function dbToIdx(db){ return Math.round((db+60)/60*(SEG-1)); }
+  function renderMeter(db){
+    var idx = db<=-60 ? -1 : dbToIdx(db), now=Date.now();
+    if(idx>peakHoldIdx || now>peakHoldUntil){ peakHoldIdx=idx; peakHoldUntil=now+1200; }
+    for(var i=0;i<SEG;i++){
+      var cls='seg';
+      if(i<=idx){ var segDb=-60+60*i/(SEG-1);
+        cls += segDb>-6 ? ' on-r' : (segDb>-18 ? ' on-y' : ' on-g'); }
+      if(i===peakHoldIdx && i>idx) cls+=' peak';
+      segs[i].className=cls;
+    }
+    document.getElementById('lvl').textContent = db<=-60 ? '-∞' : db.toFixed(1);
+    if(db>-60 && db>peakDb){ peakDb=db;
+      document.getElementById('peak').textContent = peakDb.toFixed(1); }
+    if(db>-1){ var c=document.getElementById('clip'); c.classList.add('hit');
+      setTimeout(function(){c.classList.remove('hit');},900); }
+  }
+  renderMeter(-60);
+
+  /* ---------- log ---------- */
+  function addLog(msg, cls){
+    var d=new Date(), p=function(n){return (n<10?'0':'')+n;};
+    var div=document.createElement('div');
+    div.innerHTML='<span class="t">'+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())+'</span> '+
+      (cls?'<span class="'+cls+'">'+msg+'</span>':msg);
+    var log=document.getElementById('log');
+    log.insertBefore(div, log.firstChild);
+    while(log.children.length>7) log.removeChild(log.lastChild);
+  }
+
+  /* ---------- cabang & sakelar ---------- */
+  var branchOn={rec:true, azu:true, tg:true};
+  function toggleBranch(el){
+    if(live) return;
+    var b=el.getAttribute('data-branch');
+    branchOn[b]=!branchOn[b];
+    el.classList.toggle('on', branchOn[b]);
+    setBranch(b, branchOn[b] ? 'idle' : 'off');
+  }
+  function setBranch(b, state){
+    var el=document.getElementById('st-'+b), dt=document.getElementById('dt-'+b);
+    var label=el.querySelector('span:last-child');
+    el.className='b-status';
+    if(state==='off'){ el.classList.add('st-idle'); label.textContent='Mati';
+      dt.textContent='Sakelar dimatikan operator'; }
+    else if(state==='idle'){ el.classList.add('st-idle'); label.textContent='Siap';
+      dt.textContent={rec:'Folder rekaman siap · disk lega',
+        azu:'Preset tersimpan · belum siaran',
+        tg:'Stream Key ditempel per sesi'}[b]; }
+    else if(state==='connecting'){ el.classList.add('st-connecting'); label.textContent='Menghubungkan…';
+      dt.textContent={rec:'Menyiapkan berkas rekaman…',
+        azu:'Konek ke AzuraCast (contoh)…',
+        tg:'Konek RTMP Telegram (contoh)…'}[b]; }
+    else if(state==='live'){
+      if(b==='rec'){ el.classList.add('st-rec'); label.textContent='Merekam';
+        dt.textContent='Menulis ke laptop · prioritas utama'; }
+      else { el.classList.add('st-live'); label.textContent='Terhubung';
+        dt.textContent = b==='azu' ? 'MP3 96 kbps · pendengar radio' : 'Poster + audio AAC 128 kbps'; }
+    }
+  }
+
+  /* ---------- sesi live (simulasi) ---------- */
+  var live=false, startedAt=0, timerInt=null, meterInt=null, marks=0;
+  function fmt(sec){ var p=function(n){return (n<10?'0':'')+n;};
+    return p(Math.floor(sec/3600))+':'+p(Math.floor(sec%3600/60))+':'+p(Math.floor(sec%60)); }
+  function toggleLive(){ live ? stopLive() : startLive(); }
+  function startLive(){
+    live=true; startedAt=Date.now(); marks=0; peakDb=-Infinity;
+    document.getElementById('peak').textContent='-∞';
+    document.getElementById('live-badge').classList.add('show');
+    var btn=document.getElementById('big-btn');
+    btn.classList.add('stop');
+    document.getElementById('big-btn-text').textContent='Berhenti';
+    document.getElementById('mark-btn').disabled=false;
+    ['rec','azu','tg'].forEach(function(b,i){
+      if(!branchOn[b]) return;
+      setBranch(b,'connecting');
+      setTimeout(function(){ if(live){ setBranch(b,'live');
+        addLog({rec:'Rekaman lokal mulai ditulis.',
+                azu:'Radio AzuraCast terhubung (contoh).',
+                tg:'Telegram Live Stream terhubung (contoh).'}[b],'ok'); } },
+        500+i*700);
+    });
+    addLog('Sesi dimulai dari satu tombol (simulasi preview).');
+    timerInt=setInterval(function(){
+      var sec=(Date.now()-startedAt)/1000;
+      document.getElementById('timer').textContent=fmt(sec);
+      var mb=(sec*0.19).toFixed(1).replace('.',',');
+      document.getElementById('timer-sub').textContent=
+        'Sesi berjalan · ukuran rekaman ±'+mb+' MB · '+marks+' penanda';
+    },250);
+    var level=-34;
+    meterInt=setInterval(function(){
+      var gain=document.getElementById('gain').value/100;
+      var target=-30+Math.random()*22*gain+ (Math.random()<0.04?14:0);
+      level += (target-level)*0.45;
+      renderMeter(Math.min(level,-0.4));
+    },90);
+  }
+  function stopLive(){
+    live=false;
+    clearInterval(timerInt); clearInterval(meterInt);
+    renderMeter(-60);
+    document.getElementById('live-badge').classList.remove('show');
+    var btn=document.getElementById('big-btn');
+    btn.classList.remove('stop');
+    document.getElementById('big-btn-text').textContent='Mulai Live + Rekam';
+    document.getElementById('mark-btn').disabled=true;
+    ['rec','azu','tg'].forEach(function(b){ setBranch(b, branchOn[b]?'idle':'off'); });
+    var sec=(Date.now()-startedAt)/1000;
+    document.getElementById('timer-sub').textContent=
+      'Sesi selesai '+fmt(sec)+' · rekaman tersimpan di laptop (contoh)';
+    addLog('Sesi berhenti. Rekaman lokal utuh, stream ditutup rapi (contoh).','ok');
+  }
+  function addMark(){
+    if(!live) return;
+    marks++;
+    addLog('Penanda bab ditambah pada '+fmt((Date.now()-startedAt)/1000)+'.');
+  }
+  document.getElementById('gain').addEventListener('input',function(){
+    document.getElementById('gain-val').textContent=this.value+'%';
+  });
+  document.getElementById('judul').addEventListener('input',function(){
+    var slug=this.value.toLowerCase().replace(/\(contoh\)/g,'').trim()
+      .replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'kajian';
+    document.getElementById('fname').textContent='2026-12-14_'+slug+'.wav';
+  });
+
+  /* ---------- cari rekaman ---------- */
+  function filterRec(q){
+    q=q.toLowerCase();
+    var rows=document.querySelectorAll('#rec-table tbody tr'), visible=0;
+    for(var i=0;i<rows.length;i++){
+      var hit=rows[i].textContent.toLowerCase().indexOf(q)>-1;
+      rows[i].style.display=hit?'':'none';
+      if(hit) visible++;
+    }
+    document.getElementById('rec-empty').style.display=visible?'none':'block';
+  }
+
+  /* ---------- waveform editor (contoh) ---------- */
+  function drawWave(){
+    var c=document.getElementById('wave-canvas'); if(!c) return;
+    var ctx=c.getContext('2d');
+    var W=c.width,H=c.height,mid=H/2;
+    ctx.clearRect(0,0,W,H);
+    var bars=220, bw=W/bars, seed=7;
+    function rnd(){ seed=(seed*1103515245+12345)%2147483648; return seed/2147483648; }
+    for(var i=0;i<bars;i++){
+      var t=i/bars;
+      var env=0.25+0.75*Math.abs(Math.sin(t*9.3))* (0.55+0.45*Math.sin(t*31+1));
+      if(t<0.04||t>0.94) env*=0.25;
+      var h=Math.max(6, env*(0.35+rnd()*0.65)*mid*0.92);
+      ctx.fillStyle = (t>=0.04&&t<=0.94) ? '#ff2fb3' : '#5b3a86';
+      ctx.fillRect(i*bw+1.5, mid-h, bw-3, h*2);
+    }
+    ctx.fillStyle='rgba(255,122,209,.28)';
+    ctx.fillRect(0,mid,W,1);
+  }
+  drawWave();
+  /* mode demo untuk tangkapan layar: ?demo=live / ?demo=editor / ?demo=rekaman / ?demo=terjadwal / ?demo=pengaturan */
+  var demo=(location.search.match(/demo=([a-z]+)/)||[])[1];
+  if(demo==='live') setTimeout(startLive,350);
+  else if(demo) showPage(demo);
+  var playing=false, playInt=null, posPct=18;
+  function togglePlay(){
+    playing=!playing;
+    document.getElementById('play-ico').innerHTML =
+      playing ? '<rect x="6" y="4.5" width="4" height="15" rx="1.2"/><rect x="14" y="4.5" width="4" height="15" rx="1.2"/>'
+              : '<path d="M7 4.5v15l13-7.5z"/>';
+    if(playing){
+      playInt=setInterval(function(){
+        posPct+=0.14; if(posPct>94) posPct=4;
+        document.getElementById('playhead').style.left=posPct+'%';
+        var total=4360, sec=Math.round(total*posPct/100);
+        var p=function(n){return (n<10?'0':'')+n;};
+        document.getElementById('pos').textContent=
+          Math.floor(sec/3600)>0 ? Math.floor(sec/3600)+':'+p(Math.floor(sec%3600/60))+':'+p(sec%60)
+                                 : p(Math.floor(sec/60))+':'+p(sec%60);
+      },120);
+    } else clearInterval(playInt);
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+[package]
+name = "icecast-client"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+description = "Klien source Icecast SiarKajian untuk AzuraCast (tahap 0: handshake + kirim file MP3)"
+
+[dependencies]

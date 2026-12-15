@@ -1,0 +1,1970 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SiarKajian — Operator Kajian</title>
+<style>
+  :root{
+    --ink:#eef3ec; --muted:#a7b6a9; --faint:#7e8f80;
+    --lime:#b5d97e; --lime-dim:rgba(181,217,126,.14);
+    --amber:#e2a85c; --red:#e05548; --violet:#9d8bd8;
+    --glass:rgba(238,246,238,.055);
+    --glass-strong:rgba(238,246,238,.09);
+    --edge:rgba(238,246,238,.11);
+    --radius:16px;
+    --mono:ui-monospace,"SF Mono","Cascadia Mono",Consolas,monospace;
+    --sans:-apple-system,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:var(--sans);color:var(--ink);overflow:hidden;
+    background:#0a0f0d;
+  }
+  /* ---------- background pemandangan per halaman (foto Unsplash lokal) ---------- */
+  .bg{position:fixed;inset:0;z-index:0;transition:opacity .7s ease;opacity:0;pointer-events:none;
+    background-size:cover;background-position:center;background-repeat:no-repeat}
+  .bg.on{opacity:1}
+  .bg::before{ /* lapisan gelap lembut agar panel kaca dan teks terbaca */
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(155deg,rgba(7,13,10,.62) 0%,rgba(7,13,10,.48) 48%,rgba(7,13,10,.68) 100%);
+  }
+  .bg::after{ /* grid titik sangat samar */
+    content:"";position:absolute;inset:0;
+    background-image:radial-gradient(rgba(238,246,238,.045) 1px,transparent 1.4px);
+    background-size:26px 26px;
+    mask-image:radial-gradient(ellipse 90% 80% at 60% 40%,#000 30%,transparent 100%);
+  }
+  .bg-live{background-image:url("backgrounds/live-forest-mist.jpg")}
+  .bg-editor{background-image:url("backgrounds/editor-mountain-lake.jpg")}
+  .bg-rekaman{background-image:url("backgrounds/rekaman-foggy-hills.jpg")}
+  .bg-terjadwal{background-image:url("backgrounds/terjadwal-tropical-valley.jpg")}
+  .bg-pengaturan{background-image:url("backgrounds/pengaturan-mist-forest.jpg")}
+  .photo-credit{max-width:285px;font-size:10px;color:var(--faint);line-height:1.5;text-align:right}
+  .photo-credit a{color:var(--muted);text-decoration:none}
+  .photo-credit a:hover{text-decoration:underline}
+
+  /* ---------- panel kaca ---------- */
+  .glass{
+    background:linear-gradient(165deg,rgba(238,246,238,.085),rgba(238,246,238,.035) 55%,rgba(238,246,238,.05));
+    border:1px solid var(--edge);
+    border-radius:var(--radius);
+    box-shadow:0 14px 34px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.09);
+    backdrop-filter:blur(18px) saturate(135%);
+    -webkit-backdrop-filter:blur(18px) saturate(135%);
+  }
+  .glass-soft{
+    background:rgba(238,246,238,.04);
+    border:1px solid rgba(238,246,238,.08);
+    border-radius:12px;
+    backdrop-filter:blur(14px) saturate(125%);
+    -webkit-backdrop-filter:blur(14px) saturate(125%);
+  }
+
+  /* label teknis gaya Cyberpunk, diambil sedikit */
+  .tag{
+    font-family:var(--mono);font-size:10.5px;font-weight:600;
+    letter-spacing:.22em;text-transform:uppercase;color:var(--muted);
+    display:flex;align-items:center;gap:8px;white-space:nowrap;
+  }
+  .tag::before{content:"";width:6px;height:6px;background:var(--lime);flex:none;
+    clip-path:polygon(0 0,100% 0,100% 62%,62% 100%,0 100%)}
+  .tag b{color:var(--ink);font-weight:600}
+
+  /* ---------- kerangka ---------- */
+  .app{
+    position:relative;z-index:1;height:100vh;
+    display:grid;grid-template-columns:236px 1fr 324px;grid-template-rows:1fr 98px;
+    gap:14px;padding:14px;
+  }
+  .sidebar{grid-row:1/3;display:flex;flex-direction:column;padding:18px 14px 14px}
+  .main{min-width:0;overflow:hidden;position:relative}
+  .rail{min-width:0;overflow:hidden}
+  .bottombar{grid-column:2/4;display:flex;align-items:center;gap:22px;padding:12px 20px}
+
+  /* ---------- panel samping gaya launcher ---------- */
+  .brand{display:flex;align-items:center;gap:11px;padding:2px 6px 16px}
+  .brand-mark{
+    width:38px;height:38px;flex:none;border-radius:11px;display:grid;place-items:center;
+    background:linear-gradient(150deg,rgba(181,217,126,.30),rgba(96,150,104,.18));
+    border:1px solid rgba(181,217,126,.35);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16);
+  }
+  .brand h1{font-size:17px;font-weight:750;letter-spacing:.01em;line-height:1.1}
+  .brand small{display:block;font-size:11px;color:var(--muted);font-weight:500;margin-top:2px}
+  .nav-capsule{
+    background:rgba(10,16,12,.34);border:1px solid rgba(238,246,238,.07);
+    border-radius:20px;padding:8px;display:flex;flex-direction:column;gap:4px;
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  }
+  .nav-item{
+    display:flex;align-items:center;gap:11px;width:100%;text-align:left;cursor:pointer;
+    background:transparent;border:1px solid transparent;border-radius:14px;
+    padding:11px 12px;color:var(--muted);font:600 13.5px var(--sans);
+    transition:background .18s,color .18s;
+  }
+  .nav-item svg{flex:none;opacity:.85}
+  .nav-item:hover{color:var(--ink);background:rgba(238,246,238,.05)}
+  .nav-item.active{
+    color:var(--ink);background:linear-gradient(160deg,rgba(181,217,126,.20),rgba(181,217,126,.09));
+    border-color:rgba(181,217,126,.30);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.10);
+  }
+  .nav-item.active svg{color:var(--lime);opacity:1}
+  .nav-badge{
+    margin-left:auto;font:700 10.5px var(--mono);color:#16210f;background:var(--lime);
+    border-radius:99px;padding:2px 7px;
+  }
+  .side-status{margin-top:auto;padding:12px 12px 4px}
+  .side-status .row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);padding:4.5px 0}
+  .side-status .row b{margin-left:auto;font-size:11.5px;color:var(--ink);font-weight:650}
+  .dot{width:8px;height:8px;border-radius:50%;background:#5c6d5e;flex:none}
+  .dot.on{background:var(--lime);box-shadow:0 0 8px rgba(181,217,126,.55)}
+  .dot.rec{background:var(--red);box-shadow:0 0 8px rgba(224,85,72,.55)}
+  .dot.wait{background:var(--amber);box-shadow:0 0 8px rgba(226,168,92,.5)}
+  .side-foot{border-top:1px solid rgba(238,246,238,.08);margin-top:10px;padding-top:10px}
+
+  /* ---------- halaman ---------- */
+  .page{display:none;height:100%;flex-direction:column;gap:14px}
+  .page.on{display:flex}
+  .page-head{display:flex;align-items:flex-end;gap:16px;padding:4px 4px 0}
+  .page-head h2{font-size:27px;font-weight:780;letter-spacing:-.01em;line-height:1.08}
+  .page-head p{color:var(--muted);font-size:13px;margin-top:5px}
+  .head-actions{margin-left:auto;display:flex;gap:9px;align-items:center}
+
+  .btn{
+    cursor:pointer;border:1px solid var(--edge);color:var(--ink);
+    background:rgba(238,246,238,.06);border-radius:11px;
+    font:650 13px var(--sans);padding:10px 16px;
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    transition:background .18s,border-color .18s;
+  }
+  .btn:hover{background:rgba(238,246,238,.11)}
+  .btn.lime{background:linear-gradient(160deg,rgba(181,217,126,.32),rgba(181,217,126,.16));border-color:rgba(181,217,126,.42)}
+  .btn.lime:hover{background:linear-gradient(160deg,rgba(181,217,126,.40),rgba(181,217,126,.20))}
+
+  /* kartu status cabang */
+  .branch-row{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .branch{padding:16px 18px;position:relative;overflow:hidden}
+  .branch .b-head{display:flex;align-items:center;gap:10px}
+  .b-icon{
+    width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:none;
+    background:rgba(238,246,238,.07);border:1px solid rgba(238,246,238,.10);color:var(--muted);
+  }
+  .branch h3{font-size:15px;font-weight:720}
+  .branch .b-sub{font-size:11.5px;color:var(--faint);margin-top:1px}
+  .b-state{margin-top:13px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}
+  .b-detail{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.45}
+  .state-ready{color:var(--lime)} .state-wait{color:var(--amber)}
+  .state-live{color:var(--lime)} .state-rec{color:#f08a7e} .state-off{color:var(--faint)}
+
+  /* alur node */
+  .flow{padding:14px 18px;display:flex;align-items:center;gap:0}
+  .flow .node{display:flex;align-items:center;gap:9px;flex:none}
+  .flow .node .n-icon{
+    width:32px;height:32px;border-radius:10px;display:grid;place-items:center;
+    background:rgba(238,246,238,.06);border:1px solid rgba(238,246,238,.10);color:var(--muted);
+  }
+  .flow .node b{font-size:13px;font-weight:700;display:block;line-height:1.15}
+  .flow .node small{font-size:11px;color:var(--faint)}
+  .flow .wire{flex:1;height:1px;margin:0 12px;position:relative;
+    background:linear-gradient(90deg,rgba(181,217,126,.08),rgba(181,217,126,.4),rgba(181,217,126,.08))}
+  .flow .wire::after{content:"";position:absolute;right:-1px;top:-2.5px;
+    border-left:6px solid rgba(181,217,126,.55);border-top:3px solid transparent;border-bottom:3px solid transparent}
+
+  /* panel sesi + meter */
+  .session{padding:18px 20px;display:grid;grid-template-columns:1fr 1.15fr;gap:26px;flex:1;min-height:0}
+  .field label{display:block;margin-bottom:8px}
+  .field input{
+    width:100%;background:rgba(8,13,10,.38);border:1px solid rgba(238,246,238,.12);
+    border-radius:11px;color:var(--ink);font:600 15px var(--sans);padding:12px 14px;outline:none;
+  }
+  .field input:focus{border-color:rgba(181,217,126,.5)}
+  .speaker-name{font-size:21px;font-weight:780;letter-spacing:.005em}
+  .file-line{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:10px;word-break:break-all}
+  .file-line b{color:var(--lime);font-weight:600}
+  .switches{display:flex;flex-direction:column;gap:9px;margin-top:16px}
+  .switch-row{display:flex;align-items:center;gap:11px;font-size:13.5px;font-weight:600;color:var(--ink)}
+  .switch-row small{color:var(--faint);font-weight:500}
+  .switch{margin-left:auto;width:46px;height:26px;border-radius:99px;cursor:pointer;flex:none;position:relative;
+    background:rgba(238,246,238,.13);border:1px solid rgba(238,246,238,.14);transition:background .2s}
+  .switch::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;
+    background:#dfe8dc;transition:left .2s,background .2s}
+  .switch.on{background:rgba(181,217,126,.45);border-color:rgba(181,217,126,.55)}
+  .switch.on::after{left:22px;background:#f4fae9}
+
+  .meter-head{display:flex;align-items:baseline;gap:14px}
+  .meter-db{margin-left:auto;font-size:30px;font-weight:780;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .meter-db small{font-size:12px;color:var(--muted);font-weight:600}
+  .meter-peak{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+  .clip{
+    font:700 10.5px var(--mono);letter-spacing:.14em;color:#5c6d5e;
+    border:1px solid rgba(238,246,238,.14);border-radius:6px;padding:3px 8px;
+  }
+  .clip.hot{color:#fff;background:var(--red);border-color:var(--red)}
+  .segments{display:flex;gap:2.5px;margin-top:14px}
+  .segments i{flex:1;height:34px;border-radius:2.5px;background:rgba(238,246,238,.09)}
+  .segments i.lit{background:linear-gradient(180deg,#cfe6a4,#9cc46c)}
+  .segments i.lit.warn{background:linear-gradient(180deg,#f0c98c,#dd9c4e)}
+  .segments i.lit.hot{background:linear-gradient(180deg,#f0927f,#d94f3f)}
+  .scale{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--faint);margin-top:7px}
+  .gain-row{display:flex;align-items:center;gap:14px;margin-top:18px}
+  .gain-row input[type=range]{flex:1;accent-color:var(--lime);height:4px;cursor:pointer}
+  .gain-val{font-family:var(--mono);font-size:12px;color:var(--muted);min-width:52px;text-align:right}
+
+  .start-wrap{display:flex;gap:12px;margin-top:20px}
+  .btn-start{
+    flex:1;cursor:pointer;border:1px solid rgba(181,217,126,.55);color:#17220f;
+    background:linear-gradient(160deg,#c9e69b,#a5cb74);
+    font:800 17px var(--sans);letter-spacing:.01em;padding:17px 20px;
+    display:flex;align-items:center;justify-content:center;gap:12px;
+    clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%);
+    box-shadow:0 12px 28px rgba(140,180,90,.22);
+    transition:filter .18s;
+  }
+  .btn-start:hover{filter:brightness(1.05)}
+  .btn-start.stop{
+    background:linear-gradient(160deg,#e87a6c,#d44f3f);border-color:rgba(224,85,72,.6);color:#fff5f2;
+    box-shadow:0 12px 28px rgba(210,80,64,.22);
+  }
+  .btn-start .rec-dot{width:12px;height:12px;border-radius:50%;background:#c33d2e;flex:none}
+  .btn-start.stop .rec-dot{background:#fff;border-radius:3px}
+  .btn-mark{
+    cursor:pointer;border:1px solid var(--edge);color:var(--ink);border-radius:12px;
+    background:rgba(238,246,238,.06);font:700 14px var(--sans);padding:0 22px;
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  }
+  .btn-mark:hover{background:rgba(238,246,238,.11)}
+
+  /* kolom kanan */
+  .rail-page{display:none;height:100%;flex-direction:column;gap:14px}
+  .rail-page.on{display:flex}
+  .rail-card{padding:16px 18px}
+  .rail-card h3{font-size:14.5px;font-weight:730;margin-top:9px}
+  .rail-card p{font-size:12.5px;color:var(--muted);line-height:1.55;margin-top:5px}
+  .kv{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;padding:6px 0;border-bottom:1px solid rgba(238,246,238,.06)}
+  .kv:last-child{border-bottom:none}
+  .kv span{color:var(--faint)} .kv b{font-weight:650;text-align:right}
+  .log{flex:1;min-height:0;display:flex;flex-direction:column;padding:16px 18px}
+  .log-list{margin-top:12px;overflow:hidden;display:flex;flex-direction:column;gap:10px}
+  .log-item{display:flex;gap:10px;font-size:12.5px;line-height:1.45;color:var(--muted)}
+  .log-item time{font-family:var(--mono);font-size:11px;color:var(--lime);flex:none;padding-top:1px}
+  .log-item b{color:var(--ink);font-weight:650}
+
+  /* bar bawah */
+  .timer-block{min-width:210px}
+  .timer{font-size:42px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.01em;line-height:1}
+  .timer small{font-size:16px;color:var(--muted);font-weight:650;vertical-align:baseline;margin-left:2px}
+  .bottom-meta{font-size:12.5px;color:var(--muted);line-height:1.55;min-width:0;width:385px;flex:none}
+  .bottom-meta>div:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bottom-meta b{color:var(--ink);font-weight:650}
+  .bottom-meta .mono{font-family:var(--mono);font-size:11.5px}
+  .transport{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .t-btn{
+    width:44px;height:44px;border-radius:50%;cursor:pointer;display:grid;place-items:center;
+    border:1px solid var(--edge);background:rgba(238,246,238,.06);color:var(--ink);
+  }
+  .t-btn:hover{background:rgba(238,246,238,.12)}
+  .t-btn.main{width:54px;height:54px;background:linear-gradient(160deg,rgba(181,217,126,.34),rgba(181,217,126,.16));border-color:rgba(181,217,126,.45);color:#eef7dd}
+
+  /* ---------- lapisan hidup: background, kaca, gerak ---------- */
+  .bg{inset:-3%;transition:opacity 1.1s ease;will-change:transform,opacity;
+    transform:translate3d(var(--px,0px),var(--py,0px),0) scale(var(--zoom,1.04));
+    animation:breathe 26s ease-in-out infinite alternate}
+  @keyframes breathe{from{--zoom:1.035}to{--zoom:1.075}}
+  @property --zoom{syntax:"<number>";inherits:false;initial-value:1.04}
+  .fog{position:fixed;inset:-20% -10%;z-index:0;pointer-events:none;opacity:.5;
+    background:
+      radial-gradient(ellipse 55% 32% at 22% 78%,rgba(220,235,220,.10),transparent 70%),
+      radial-gradient(ellipse 48% 28% at 82% 22%,rgba(210,228,205,.08),transparent 70%);
+    filter:blur(6px);animation:fogdrift 34s ease-in-out infinite alternate;will-change:transform,opacity}
+  @keyframes fogdrift{from{transform:translate3d(-2.5%,1%,0)}to{transform:translate3d(2.5%,-1.5%,0)}}
+  .glass{position:relative;transition:transform .35s ease,border-color .35s ease,box-shadow .35s ease}
+  .glass::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;
+    transition:opacity .35s ease;
+    background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.10),transparent 62%)}
+  .glass:hover::after{opacity:1}
+  .branch.glass:hover,.rail-card.glass:hover{transform:translateY(-3px);border-color:rgba(238,246,238,.20);
+    box-shadow:0 20px 42px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.12)}
+  button:focus-visible,input:focus-visible,.switch:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+  .page.on{animation:pagein .5s cubic-bezier(.22,.8,.3,1)}
+  .rail-page.on{animation:pagein .55s cubic-bezier(.22,.8,.3,1)}
+  @keyframes pagein{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+  .nav-capsule{position:relative}
+  .nav-indicator{position:absolute;left:8px;right:8px;top:8px;height:44px;border-radius:14px;pointer-events:none;
+    background:linear-gradient(160deg,rgba(181,217,126,.20),rgba(181,217,126,.09));
+    border:1px solid rgba(181,217,126,.30);box-shadow:inset 0 1px 0 rgba(255,255,255,.10);
+    transition:transform .45s cubic-bezier(.3,1.25,.4,1),opacity .3s;will-change:transform}
+  .nav-item{position:relative;z-index:1}
+  .nav-item.active{background:transparent;border-color:transparent;box-shadow:none}
+  .nav-badge{transition:transform .3s ease,background .3s ease}
+  .nav-badge.bump{transform:scale(1.3)}
+  .dot.rec,.dot.on{animation:dotpulse 1.8s ease-in-out infinite}
+  @keyframes dotpulse{0%,100%{box-shadow:0 0 0 0 rgba(181,217,126,.35)}50%{box-shadow:0 0 0 6px rgba(181,217,126,0)}}
+  .dot.rec{animation-name:dotpulsered}
+  @keyframes dotpulsered{0%,100%{box-shadow:0 0 0 0 rgba(224,85,72,.4)}50%{box-shadow:0 0 0 6px rgba(224,85,72,0)}}
+  .flow .wire{overflow:visible}
+  .flow .wire i{position:absolute;top:50%;left:0;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;
+    background:var(--lime);opacity:0;box-shadow:0 0 10px rgba(181,217,126,.7)}
+  body.is-live .flow .wire i{animation:flowdot 1.9s linear infinite}
+  body.is-live .flow .wire:nth-of-type(4) i{animation-delay:.55s}
+  body.is-live .flow .wire:nth-of-type(6) i{animation-delay:1.1s}
+  @keyframes flowdot{0%{left:0;opacity:0}12%{opacity:1}88%{opacity:1}100%{left:calc(100% - 7px);opacity:0}}
+  .flow .node{transition:opacity .4s ease,transform .4s ease}
+  .flow .node.dim{opacity:.32}
+  body.is-live .flow .node .n-icon{animation:nodepulse 2.4s ease-in-out infinite}
+  body.is-live .flow .node:nth-of-type(3) .n-icon{animation-delay:.5s}
+  body.is-live .flow .node:nth-of-type(5) .n-icon{animation-delay:1s}
+  body.is-live .flow .node:nth-of-type(7) .n-icon{animation-delay:1.5s}
+  @keyframes nodepulse{0%,100%{border-color:rgba(238,246,238,.10)}50%{border-color:rgba(181,217,126,.55);color:var(--lime)}}
+  .branch{transition:transform .35s ease,opacity .4s ease,border-color .35s ease}
+  .branch.off{opacity:.45}
+  .switch{transition:background .25s,border-color .25s,transform .15s}
+  .switch:active{transform:scale(.94)}
+  .btn,.btn-mark,.t-btn{transition:background .2s,transform .15s,filter .2s}
+  .btn:hover,.btn-mark:hover,.t-btn:hover{transform:translateY(-1px)}
+  .btn:active,.btn-mark:active,.t-btn:active,.btn-start:active{transform:scale(.975)}
+  .btn.tool-on{background:linear-gradient(160deg,rgba(181,217,126,.32),rgba(181,217,126,.16));border-color:rgba(181,217,126,.5);color:#eef7dd}
+  .mark-chip{cursor:pointer;transition:transform .2s,background .2s}
+  .mark-chip:hover{transform:translateY(-2px);background:rgba(181,217,126,.16)}
+  .log-item{animation:login .45s ease}
+  @keyframes login{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+  /* editor */
+  #wave-wrap{cursor:pointer}
+  .trim-handle{position:absolute;top:0;bottom:0;width:16px;margin-left:-8px;cursor:ew-resize;z-index:4;
+    display:grid;place-items:center;touch-action:none}
+  .trim-handle::before{content:"";width:4px;height:56px;border-radius:4px;background:var(--lime);
+    box-shadow:0 0 12px rgba(181,217,126,.55)}
+  .trim-handle:hover::before,.trim-handle.drag::before{background:#e6f3c8;width:6px}
+  .trim-shade{position:absolute;top:0;bottom:0;background:rgba(6,10,8,.58);z-index:2;pointer-events:none}
+  .trim-line{position:absolute;top:0;bottom:0;width:1px;background:rgba(181,217,126,.7);z-index:3;pointer-events:none}
+  #playhead{z-index:5;transition:none}
+  .chapter-btn{transition:transform .2s,background .2s}
+  .chapter-btn:hover{transform:translateY(-2px)}
+  /* playlist */
+  .rec-row{cursor:pointer;transition:background .2s,transform .2s,border-color .2s;border:1px solid transparent}
+  .rec-row:hover{transform:translateX(4px)}
+  .rec-row.playing{background:rgba(181,217,126,.10);border-color:rgba(181,217,126,.32)}
+  .rec-cover{transition:transform .25s}
+  .rec-row:hover .rec-cover{transform:scale(1.07)}
+  .filter-chip{cursor:pointer}
+  .filter-chip.on{background:linear-gradient(160deg,rgba(181,217,126,.32),rgba(181,217,126,.16));border-color:rgba(181,217,126,.5)}
+  .bottom-progress{height:4px;border-radius:99px;background:rgba(238,246,238,.13);margin-top:7px;overflow:hidden;max-width:460px}
+  .bottom-progress i{display:block;height:100%;width:0;border-radius:99px;
+    background:linear-gradient(90deg,#9cc46c,#cfe6a4);transition:width .25s linear}
+  /* toast + modal + tooltip */
+  .toast-wrap{position:fixed;right:22px;bottom:122px;z-index:60;display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+  .toast{padding:13px 17px;border-radius:14px;font-size:13.5px;font-weight:650;max-width:340px;
+    background:linear-gradient(165deg,rgba(40,58,44,.72),rgba(22,34,26,.66));
+    border:1px solid rgba(181,217,126,.35);color:var(--ink);
+    box-shadow:0 16px 38px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.12);
+    backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);
+    animation:toastin .4s cubic-bezier(.25,1.2,.4,1)}
+  .toast.out{opacity:0;transform:translateY(8px);transition:opacity .35s,transform .35s}
+  @keyframes toastin{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+  .modal-back{position:fixed;inset:0;z-index:70;display:none;place-items:center;
+    background:rgba(5,9,7,.45);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+  .modal-back.on{display:grid}
+  .modal-card{width:min(440px,92vw);padding:26px 28px;border-radius:20px;animation:modalin .4s cubic-bezier(.25,1.15,.4,1)}
+  @keyframes modalin{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+  .modal-card h3{font-size:20px;font-weight:780;margin-top:10px}
+  .modal-card p{color:var(--muted);font-size:13.5px;line-height:1.65;margin-top:8px}
+  .export-bar{height:9px;border-radius:99px;background:rgba(238,246,238,.12);overflow:hidden;margin-top:18px}
+  .export-bar i{display:block;height:100%;width:0;border-radius:99px;
+    background:linear-gradient(90deg,#9cc46c,#d8ecae);transition:width .2s linear}
+  [data-tip]{position:relative}
+  [data-tip]::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 9px);left:50%;
+    transform:translate(-50%,4px);white-space:nowrap;font:600 11.5px var(--sans);color:var(--ink);
+    background:rgba(18,28,21,.88);border:1px solid rgba(238,246,238,.16);border-radius:9px;padding:6px 10px;
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  [data-tip]:hover::after{opacity:1;transform:translate(-50%,0)}
+
+  /* dock ikon melayang tengah kiri */
+  .app{grid-template-columns:92px 1fr 324px}
+  .main{grid-column:2;grid-row:1}
+  .rail{grid-column:3;grid-row:1}
+  .sidebar{position:fixed;left:18px;top:50%;transform:translateY(-50%);z-index:40;
+    width:76px;max-height:calc(100vh - 36px);padding:16px 10px 12px;align-items:center;
+    border-radius:24px}
+  .brand{padding:0 0 14px;justify-content:center}
+  .brand h1,.brand small{display:none}
+  .nav-capsule{width:100%;padding:7px;border-radius:19px}
+  .nav-indicator{left:7px;right:7px;top:7px}
+  .nav-item{justify-content:center;padding:13px 0;font-size:0;gap:0}
+  .nav-item svg{width:21px;height:21px}
+  .nav-badge{position:absolute;top:4px;right:4px;margin:0;font-size:9px;padding:1px 5px}
+  .side-status{margin-top:16px;padding:12px 0 2px;width:100%}
+  .side-status .tag{display:none}
+  .side-status .row{justify-content:center;font-size:0;padding:6px 0}
+  .side-status .row b{display:none}
+  .side-status .dot{width:10px;height:10px}
+  .side-foot{width:100%;margin-top:12px;padding-top:10px}
+  .sidebar [data-tip]::after{left:calc(100% + 16px);bottom:auto;top:50%;transform:translate(4px,-50%)}
+  .sidebar [data-tip]:hover::after,.sidebar [data-tip]:focus-visible::after{transform:translate(0,-50%)}
+  .clock{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.001s !important;animation-iteration-count:1 !important;transition-duration:.001s !important}
+    .bg{animation:none}
+  }
+
+  .mock-label{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--faint);text-transform:uppercase;text-align:right;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="bg bg-live on" data-bg="live"></div>
+<div class="bg bg-editor" data-bg="editor"></div>
+<div class="bg bg-rekaman" data-bg="rekaman"></div>
+<div class="bg bg-terjadwal" data-bg="terjadwal"></div>
+<div class="bg bg-pengaturan" data-bg="pengaturan"></div>
+
+<div class="fog" aria-hidden="true"></div>
+<div class="app">
+  <!-- ===== panel samping gaya launcher ===== -->
+  <aside class="sidebar glass">
+    <div class="brand" data-tip="SiarKajian" role="img" aria-label="SiarKajian">
+      <div class="brand-mark">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#cfe6a4" stroke-width="2" stroke-linecap="round"><path d="M12 3v10"/><path d="M8.5 6.5a5 5 0 0 0 7 0"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
+      </div>
+      <div><h1>SiarKajian</h1><small>Operator kajian pondok</small></div>
+    </div>
+    <nav class="nav-capsule" id="nav"><span class="nav-indicator" id="nav-indicator"></span>
+      <button class="nav-item active" data-page="live" data-tip="Live & Rekam" aria-label="Live & Rekam">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 1 0-7 0v5A3.5 3.5 0 0 0 12 15Zm6.5-3.5a6.5 6.5 0 0 1-13 0H3.7a8.3 8.3 0 0 0 7.3 8.2V22h2v-2.3a8.3 8.3 0 0 0 7.3-8.2h-1.8Z"/></svg>
+        Live &amp; Rekam
+      </button>
+      <button class="nav-item" data-page="editor" data-tip="Editor" aria-label="Editor">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3 10h2v4H3zM7 7h2v10H7zM11 4h2v16h-2zM15 8h2v8h-2zM19 10h2v4h-2z"/></svg>
+        Editor
+      </button>
+      <button class="nav-item" data-page="rekaman" data-tip="Rekaman" aria-label="Rekaman">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5Z"/></svg>
+        Rekaman <span class="nav-badge" id="badge-rekaman">0</span>
+      </button>
+      <button class="nav-item" data-page="terjadwal" data-tip="Terjadwal" aria-label="Terjadwal">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm0 6v9h14v-9H5Zm3-8h2v4H8V2Zm8 0h2v4h-2V2Z"/></svg>
+        Terjadwal <span class="nav-badge" id="badge-terjadwal" style="background:rgba(238,246,238,.16);color:var(--ink);display:none">0</span>
+      </button>
+    </nav>
+    <div class="side-status">
+      <div class="tag" style="margin-bottom:6px">[ <b>Stream</b> ]</div>
+      <div class="row" data-tip="Rekaman lokal" role="img" aria-label="Status rekaman lokal"><span class="dot" id="side-dot-rec"></span>Rekaman lokal<b id="side-rec">Siap</b></div>
+      <div class="row" data-tip="Radio AzuraCast" role="img" aria-label="Status radio AzuraCast"><span class="dot" id="side-dot-radio"></span>Radio AzuraCast<b id="side-radio">Siap</b></div>
+      <div class="row" data-tip="Telegram" role="img" aria-label="Status Telegram"><span class="dot" id="side-dot-tele"></span>Telegram<b id="side-tele">Siap</b></div>
+    </div>
+    <div class="side-foot">
+      <button class="nav-item" data-page="pengaturan" data-tip="Pengaturan" aria-label="Pengaturan" id="nav-settings">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.7 7.7 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.7 7.7 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.7 7.7 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.7 7.7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6ZM12.9 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg>
+        Pengaturan
+      </button>
+    </div>
+  </aside>
+
+  <!-- ===== area tengah ===== -->
+  <main class="main">
+    <!-- LIVE -->
+    <section class="page on" id="page-live">
+      <div class="page-head">
+        <div>
+          <div class="tag">[ <b>Session</b> ]</div>
+          <h2 style="margin-top:8px">Live &amp; Rekam</h2>
+          <p>Satu tombol untuk rekaman lokal. Radio dan Telegram masih terkunci.</p>
+        </div>
+        <div class="head-actions">
+          <span class="clip" id="live-badge" style="padding:6px 12px">STANDBY</span>
+        </div>
+      </div>
+
+      <div class="branch-row">
+        <div class="branch glass" id="branch-rec">
+          <div class="b-head">
+            <div class="b-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="6"/></svg></div>
+            <div><h3>Rekaman Lokal</h3><div class="b-sub">WAV di laptop pondok</div></div>
+          </div>
+          <div class="b-state state-ready" id="state-rec"><span class="dot"></span>Siap merekam</div>
+          <div class="b-detail" id="detail-rec">Tidak tergantung internet. Tersimpan di folder rekaman laptop ini.</div>
+        </div>
+        <div class="branch glass" id="branch-radio">
+          <div class="b-head">
+            <div class="b-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M6 18a8.5 8.5 0 0 1 0-12M18 6a8.5 8.5 0 0 1 0 12"/></svg></div>
+            <div><h3>Radio AzuraCast</h3><div class="b-sub">Terkunci</div></div>
+          </div>
+          <div class="b-state state-ready" id="state-radio"><span class="dot"></span>Belum terhubung — terkunci</div>
+          <div class="b-detail" id="detail-radio">Encoder MP3 live dan reconnect belum selesai. Cabang ini tidak menyiarkan apa pun.</div>
+        </div>
+        <div class="branch glass" id="branch-tele">
+          <div class="b-head">
+            <div class="b-icon" style="color:var(--violet)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.4 18.8 19c-.2 1-.9 1.3-1.8.8l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1L18.2 6c.4-.4-.1-.6-.6-.2L6.2 13.2 1.3 11.7c-1.1-.3-1.1-1 .2-1.5L20.6 3c.9-.3 1.6.2 1.3 1.4Z"/></svg></div>
+            <div><h3>Telegram</h3><div class="b-sub">Terkunci</div></div>
+          </div>
+          <div class="b-state state-ready" id="state-tele"><span class="dot"></span>Belum terhubung — terkunci</div>
+          <div class="b-detail" id="detail-tele">Pipe FFmpeg RTMP belum selesai. Cabang ini tidak menyiarkan apa pun.</div>
+        </div>
+      </div>
+
+      <div class="flow glass">
+        <div class="node" id="node-0">
+          <div class="n-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 1 0-7 0v5A3.5 3.5 0 0 0 12 15Z"/></svg></div>
+          <div><b>Mic Wireless</b><small>Receiver USB</small></div>
+        </div>
+        <div class="wire" id="wire-1"><i></i></div>
+        <div class="node" id="node-1">
+          <div class="n-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M4 5h16v3H4zM4 10.5h16v3H4zM4 16h10v3H4z"/></svg></div>
+          <div><b>Rekaman WAV</b><small>Di laptop ini</small></div>
+        </div>
+        <div class="wire" id="wire-2"><i></i></div>
+        <div class="node" id="node-2">
+          <div class="n-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7"/></svg></div>
+          <div><b>AzuraCast</b><small>Server radio</small></div>
+        </div>
+        <div class="wire" id="wire-3"><i></i></div>
+        <div class="node" id="node-3">
+          <div class="n-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M4 11a8 8 0 0 1 16 0v5a3 3 0 0 1-3 3h-1v-8h4v5.2A10 10 0 0 0 4 16.2V11Zm0 5h4v8H7a3 3 0 0 1-3-3v-5Z" transform="translate(0,-2)"/></svg></div>
+          <div><b>Pendengar</b><small>Belum terhubung</small></div>
+        </div>
+      </div>
+
+      <div class="session glass">
+        <div>
+          <div class="field">
+            <label class="tag">[ <b>Judul Kajian</b> ]</label>
+            <input id="title-input" placeholder="Judul kajian" autocomplete="off">
+          </div>
+          <div style="margin-top:18px">
+            <div class="tag">[ <b>Pemateri</b> ]</div>
+            <input id="speaker-input" placeholder="Nama pemateri" autocomplete="off" style="margin-top:8px;width:100%;background:rgba(8,13,10,.38);border:1px solid rgba(238,246,238,.12);border-radius:11px;color:var(--ink);font:700 17px var(--sans);padding:11px 15px;outline:none">
+            <div class="file-line">Berkas: <b id="file-name">—</b></div>
+          </div>
+          <div class="switches">
+            <div class="switch-row">Rekaman lokal <small>selalu jalan</small><span class="switch on" data-sw="rec" tabindex="0" role="switch" aria-checked="true"></span></div>
+            <div class="switch-row">Radio AzuraCast <small>terkunci</small><span class="switch" data-sw="radio" tabindex="0" role="switch" aria-checked="true"></span></div>
+            <div class="switch-row">Telegram <small>terkunci</small><span class="switch" data-sw="tele" tabindex="0" role="switch" aria-checked="true"></span></div>
+          </div>
+          <div style="margin-top:22px">
+            <div class="tag">[ <b>Penanda Sesi</b> ]</div>
+            <div id="session-marks" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:11px">
+              <span style="font-size:12.5px;color:var(--faint)">Belum ada penanda. Tekan Tandai saat kajian berjalan, penanda muncul di sini dan di editor.</span>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="meter-head">
+            <span class="tag">[ <b>Audio</b> ]</span>
+            <span class="meter-peak">PEAK <b id="peak-val">−∞</b> dB</span>
+            <span class="clip" id="clip-badge">CLIP</span>
+            <span class="meter-db"><span id="db-val">−60</span><small> dBFS</small></span>
+          </div>
+          <div class="segments" id="segments"></div>
+          <div class="scale"><span>−60</span><span>−40</span><span>−30</span><span>−20</span><span>−12</span><span>−6</span><span>−3</span><span>0</span></div>
+          <div class="gain-row">
+            <span class="tag">[ <b>Gain</b> ]</span>
+            <input type="range" id="gain" min="0" max="100" value="62">
+            <span class="gain-val" id="gain-val">+6,2 dB</span>
+          </div>
+          <div class="start-wrap">
+            <button class="btn-start" id="btn-start"><span class="rec-dot"></span><span id="btn-start-text">Mulai Rekam Lokal</span></button>
+            <button class="btn-mark" id="btn-mark" data-tip="Tandai bab (M)">Tandai</button>
+          </div>
+          <p style="font-size:12.5px;color:var(--muted);line-height:1.6;margin-top:16px">
+            Rekaman WAV lokal berjalan di laptop ini dan tidak tergantung internet.
+            Radio AzuraCast dan Telegram masih terkunci sampai encoder dan pipe siaran selesai.
+          </p>
+        </div>
+        <div style="grid-column:1/-1;margin-top:4px">
+          <div class="tag">[ <b>Gelombang Langsung</b> ]</div>
+          <div id="live-wave" style="display:flex;align-items:center;gap:2.5px;height:74px;margin-top:12px;padding:10px 14px;border-radius:12px;background:rgba(8,13,10,.34);border:1px solid rgba(238,246,238,.08)"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EDITOR -->
+    <section class="page" id="page-editor">
+      <div class="page-head">
+        <div>
+          <div class="tag">[ <b>Editor</b> ]</div>
+          <h2 style="margin-top:8px">Editor Rekaman</h2>
+          <p>Editor belum berfungsi di tahap ini. Tampilan ini pratinjau arah tahap berikutnya.</p>
+        </div>
+        <div class="head-actions">
+          <button class="btn">Simpan Draf</button>
+          <button class="btn lime export-btn">Ekspor MP3</button>
+        </div>
+      </div>
+      <div class="glass" style="padding:20px 22px;flex:1;display:flex;flex-direction:column;min-height:0">
+        <div style="display:flex;align-items:baseline;gap:14px">
+          <span class="tag">[ <b>Waveform</b> ]</span>
+          <b style="font-size:16px">Keutamaan Kalimat yang Baik</b>
+          <span style="color:var(--faint);font-size:12.5px">WAV 48 kHz · 42:18</span>
+          <span class="meter-peak" style="margin-left:auto">−14,2 LUFS</span>
+        </div>
+        <div id="wave-wrap" style="position:relative;margin-top:18px;flex:1;min-height:170px;border-radius:12px;background:rgba(8,12,10,.36);border:1px solid rgba(238,246,238,.08);overflow:hidden">
+          <div id="wave" style="position:absolute;inset:18px 16px;display:flex;align-items:center;gap:2px"></div>
+          <div class="trim-shade" id="shade-l" style="left:0;width:7%"></div>
+          <div class="trim-shade" id="shade-r" style="right:0;width:11%"></div>
+          <div class="trim-line" id="line-l" style="left:7%"></div>
+          <div class="trim-line" id="line-r" style="right:11%"></div>
+          <div class="trim-handle" id="handle-l" style="left:7%" data-tip="Seret titik awal" tabindex="0" aria-label="Titik awal potongan"></div>
+          <div class="trim-handle" id="handle-r" style="left:89%" data-tip="Seret titik akhir" tabindex="0" aria-label="Titik akhir potongan"></div>
+          <div id="playhead" style="position:absolute;top:0;bottom:0;left:7%;width:2px;background:#f2f7ec;box-shadow:0 0 10px rgba(255,255,255,.35)"></div>
+          <span class="clip" id="label-l" style="position:absolute;top:10px;left:calc(7% + 8px);color:var(--lime);border-color:rgba(181,217,126,.4)">AWAL 02:57</span>
+          <span class="clip" id="label-r" style="position:absolute;top:10px;right:calc(11% + 8px);color:var(--lime);border-color:rgba(181,217,126,.4)">AKHIR 37:39</span>
+        </div>
+        <div class="scale" style="margin-top:9px"><span>00:00</span><span>07:00</span><span>14:00</span><span>21:00</span><span>28:00</span><span>35:00</span><span>42:18</span></div>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:16px">
+          <button class="t-btn" aria-label="Mundur"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9.5 12z"/></svg></button>
+          <button class="t-btn main" id="editor-play" aria-label="Putar" data-tip="Putar / jeda (Spasi)"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
+          <button class="t-btn" aria-label="Maju"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l10.5-7z"/></svg></button>
+          <span style="font-family:var(--mono);font-size:12.5px;color:var(--muted)"><b id="editor-time" style="color:var(--ink)">02:57</b> / 42:18</span>
+          <div style="margin-left:auto;display:flex;gap:9px">
+            <button class="btn tool-btn" data-tool="Potong">Potong</button>
+            <button class="btn tool-btn" data-tool="Fade">Fade</button>
+            <button class="btn tool-btn" data-tool="Normalisasi">Normalisasi</button>
+            <button class="btn tool-btn" data-tool="Trim Hening">Trim Hening</button>
+          </div>
+        </div>
+      </div>
+      <div class="glass" style="padding:15px 20px">
+        <div class="tag">[ <b>Penanda Bab</b> ]</div>
+        <div style="display:flex;gap:9px;margin-top:12px;flex-wrap:wrap" id="chapters">
+          <button class="btn chapter-btn" data-seek="177" style="padding:8px 13px"><span style="font-family:var(--mono);color:var(--lime)">02:57</span>&nbsp; Pembukaan</button>
+          <button class="btn chapter-btn" data-seek="684" style="padding:8px 13px"><span style="font-family:var(--mono);color:var(--lime)">11:24</span>&nbsp; Dalil utama</button>
+          <button class="btn chapter-btn" data-seek="1448" style="padding:8px 13px"><span style="font-family:var(--mono);color:var(--lime)">24:08</span>&nbsp; Contoh penerapan</button>
+          <button class="btn chapter-btn" data-seek="2141" style="padding:8px 13px"><span style="font-family:var(--mono);color:var(--lime)">35:41</span>&nbsp; Penutup dan doa</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- REKAMAN -->
+    <section class="page" id="page-rekaman">
+      <div class="page-head">
+        <div>
+          <div class="tag">[ <b>Arsip</b> ]</div>
+          <h2 style="margin-top:8px">Rekaman Lokal</h2>
+          <p>Tersimpan di <span id="rec-folder">folder rekaman</span>.</p>
+        </div>
+        <div class="head-actions">
+          <input id="search" placeholder="Cari judul atau pemateri…" autocomplete="off"
+            style="background:rgba(8,13,10,.38);border:1px solid rgba(238,246,238,.12);border-radius:11px;color:var(--ink);font:600 13.5px var(--sans);padding:11px 15px;outline:none;width:250px">
+        </div>
+      </div>
+      <div style="display:flex;gap:9px;align-items:center">
+        <button class="btn filter-chip on" data-filter="all" style="padding:8px 15px">Semua</button>
+        <button class="btn filter-chip" data-filter="MP3 SIAP" style="padding:8px 15px">MP3 Siap</button>
+        <button class="btn filter-chip" data-filter="DRAF" style="padding:8px 15px">Draf</button>
+        <span style="margin-left:auto;font-size:12.5px;color:var(--muted)" id="rec-count"></span>
+      </div>
+      <div class="glass" style="padding:10px;flex:1;overflow:hidden" id="rec-list"></div>
+    </section>
+
+    <!-- TERJADWAL -->
+    <section class="page" id="page-terjadwal">
+      <div class="page-head">
+        <div>
+          <div class="tag">[ <b>Jadwal</b> ]</div>
+          <h2 style="margin-top:8px">Terjadwal &amp; Draf</h2>
+          <p>Jadwal belum berfungsi di tahap ini. Siaran tetap dimulai operator.</p>
+        </div>
+        <div class="head-actions"><button class="btn lime">+ Jadwal Kajian</button></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:14px;flex:1;min-height:0">
+        <div class="glass" style="padding:18px 20px">
+          <div class="tag">[ <b>Kajian Berikutnya</b> ]</div>
+          <div id="sched-list" style="margin-top:8px"></div>
+        </div>
+        <div class="glass" style="padding:18px 20px">
+          <div class="tag">[ <b>Draf</b> ]</div>
+          <div id="draft-list" style="margin-top:8px"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PENGATURAN -->
+    <section class="page" id="page-pengaturan">
+      <div class="page-head">
+        <div>
+          <div class="tag">[ <b>Settings</b> ]</div>
+          <h2 style="margin-top:8px">Pengaturan</h2>
+          <p>Preset perangkat dan siaran. Rahasia tidak ditampilkan dan tidak disimpan di sini.</p>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;flex:1;min-height:0">
+        <div class="glass" style="padding:18px 20px">
+          <div class="tag">[ <b>Perangkat</b> ]</div>
+          <div style="margin-top:14px">
+            <div class="kv"><span>Input mic</span><select id="device-select" style="max-width:240px;background:rgba(8,13,10,.5);border:1px solid rgba(238,246,238,.14);border-radius:9px;color:var(--ink);font:600 13px var(--sans);padding:8px 10px;outline:none"><option value="">Memuat perangkat…</option></select></div>
+            <div class="kv"><span>Format capture</span><b id="device-format">—</b></div>
+            <div class="kv"><span>Folder rekaman</span><b id="settings-folder">—</b></div>
+            <div class="kv"><span>Cegah laptop tidur</span><b>Saat sesi berjalan</b></div>
+          </div>
+          <div class="tag" style="margin-top:22px">[ <b>Radio AzuraCast</b> ]</div>
+          <div style="margin-top:14px">
+            <div class="kv"><span>Status</span><b>Belum terhubung — terkunci</b></div>
+            <div class="kv"><span>Berikutnya</span><b>Encoder MP3 live + reconnect</b></div>
+          </div>
+        </div>
+        <div class="glass" style="padding:18px 20px">
+          <div class="tag">[ <b>Telegram</b> ]</div>
+          <div style="margin-top:14px">
+            <div class="kv"><span>Status</span><b>Belum terhubung — terkunci</b></div>
+            <div class="kv"><span>Berikutnya</span><b>Pipe FFmpeg RTMP + poster</b></div>
+          </div>
+          <p style="font-size:12.5px;color:var(--muted);line-height:1.6;margin-top:14px">
+            Aplikasi ini tidak meminta kata sandi AzuraCast atau Stream Key Telegram.
+            Keduanya baru dipakai nanti, di laptop ini, saat cabang siaran dibuka.
+          </p>
+          <div class="tag" style="margin-top:22px">[ <b>Umum</b> ]</div>
+          <div style="margin-top:14px">
+            <div class="kv"><span>Ekspor bawaan</span><b>Belum berfungsi</b></div>
+            <div class="kv"><span>Normalisasi</span><b>−14 LUFS</b></div>
+            <div class="kv"><span>Bahasa antarmuka</span><b>Indonesia</b></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== kolom kanan ===== -->
+  <aside class="rail">
+    <div class="rail-page on" id="rail-live">
+      <div class="rail-card glass">
+        <div class="tag">[ <b>AzuraCast</b> ]</div>
+        <h3 id="rail-radio-title">Belum terhubung</h3>
+        <div style="margin-top:8px">
+          <div class="kv"><span>Status</span><b>Terkunci</b></div>
+          <div class="kv"><span>Berikutnya</span><b>Encoder MP3 live</b></div>
+        </div>
+      </div>
+      <div class="rail-card glass">
+        <div class="tag">[ <b>Telegram</b> ]</div>
+        <h3 id="rail-tele-title">Belum terhubung</h3>
+        <p id="rail-tele-text">Cabang Telegram terkunci sampai pipe FFmpeg RTMP selesai. Tidak ada siaran yang dikirim.</p>
+      </div>
+      <div class="log glass">
+        <div class="tag">[ <b>Log Operator</b> ]</div>
+        <div class="log-list" id="log-list"></div>
+      </div>
+    </div>
+
+    <div class="rail-page" id="rail-editor">
+      <div class="rail-card glass">
+        <div class="tag">[ <b>Inspector</b> ]</div>
+        <h3>Potongan terpilih</h3>
+        <div style="margin-top:8px">
+          <div class="kv"><span>Titik awal</span><b id="insp-start">02:57</b></div>
+          <div class="kv"><span>Titik akhir</span><b id="insp-end">37:39</b></div>
+          <div class="kv"><span>Durasi hasil</span><b id="insp-dur">34:42</b></div>
+          <div class="kv"><span>Fade masuk/keluar</span><b>0,8 / 1,2 dtk</b></div>
+          <div class="kv"><span>Loudness</span><b>−14 LUFS</b></div>
+        </div>
+      </div>
+      <div class="rail-card glass">
+        <div class="tag">[ <b>Ekspor</b> ]</div>
+        <h3>MP3 192 kbps</h3>
+        <p>Tag judul, pemateri, dan tanggal ikut tertulis. Berkas WAV asli tidak ditimpa.</p>
+        <button class="btn lime export-btn" style="margin-top:14px;width:100%">Ekspor MP3</button>
+      </div>
+      <div class="rail-card glass">
+        <div class="tag">[ <b>Catatan</b> ]</div>
+        <p>Trim hening hanya memberi saran titik potong. Operator tetap memeriksa sebelum ekspor.</p>
+      </div>
+    </div>
+
+    <div class="rail-page" id="rail-rekaman">
+      <div class="rail-card glass">
+        <div class="tag">[ <b>Penyimpanan</b> ]</div>
+        <h3 id="storage-title">—</h3>
+        <p id="storage-text">Memuat daftar rekaman lokal…</p>
+      </div>
+      <div class="rail-card glass">
+        <div class="tag">[ <b>Terakhir Diedit</b> ]</div>
+        <h3>Editor belum berfungsi</h3>
+        <p>Rekaman WAV tersimpan utuh dan bisa dibuka di aplikasi lain dulu.</p>
+        <button class="btn" style="margin-top:14px;width:100%" data-goto="editor">Buka di Editor</button>
+      </div>
+    </div>
+
+    <div class="rail-page" id="rail-terjadwal">
+      <div class="rail-card glass">
+        <div class="tag">[ <b>Pengingat</b> ]</div>
+        <h3>Siapkan 15 menit sebelum kajian</h3>
+        <p>Colok receiver, cek meter, isi judul, lalu tekan Mulai Rekam Lokal.</p>
+      </div>
+      <div class="rail-card glass">
+        <div class="tag">[ <b>Catatan</b> ]</div>
+        <p>Jadwal tidak menyiarkan sendiri. Tombol Mulai tetap di tangan operator.</p>
+      </div>
+    </div>
+
+    <div class="rail-page" id="rail-pengaturan">
+      <div class="rail-card glass">
+        <div class="tag">[ <b>Keamanan</b> ]</div>
+        <h3>Rahasia tetap di laptop</h3>
+        <p>Aplikasi tidak meminta atau menyimpan kata sandi AzuraCast maupun Stream Key Telegram di tahap ini.</p>
+      </div>
+      <div class="rail-card glass">
+        <div class="tag">[ <b>Tentang</b> ]</div>
+        <div style="margin-top:8px">
+          <div class="kv"><span>Aplikasi</span><b>SiarKajian</b></div>
+          <div class="kv"><span>Platform</span><b>Windows · Tauri + Rust</b></div>
+          <div class="kv"><span>Status</span><b>Tahap 1 — rekaman lokal</b></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ===== bar bawah ===== -->
+  <footer class="bottombar glass">
+    <div class="timer-block">
+      <div class="tag">[ <b>Timer</b> ]</div>
+      <div class="timer" style="margin-top:5px"><span id="timer">00:00</span><small id="timer-sec">:00</small></div>
+    </div>
+    <div class="bottom-meta">
+      <div><b id="bottom-title">Kajian</b> · <span id="bottom-speaker">—</span></div>
+      <div class="mono" id="bottom-file">Belum merekam · <span id="bottom-size">0,0 MB</span></div>
+      <div class="bottom-progress"><i id="bottom-progress-fill"></i></div>
+    </div>
+    <div class="transport">
+      <span class="photo-credit">Foto latar: <a href="https://unsplash.com/photos/QDPo00WyGXg" target="_blank" rel="noopener">Chris Barbalis</a>, <a href="https://unsplash.com/photos/8UduFQnQ718" target="_blank" rel="noopener">Héctor J. Rivas</a>, <a href="https://unsplash.com/photos/PXXtq6bp6cs" target="_blank" rel="noopener">Tobias Tullius</a>, <a href="https://unsplash.com/photos/sqL5xItVgpg" target="_blank" rel="noopener">Gez Xavier Mansfield</a>, <a href="https://unsplash.com/photos/bDTCJgdQPBM" target="_blank" rel="noopener">Ciprian Boiciuc</a> via Unsplash</span>
+      <span class="mock-label"><span id="app-label">SiarKajian</span> · <span class="clock" id="clock">--:--:--</span><br><span id="app-sublabel">AzuraCast &amp; Telegram belum terhubung</span></span>
+      <button class="t-btn" aria-label="Tandai bab" id="btn-mark-2" data-tip="Tandai bab (M)">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>
+      </button>
+      <button class="t-btn main" id="btn-transport" aria-label="Mulai atau berhenti" data-tip="Mulai / Berhenti">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" id="transport-icon"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+    </div>
+  </footer>
+</div>
+
+<div class="toast-wrap" id="toast-wrap" aria-live="polite"></div>
+<div class="modal-back" id="modal-back">
+  <div class="modal-card glass" role="dialog" aria-modal="true">
+    <div class="tag">[ <b id="modal-tag">Konfirmasi</b> ]</div>
+    <h3 id="modal-title">Berhenti sekarang?</h3>
+    <p id="modal-text"></p>
+    <div class="export-bar" id="modal-bar-wrap" style="display:none"><i id="modal-bar"></i></div>
+    <div id="modal-actions" style="display:flex;gap:10px;margin-top:22px">
+      <button class="btn" id="modal-cancel" style="flex:1">Batal</button>
+      <button class="btn lime" id="modal-ok" style="flex:1">Ya, berhenti</button>
+    </div>
+  </div>
+</div>
+<style>
+  .rec-row{display:flex;align-items:center;gap:15px;padding:14px 16px;border-radius:13px}
+  .rec-row:hover{background:rgba(238,246,238,.045)}
+  .rec-cover{width:48px;height:48px;border-radius:12px;flex:none;display:grid;place-items:center;color:#eef3ec;
+    background:linear-gradient(150deg,rgba(181,217,126,.34),rgba(74,116,88,.30));border:1px solid rgba(238,246,238,.12)}
+  .rec-cover.violet{background:linear-gradient(150deg,rgba(157,139,216,.36),rgba(84,72,128,.30))}
+  .rec-main{min-width:0;flex:1}
+  .rec-main b{font-size:15px;font-weight:720;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rec-main small{color:var(--muted);font-size:12.5px}
+  .rec-wave{display:flex;align-items:center;gap:2px;width:150px;flex:none}
+  .rec-wave i{flex:1;background:rgba(181,217,126,.55);border-radius:2px;min-height:3px}
+  .rec-meta{font-family:var(--mono);font-size:11.5px;color:var(--muted);text-align:right;flex:none;line-height:1.6}
+  .status-chip{font:700 10.5px var(--mono);letter-spacing:.08em;padding:4px 9px;border-radius:99px;flex:none;
+    border:1px solid rgba(181,217,126,.4);color:var(--lime)}
+  .status-chip.draft{border-color:rgba(226,168,92,.45);color:var(--amber)}
+  .sched-row{display:flex;gap:14px;padding:14px 2px;border-bottom:1px solid rgba(238,246,238,.07)}
+  .sched-row:last-child{border-bottom:none}
+  .sched-date{width:54px;flex:none;text-align:center;border-radius:12px;padding:8px 0;
+    background:rgba(238,246,238,.05);border:1px solid rgba(238,246,238,.09)}
+  .sched-date b{font-size:19px;display:block;line-height:1}
+  .sched-date small{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.12em}
+  .sched-row h4{font-size:14.5px;font-weight:720}
+  .sched-row p{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.5}
+</style>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(s){ return document.querySelector(s); };
+  var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+
+  /* ---------- data contoh ---------- */
+  var recordings = [
+    {t:"Keutamaan Kalimat yang Baik", s:"Ust. Contoh Pemateri", d:"14 Des 2026", dur:"42:18", size:"228 MB", st:"DRAF", cls:"draft"},
+    {t:"Adab Menuntut Ilmu", s:"Ust. Contoh Pemateri", d:"7 Des 2026", dur:"51:04", size:"276 MB", st:"MP3 SIAP", cls:""},
+    {t:"Sabar dalam Ujian", s:"Ust. Contoh Kedua", d:"30 Nov 2026", dur:"38:47", size:"209 MB", st:"MP3 SIAP", cls:""},
+    {t:"Menjaga Lisan di Majelis", s:"Ust. Contoh Pemateri", d:"23 Nov 2026", dur:"45:31", size:"246 MB", st:"MP3 SIAP", cls:""},
+    {t:"Keutamaan Shalat Berjamaah", s:"Ust. Contoh Ketiga", d:"16 Nov 2026", dur:"40:12", size:"217 MB", st:"DRAF", cls:"draft"},
+    {t:"Birrul Walidain", s:"Ust. Contoh Kedua", d:"9 Nov 2026", dur:"47:56", size:"259 MB", st:"MP3 SIAP", cls:""}
+  ];
+  function miniWave(seed){
+    var out = "";
+    for(var i=0;i<26;i++){
+      var h = 4 + Math.abs(Math.sin(seed*3.7 + i*1.31)) * 20;
+      out += '<i style="height:' + h.toFixed(0) + 'px"></i>';
+    }
+    return out;
+  }
+  var recFilter = "all";
+  function renderRecordings(filter){
+    var list = $("#rec-list");
+    var shown = recordings.filter(function(r){
+      if(recFilter !== "all" && r.st !== recFilter) return false;
+      if(!filter) return true;
+      return (r.t + " " + r.s).toLowerCase().indexOf(filter.toLowerCase()) >= 0;
+    });
+    var rows = shown.map(function(r, idx){
+      var realIdx = recordings.indexOf(r);
+      return '<div class="rec-row" data-rec="' + realIdx + '" tabindex="0" data-tip="Klik untuk memuat ke pemutar">' +
+        '<div class="rec-cover' + (idx % 3 === 1 ? " violet" : "") + '">' +
+          '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>' +
+        '<div class="rec-main"><b>' + r.t + '</b><small>' + r.s + ' · ' + r.d + '</small></div>' +
+        '<div class="rec-wave">' + miniWave(idx + 2) + '</div>' +
+        '<span class="status-chip ' + r.cls + '">' + r.st + '</span>' +
+        '<div class="rec-meta">' + r.dur + '<br>' + r.size + '</div>' +
+        '<button class="btn" data-goto="editor" style="padding:8px 13px">Editor</button>' +
+      '</div>';
+    }).join("");
+    list.innerHTML = rows || '<p style="padding:22px;color:var(--muted);font-size:14px">Tidak ada rekaman yang cocok. </p>';
+    var cnt = $("#rec-count");
+    if(cnt) cnt.textContent = shown.length + " dari " + recordings.length + " rekaman contoh";
+    bindGoto();
+    if(window.__bindRecRows) window.__bindRecRows();
+  }
+
+  var schedules = [];
+  $("#sched-list").innerHTML = '<p style="padding:14px 2px;color:var(--muted);font-size:13.5px">Belum ada jadwal. Fitur jadwal belum berfungsi di tahap ini.</p>';
+  var drafts = [];
+  $("#draft-list").innerHTML = '<p style="padding:14px 2px;color:var(--muted);font-size:13.5px">Belum ada draf editor.</p>';
+
+  /* ---------- pindah halaman ---------- */
+  function goto(page){
+    $$(".page").forEach(function(el){ el.classList.toggle("on", el.id === "page-" + page); });
+    $$(".rail-page").forEach(function(el){ el.classList.toggle("on", el.id === "rail-" + page); });
+    $$(".bg").forEach(function(el){ el.classList.toggle("on", el.getAttribute("data-bg") === page); });
+    $$(".nav-item").forEach(function(el){ el.classList.toggle("active", el.getAttribute("data-page") === page); });
+    moveIndicator(page);
+    if(location.hash !== "#" + page) history.replaceState(null, "", "#" + page);
+  }
+  function moveIndicator(page){
+    var ind = $("#nav-indicator");
+    var active = document.querySelector('.nav-capsule .nav-item[data-page="' + page + '"]');
+    if(!ind || !active){ if(ind) ind.style.opacity = "0"; return; }
+    ind.style.opacity = "1";
+    ind.style.height = active.offsetHeight + "px";
+    ind.style.transform = "translateY(" + (active.offsetTop - 7) + "px)";
+  }
+  function bindGoto(){
+    $$("[data-goto]").forEach(function(el){
+      el.onclick = function(){ goto(el.getAttribute("data-goto")); };
+    });
+  }
+  $$(".nav-item").forEach(function(el){
+    el.addEventListener("click", function(){ goto(el.getAttribute("data-page")); });
+  });
+  bindGoto();
+  renderRecordings("");
+  $("#search").addEventListener("input", function(e){ renderRecordings(e.target.value); });
+
+  /* sakelar ditangani blok interaktif di bawah */
+
+  /* ---------- nama berkas mengikuti judul ---------- */
+  $("#title-input").addEventListener("input", function(e){
+    var slug = e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "kajian";
+    var name = "2026-12-14_" + slug + ".wav";
+    $("#file-name").textContent = name;
+    $("#bottom-title").textContent = e.target.value || "Kajian";
+    $("#bottom-file").firstChild.textContent = name + " · ";
+  });
+
+  /* ---------- meter ---------- */
+  var SEG = 44, segEls = [], segWrap = $("#segments");
+  for(var i=0;i<SEG;i++){
+    var s = document.createElement("i");
+    if(i >= SEG - 4) s.dataset.zone = "hot";
+    else if(i >= SEG - 10) s.dataset.zone = "warn";
+    segWrap.appendChild(s); segEls.push(s);
+  }
+  var gain = 0.62, level = 0, peak = -Infinity, running = false;
+  var waveHist = []; for(var wh=0;wh<72;wh++) waveHist.push(5);
+  var liveBars = [], liveWave = $("#live-wave");
+  for(var w=0;w<72;w++){
+    var wb = document.createElement("i");
+    wb.style.cssText = "flex:1;border-radius:2px;background:linear-gradient(180deg,rgba(207,230,164,.9),rgba(140,180,100,.55));height:5px;opacity:.4;transition:none";
+    liveWave.appendChild(wb); liveBars.push(wb);
+  }
+  $("#gain").addEventListener("input", function(e){
+    gain = e.target.value / 100;
+    $("#gain-val").textContent = "+" + (gain * 10).toFixed(1).replace(".", ",") + " dB";
+  });
+  function meterTick(){
+    var target = running ? (0.35 + Math.random() * 0.55) * (0.45 + gain) : 0;
+    level += (target - level) * 0.35;
+    var db = level <= 0.001 ? -60 : Math.max(-60, 20 * Math.log10(level));
+    var lit = Math.round(((db + 60) / 60) * SEG);
+    segEls.forEach(function(el, idx){
+      var on = idx < lit;
+      el.className = on ? ("lit" + (el.dataset.zone ? " " + el.dataset.zone : "")) : "";
+    });
+    $("#db-val").textContent = db <= -59.5 ? "−60" : "−" + Math.abs(db).toFixed(0);
+    if(running && db > peak){
+      peak = db;
+      $("#peak-val").textContent = "−" + Math.abs(peak).toFixed(1).replace(".", ",");
+    }
+    $("#clip-badge").classList.toggle("hot", running && db > -1.2);
+    waveHist.push(running ? Math.min(54, 10 + level * 95 + Math.random() * 10) : 5);
+    waveHist.shift();
+    liveBars.forEach(function(bar, idx){
+      bar.style.height = waveHist[idx].toFixed(0) + "px";
+      bar.style.opacity = running ? 0.95 : 0.4;
+    });
+    requestAnimationFrame(function(){ setTimeout(meterTick, 70); });
+  }
+  meterTick();
+
+  /* ---------- log ---------- */
+  function clock(){
+    var d = new Date();
+    return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+  }
+  function addLog(html){
+    var item = document.createElement("div");
+    item.className = "log-item";
+    item.innerHTML = "<time>" + clock() + "</time><span>" + html + "</span>";
+    var list = $("#log-list");
+    list.insertBefore(item, list.firstChild);
+    while(list.children.length > 6) list.removeChild(list.lastChild);
+  }
+
+  /* ---------- mulai / berhenti ---------- */
+  var startedAt = 0, timerId = null, markCount = 0;
+  function setBranch(key, stateText, stateCls, detail, sideText, dotCls){
+    var st = $("#state-" + key);
+    st.className = "b-state " + stateCls;
+    st.innerHTML = '<span class="dot ' + dotCls + '"></span>' + stateText;
+    if(detail) $("#detail-" + key).textContent = detail;
+    $("#side-" + key).textContent = sideText;
+    $("#side-dot-" + key).className = "dot " + dotCls;
+  }
+  function fmt(sec){
+    var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = Math.floor(sec % 60);
+    return { main: ("0" + h).slice(-2) + ":" + ("0" + m).slice(-2), sec: ":" + ("0" + s).slice(-2) };
+  }
+  function tickTimer(){
+    var sec = (Date.now() - startedAt) / 1000;
+    var f = fmt(sec);
+    $("#timer").textContent = f.main;
+    $("#timer-sec").textContent = f.sec;
+    $("#bottom-size").textContent = (sec * 0.09).toFixed(1).replace(".", ",") + " MB";
+  }
+  function start(){
+    running = true;
+    document.body.classList.add("is-live");
+    for(var wh2=0;wh2<72;wh2++) waveHist[wh2] = 12 + Math.abs(Math.sin(wh2*0.55)*0.6 + Math.sin(wh2*0.13)*0.4) * 36; peak = -Infinity; markCount = 0;
+    startedAt = Date.now();
+    timerId = setInterval(tickTimer, 250); tickTimer();
+    var btn = $("#btn-start");
+    btn.classList.add("stop");
+    $("#btn-start-text").textContent = "Berhenti";
+    $("#transport-icon").innerHTML = '<path d="M7 7h10v10H7z"/>';
+    var badge = $("#live-badge");
+    badge.textContent = "LIVE";
+    badge.style.color = "#fff"; badge.style.background = "var(--red)"; badge.style.borderColor = "var(--red)";
+    setBranch("rec", "Merekam", "state-rec", "WAV lokal berjalan. Internet putus tidak menghentikan rekaman.", "Merekam", "rec");
+    if(branchOn.radio) setBranch("radio", "Menghubungkan…", "state-wait", "Menyambung ke server AzuraCast…", "Sambung…", "wait");
+    if(branchOn.tele) setBranch("tele", "Menghubungkan…", "state-wait", "Mengirim poster dan audio ke Telegram…", "Sambung…", "wait");
+    addLog("<b>Sesi dimulai.</b> Rekaman lokal berjalan lebih dulu.");
+    setTimeout(function(){
+      if(!running || !branchOn.radio) return;
+      setBranch("radio", "Terhubung", "state-live", "Siaran radio berjalan, 96 kbps.", "Live", "on");
+      $("#rail-radio-title").textContent = "Siaran berjalan";
+      $("#rail-listeners").textContent = "37 contoh";
+      addLog("Radio AzuraCast <b>terhubung</b>.");
+    }, 1400);
+    setTimeout(function(){
+      if(!running || !branchOn.tele) return;
+      setBranch("tele", "Terhubung", "state-live", "Live stream Telegram berjalan dengan poster kajian.", "Live", "on");
+      $("#rail-tele-title").textContent = "Live di kanal";
+      addLog("Telegram <b>terhubung</b>, poster tampil.");
+    }, 2300);
+  }
+  function stop(){
+    running = false;
+    document.body.classList.remove("is-live");
+    clearInterval(timerId);
+    var btn = $("#btn-start");
+    btn.classList.remove("stop");
+    $("#btn-start-text").textContent = "Mulai Live + Rekam";
+    $("#transport-icon").innerHTML = '<path d="M8 5v14l11-7z"/>';
+    var badge = $("#live-badge");
+    badge.textContent = "STANDBY";
+    badge.style.color = ""; badge.style.background = ""; badge.style.borderColor = "";
+    setBranch("rec", "Siap merekam", "state-ready", "Rekaman terakhir tersimpan di laptop. ", "Siap", "");
+    setBranch("radio", "Siap terhubung", "state-ready", "Preset tersimpan. Pendengar radio mendengar siaran yang sama.", "Siap", "");
+    setBranch("tele", "Menunggu Stream Key", "state-ready", "Stream Key ditempel per sesi, tidak disimpan.", "Siap", "");
+    $("#rail-radio-title").textContent = "Preset siap";
+    $("#rail-listeners").textContent = "—";
+    $("#rail-tele-title").textContent = "Poster kajian siap";
+    $("#db-val").textContent = "−60";
+    addLog("<b>Sesi selesai.</b> Rekaman tersimpan, siap diedit.");
+  }
+  $("#btn-start").addEventListener("click", function(){ running ? confirmStop() : start(); });
+  $("#btn-transport").addEventListener("click", function(){
+    if(running){ confirmStop(); }
+    else if(playerRec){ togglePlayer(); }
+    else { start(); }
+  });
+  function mark(){
+    if(!running){ addLog("Tandai hanya saat sesi berjalan."); toast("Tandai hanya saat sesi berjalan."); return; }
+    markCount++;
+    var f = fmt((Date.now() - startedAt) / 1000);
+    addLog("Penanda bab " + markCount + " pada <b>" + f.main + f.sec + "</b>.");
+    var wrap = $("#session-marks");
+    if(markCount === 1) wrap.innerHTML = "";
+    var chip = document.createElement("button");
+    chip.className = "status-chip mark-chip";
+    chip.setAttribute("data-tip", "Klik untuk membuka di editor");
+    chip.textContent = f.main + f.sec + " · Bab " + markCount;
+    chip.addEventListener("click", function(){
+      goto("editor");
+      seekEditor(Math.min(0.89, 0.07 + markCount * 0.12));
+      toast("Penanda bab " + markCount + " dibuka di editor. ");
+    });
+    wrap.appendChild(chip);
+    toast("Penanda bab " + markCount + " pada " + f.main + f.sec + ".");
+  }
+  $("#btn-mark").addEventListener("click", mark);
+  $("#btn-mark-2").addEventListener("click", mark);
+
+  /* ---------- waveform editor ---------- */
+  var wave = $("#wave"), bars = [];
+  for(var j=0;j<110;j++){
+    var b = document.createElement("i");
+    var h = 12 + Math.abs(Math.sin(j * 0.55) * 0.6 + Math.sin(j * 0.13) * 0.4) * 78;
+    b.style.cssText = "flex:1;border-radius:2px;background:rgba(181,217,126,.5);height:" + h.toFixed(0) + "%";
+    wave.appendChild(b); bars.push(b);
+  }
+  var playing = false, playPos = 177/2538, playId = null;
+  var trimL = 177/2538, trimR = 2259/2538, EDITOR_TOTAL = 42 * 60 + 18;
+  function setPlayhead(){
+    $("#playhead").style.left = (playPos * 100) + "%";
+    var total = 42 * 60 + 18, cur = Math.floor(playPos * total);
+    $("#editor-time").textContent = ("0" + Math.floor(cur / 60)).slice(-2) + ":" + ("0" + cur % 60).slice(-2);
+    bars.forEach(function(bar, idx){
+      bar.style.background = (idx / bars.length) < playPos ? "rgba(207,230,164,.95)" : "rgba(181,217,126,.5)";
+    });
+  }
+  setPlayhead();
+  function seekEditor(pos){
+    playPos = Math.max(trimL, Math.min(trimR, pos));
+    setPlayhead();
+  }
+  function toggleEditorPlay(){
+    playing = !playing;
+    $("#editor-play").innerHTML = playing
+      ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>'
+      : '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+    if(playing){
+      playId = setInterval(function(){
+        playPos += 0.0016;
+        if(playPos >= trimR){ playPos = trimL; }
+        setPlayhead();
+      }, 90);
+    } else {
+      clearInterval(playId);
+    }
+  }
+  $("#editor-play").addEventListener("click", toggleEditorPlay);
+
+
+  /* ================= lapisan interaktif ================= */
+  var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var branchOn = { rec:true, radio:true, tele:true };
+  var playerRec = null, playerPlaying = false, playerPos = 0, playerId = null;
+
+  function toast(msg){
+    var wrap = $("#toast-wrap");
+    var el = document.createElement("div");
+    el.className = "toast";
+    el.textContent = msg;
+    wrap.appendChild(el);
+    while(wrap.children.length > 3) wrap.removeChild(wrap.firstChild);
+    setTimeout(function(){ el.classList.add("out"); }, 3200);
+    setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 3650);
+  }
+  function bumpBadge(id){
+    var b = $(id); if(!b) return;
+    b.classList.add("bump");
+    setTimeout(function(){ b.classList.remove("bump"); }, 340);
+  }
+
+  /* background parallax + kilau kaca mengikuti mouse */
+  if(!reducedMotion){
+    var rafPending = false, lastX = 0, lastY = 0;
+    document.addEventListener("pointermove", function(e){
+      lastX = e.clientX; lastY = e.clientY;
+      if(rafPending) return;
+      rafPending = true;
+      requestAnimationFrame(function(){
+        rafPending = false;
+        var nx = lastX / window.innerWidth - 0.5;
+        var ny = lastY / window.innerHeight - 0.5;
+        $$(".bg").forEach(function(bg){
+          bg.style.setProperty("--px", (-nx * 16).toFixed(1) + "px");
+          bg.style.setProperty("--py", (-ny * 11).toFixed(1) + "px");
+        });
+        var fog = document.querySelector(".fog");
+        if(fog) fog.style.transform = "translate3d(" + (nx * 22).toFixed(1) + "px," + (ny * 14).toFixed(1) + "px,0)";
+      });
+    });
+    $$(".glass").forEach(function(card){
+      card.addEventListener("pointermove", function(e){
+        var r = card.getBoundingClientRect();
+        card.style.setProperty("--mx", ((e.clientX - r.left) / r.width * 100).toFixed(1) + "%");
+        card.style.setProperty("--my", ((e.clientY - r.top) / r.height * 100).toFixed(1) + "%");
+      });
+    });
+  }
+
+  /* sakelar cabang: ubah status node, kartu, panel kanan */
+  var branchNames = { rec:"Rekaman lokal", radio:"Radio AzuraCast", tele:"Telegram" };
+  function applyBranch(key){
+    var on = branchOn[key];
+    var card = $("#branch-" + key);
+    if(card) card.classList.toggle("off", !on);
+    var nodeMap = { rec:0, radio:2, tele:3 };
+    var node = $("#node-" + nodeMap[key]);
+    if(node) node.classList.toggle("dim", !on);
+    if(!on){
+      setBranch(key, "Dimatikan operator", "state-off", "Cabang ini tidak ikut sesi. Sakelar bisa dinyalakan lagi.", "Mati", "");
+      if(key === "radio"){ $("#rail-radio-title").textContent = "Radio dimatikan"; $("#rail-listeners").textContent = "—"; }
+      if(key === "tele"){ $("#rail-tele-title").textContent = "Telegram dimatikan"; }
+    } else if(running && key !== "rec"){
+      setBranch(key, "Menghubungkan…", "state-wait", "Menyambung kembali…", "Sambung…", "wait");
+      setTimeout(function(){
+        if(!running || !branchOn[key]) return;
+        setBranch(key, "Terhubung", "state-live", key === "radio" ? "Siaran radio berjalan, 96 kbps." : "Live stream Telegram berjalan dengan poster kajian.", "Live", "on");
+        if(key === "radio"){ $("#rail-radio-title").textContent = "Siaran berjalan"; $("#rail-listeners").textContent = "37 contoh"; }
+        if(key === "tele"){ $("#rail-tele-title").textContent = "Live di kanal"; }
+        addLog(branchNames[key] + " <b>terhubung kembali</b>.");
+      }, 1100);
+    } else if(!running){
+      if(key === "rec") setBranch(key, "Siap merekam", "state-ready", "Tidak tergantung internet. Ruang disk cukup untuk ±14 jam.", "Siap", "");
+      if(key === "radio"){ setBranch(key, "Siap terhubung", "state-ready", "Preset tersimpan. Pendengar radio mendengar siaran yang sama.", "Siap", ""); $("#rail-radio-title").textContent = "Preset siap"; }
+      if(key === "tele"){ setBranch(key, "Menunggu Stream Key", "state-ready", "Stream Key ditempel per sesi, tidak disimpan.", "Siap", ""); $("#rail-tele-title").textContent = "Poster kajian siap"; }
+    }
+  }
+  $$("[data-sw]").forEach(function(el){
+    function flip(){
+      var key = el.getAttribute("data-sw");
+      if(key === "rec" && el.classList.contains("on")){
+        toast("Rekaman lokal selalu jalan demi keamanan arsip.");
+        return;
+      }
+      el.classList.toggle("on");
+      branchOn[key] = el.classList.contains("on");
+      el.setAttribute("aria-checked", branchOn[key] ? "true" : "false");
+      applyBranch(key);
+      toast(branchNames[key] + (branchOn[key] ? " dinyalakan." : " dimatikan."));
+      addLog(branchNames[key] + (branchOn[key] ? " dinyalakan operator." : " dimatikan operator."));
+    }
+    el.addEventListener("click", flip);
+    el.addEventListener("keydown", function(e){ if(e.key === "Enter" || e.key === " "){ e.preventDefault(); flip(); } });
+  });
+
+  /* modal konfirmasi berhenti + ringkasan sesi */
+  var modalMode = null;
+  function openModal(tag, title, text, okText, showBar){
+    $("#modal-tag").textContent = tag;
+    $("#modal-title").textContent = title;
+    $("#modal-text").innerHTML = text;
+    $("#modal-ok").textContent = okText;
+    $("#modal-bar-wrap").style.display = showBar ? "block" : "none";
+    $("#modal-actions").style.display = showBar ? "none" : "flex";
+    $("#modal-back").classList.add("on");
+  }
+  function closeModal(){ $("#modal-back").classList.remove("on"); modalMode = null; }
+  function confirmStop(){
+    modalMode = "stop";
+    var f = fmt((Date.now() - startedAt) / 1000);
+    openModal("Konfirmasi", "Berhenti sekarang?",
+      "Sesi sudah berjalan <b style='color:var(--ink)'>" + f.main + f.sec + "</b> dengan " + markCount +
+      " penanda bab. Rekaman lokal tersimpan, radio dan Telegram berhenti. ",
+      "Ya, berhenti", false);
+  }
+  $("#modal-cancel").addEventListener("click", closeModal);
+  $("#modal-back").addEventListener("click", function(e){ if(e.target === this && modalMode !== "export") closeModal(); });
+  $("#modal-ok").addEventListener("click", function(){
+    if(modalMode === "stop"){
+      var dur = fmt((Date.now() - startedAt) / 1000);
+      var marks = markCount;
+      closeModal();
+      stop();
+      bumpBadge("#badge-rekaman");
+      modalMode = "summary";
+      openModal("Ringkasan Sesi", "Sesi selesai",
+        "Durasi <b style='color:var(--ink)'>" + dur.main + dur.sec + "</b> · " + marks + " penanda bab · " +
+        "rekaman tersimpan di laptop dan siap diedit. Contoh data, belum terhubung perangkat sungguhan.",
+        "Buka Editor", false);
+      $("#modal-cancel").textContent = "Tutup";
+    } else if(modalMode === "summary"){
+      closeModal();
+      $("#modal-cancel").textContent = "Batal";
+      goto("editor");
+    }
+  });
+  var origCancel = $("#modal-cancel");
+  origCancel.addEventListener("click", function(){ origCancel.textContent = "Batal"; });
+
+  /* editor: klik waveform, seret trim, bab, alat, ekspor */
+  function fmtMS(sec){
+    sec = Math.max(0, Math.round(sec));
+    return ("0" + Math.floor(sec / 60)).slice(-2) + ":" + ("0" + sec % 60).slice(-2);
+  }
+  function renderTrim(){
+    $("#shade-l").style.width = (trimL * 100) + "%";
+    $("#shade-r").style.width = ((1 - trimR) * 100) + "%";
+    $("#line-l").style.left = (trimL * 100) + "%";
+    $("#line-r").style.right = ((1 - trimR) * 100) + "%";
+    $("#handle-l").style.left = (trimL * 100) + "%";
+    $("#handle-r").style.left = (trimR * 100) + "%";
+    var l = $("#label-l"), r = $("#label-r");
+    l.style.left = "calc(" + (trimL * 100) + "% + 8px)";
+    r.style.right = "calc(" + ((1 - trimR) * 100) + "% + 8px)";
+    l.textContent = "AWAL " + fmtMS(trimL * EDITOR_TOTAL);
+    r.textContent = "AKHIR " + fmtMS(trimR * EDITOR_TOTAL);
+    $("#insp-start").textContent = fmtMS(trimL * EDITOR_TOTAL);
+    $("#insp-end").textContent = fmtMS(trimR * EDITOR_TOTAL);
+    $("#insp-dur").textContent = fmtMS((trimR - trimL) * EDITOR_TOTAL);
+    if(playPos < trimL || playPos > trimR) playPos = trimL;
+    setPlayhead();
+  }
+  var waveWrap = $("#wave-wrap");
+  waveWrap.addEventListener("pointerdown", function(e){
+    if(e.target.classList.contains("trim-handle")) return;
+    var r = waveWrap.getBoundingClientRect();
+    seekEditor((e.clientX - r.left) / r.width);
+  });
+  function dragHandle(el, isLeft){
+    el.addEventListener("pointerdown", function(e){
+      e.preventDefault(); e.stopPropagation();
+      el.classList.add("drag");
+      el.setPointerCapture(e.pointerId);
+      function move(ev){
+        var r = waveWrap.getBoundingClientRect();
+        var pos = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
+        if(isLeft) trimL = Math.min(pos, trimR - 0.04);
+        else trimR = Math.max(pos, trimL + 0.04);
+        renderTrim();
+      }
+      function up(){
+        el.classList.remove("drag");
+        el.removeEventListener("pointermove", move);
+        el.removeEventListener("pointerup", up);
+        toast("Durasi hasil " + fmtMS((trimR - trimL) * EDITOR_TOTAL) + ". ");
+      }
+      el.addEventListener("pointermove", move);
+      el.addEventListener("pointerup", up);
+    });
+    el.addEventListener("keydown", function(e){
+      var step = e.shiftKey ? 0.02 : 0.005;
+      if(e.key === "ArrowLeft"){ if(isLeft) trimL = Math.max(0, trimL - step); else trimR = Math.max(trimL + 0.04, trimR - step); renderTrim(); }
+      if(e.key === "ArrowRight"){ if(isLeft) trimL = Math.min(trimR - 0.04, trimL + step); else trimR = Math.min(1, trimR + step); renderTrim(); }
+    });
+  }
+  dragHandle($("#handle-l"), true);
+  dragHandle($("#handle-r"), false);
+  renderTrim();
+  $$(".chapter-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      seekEditor(parseInt(btn.getAttribute("data-seek"), 10) / EDITOR_TOTAL);
+      toast("Melompat ke " + btn.textContent.trim().replace(/\s+/g, " ") + ".");
+    });
+  });
+  $$(".tool-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      $$(".tool-btn").forEach(function(b){ b.classList.remove("tool-on"); });
+      btn.classList.add("tool-on");
+      var tool = btn.getAttribute("data-tool");
+      var msg = {
+        "Potong":"Titik potong ditandai pada posisi playhead. ",
+        "Fade":"Fade masuk 0,8 dtk dan keluar 1,2 dtk diterapkan. ",
+        "Normalisasi":"Loudness diarahkan ke −14 LUFS. ",
+        "Trim Hening":"Saran trim hening ditampilkan, operator memeriksa dulu. "
+      }[tool];
+      toast(msg);
+    });
+  });
+  $$(".export-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      modalMode = "export";
+      openModal("Ekspor", "Mengekspor MP3…",
+        "MP3 192 kbps dengan tag judul, pemateri, dan tanggal. Berkas WAV asli tidak ditimpa. ",
+        "", true);
+      var bar = $("#modal-bar"), pct = 0;
+      bar.style.width = "0%";
+      var iv = setInterval(function(){
+        pct += 4 + Math.random() * 9;
+        if(pct >= 100){
+          pct = 100; clearInterval(iv);
+          setTimeout(function(){
+            closeModal();
+            toast("Ekspor MP3 selesai. Contoh, tidak ada berkas sungguhan.");
+            bumpBadge("#badge-rekaman");
+          }, 350);
+        }
+        bar.style.width = pct.toFixed(0) + "%";
+      }, 130);
+    });
+  });
+
+  /* playlist rekaman: filter, muat ke pemutar bawah, play/pause */
+  $$(".filter-chip").forEach(function(chip){
+    chip.addEventListener("click", function(){
+      $$(".filter-chip").forEach(function(c){ c.classList.remove("on"); });
+      chip.classList.add("on");
+      recFilter = chip.getAttribute("data-filter");
+      renderRecordings($("#search").value);
+    });
+  });
+  function durToSec(d){ var p = d.split(":"); return parseInt(p[0],10) * 60 + parseInt(p[1],10); }
+  function setTransportIcon(playingNow){
+    $("#transport-icon").innerHTML = playingNow
+      ? '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>'
+      : '<path d="M8 5v14l11-7z"/>';
+  }
+  function togglePlayer(){
+    if(!playerRec) return;
+    playerPlaying = !playerPlaying;
+    setTransportIcon(playerPlaying);
+    if(playerPlaying){
+      var total = durToSec(playerRec.dur);
+      playerId = setInterval(function(){
+        playerPos += 1;
+        if(playerPos >= total){ playerPos = 0; togglePlayer(); }
+        $("#bottom-progress-fill").style.width = (playerPos / total * 100).toFixed(1) + "%";
+        var f = fmt(playerPos);
+        $("#timer").textContent = f.main;
+        $("#timer-sec").textContent = f.sec;
+      }, 300);
+    } else {
+      clearInterval(playerId);
+    }
+  }
+  window.__bindRecRows = function(){
+    $$(".rec-row").forEach(function(row){
+      function load(){
+        var r = recordings[parseInt(row.getAttribute("data-rec"), 10)];
+        playerRec = r; playerPos = 0;
+        if(playerPlaying) togglePlayer();
+        $$(".rec-row").forEach(function(x){ x.classList.remove("playing"); });
+        row.classList.add("playing");
+        $("#bottom-title").textContent = r.t;
+        $("#bottom-file").firstChild.textContent = r.d + " · " + r.s + " · ";
+        $("#bottom-size").textContent = r.size + " · " + r.dur;
+        $("#bottom-progress-fill").style.width = "0%";
+        $("#timer").textContent = "00:00"; $("#timer-sec").textContent = ":00";
+        setTransportIcon(false);
+        toast("Dimuat ke pemutar: " + r.t + ". Tekan play di bar bawah.");
+      }
+      row.addEventListener("click", function(e){
+        if(e.target.closest("[data-goto]")) return;
+        load();
+      });
+      row.addEventListener("keydown", function(e){ if(e.key === "Enter") load(); });
+    });
+  };
+  window.__bindRecRows();
+
+  /* jam bar bawah + pintasan keyboard */
+  function tickClock(){
+    var d = new Date();
+    $("#clock").textContent =
+      ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + ":" + ("0" + d.getSeconds()).slice(-2);
+  }
+  tickClock(); setInterval(tickClock, 1000);
+  document.addEventListener("keydown", function(e){
+    var tag = (e.target.tagName || "").toLowerCase();
+    if(tag === "input" || tag === "textarea" || e.target.isContentEditable) return;
+    if(e.code === "Space"){
+      var editorOn = $("#page-editor").classList.contains("on");
+      if(editorOn){ e.preventDefault(); toggleEditorPlay(); }
+    }
+    if(e.key === "m" || e.key === "M"){ mark(); }
+    if(e.key === "Escape" && modalMode !== "export") closeModal();
+  });
+  window.addEventListener("resize", function(){
+    var active = document.querySelector(".nav-item.active");
+    if(active) moveIndicator(active.getAttribute("data-page"));
+  });
+  requestAnimationFrame(function(){ var a=document.querySelector(".nav-item.active"); if(a) moveIndicator(a.getAttribute("data-page")); });
+
+  /* ---------- keadaan awal dari hash / demo ---------- */
+  var initial = (location.hash || "#live").slice(1);
+  if(["live","editor","rekaman","terjadwal","pengaturan"].indexOf(initial) >= 0) goto(initial);
+  if(/[?&]demo=live/.test(location.search)){
+    start();
+    /* majukan timer untuk tangkapan layar */
+    startedAt = Date.now() - (24 * 60 + 36) * 1000;
+    tickTimer();
+  }
+})();
+</script>
+
+<script>
+/* ===== jembatan aplikasi nyata (Tauri) =====
+   Bagian yang berfungsi: perangkat mic, meter langsung, rekam
+   WAV lokal, daftar rekaman. AzuraCast/Telegram terkunci. */
+(function(){
+  "use strict";
+  var $ = function(s){ return document.querySelector(s); };
+  var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  var T = window.__TAURI__;
+  var invoke = T && T.core && T.core.invoke;
+  var listen = T && T.event && T.event.listen;
+
+  function clone(el){
+    if(!el) return null;
+    var c = el.cloneNode(true);
+    el.parentNode.replaceChild(c, el);
+    return c;
+  }
+  function toast(msg){
+    var wrap = $("#toast-wrap");
+    var el = document.createElement("div");
+    el.className = "toast"; el.textContent = msg;
+    wrap.appendChild(el);
+    while(wrap.children.length > 3) wrap.removeChild(wrap.firstChild);
+    setTimeout(function(){ el.classList.add("out"); }, 3400);
+    setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 3850);
+  }
+  function clock(){
+    var d = new Date();
+    return ("0"+d.getHours()).slice(-2) + ":" + ("0"+d.getMinutes()).slice(-2);
+  }
+  function addLog(html){
+    var list = $("#log-list"); if(!list) return;
+    var item = document.createElement("div");
+    item.className = "log-item";
+    item.innerHTML = "<time>" + clock() + "</time><span>" + html + "</span>";
+    list.insertBefore(item, list.firstChild);
+    while(list.children.length > 6) list.removeChild(list.lastChild);
+  }
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function fmtClock(sec){
+    sec = Math.max(0, Math.floor(sec));
+    var h = Math.floor(sec/3600), m = Math.floor(sec%3600/60), s = sec%60;
+    return { main: ("0"+h).slice(-2)+":"+("0"+m).slice(-2), sec: ":"+("0"+s).slice(-2) };
+  }
+  function fmtDur(sec){
+    if(sec == null || !isFinite(sec)) return "—";
+    var f = fmtClock(sec);
+    return f.main + f.sec;
+  }
+  function fmtMB(bytes){
+    return (bytes/1048576).toFixed(1).replace(".", ",") + " MB";
+  }
+  function slug(t){
+    return (t || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "kajian";
+  }
+
+  /* meter nyata: elemen mockup disembunyikan agar tick lama
+     menulis ke elemen tak terlihat, bukan melawan data asli */
+  ["db-val", "peak-val", "clip-badge"].forEach(function(id){
+    var el = document.getElementById(id);
+    if(el){
+      var holder = el.closest(".meter-peak, .meter-db, .clip") || el;
+      holder.style.display = "none";
+    }
+  });
+  var meterHead = document.querySelector(".meter-head");
+  var realDb = document.createElement("span");
+  realDb.className = "meter-db";
+  realDb.innerHTML = '<span id="db-val-real">−60</span><small> dBFS</small>';
+  meterHead.appendChild(realDb);
+  var realPeak = document.createElement("span");
+  realPeak.className = "meter-peak";
+  realPeak.innerHTML = 'PEAK <b id="peak-val-real">−∞</b> dB';
+  meterHead.insertBefore(realPeak, realDb);
+  var realClip = document.createElement("span");
+  realClip.className = "clip"; realClip.id = "clip-badge-real"; realClip.textContent = "CLIP";
+  meterHead.insertBefore(realClip, realDb);
+
+  var SEG = 44, segEls = [], segWrap = $("#segments");
+  segWrap.innerHTML = "";
+  for(var i=0;i<SEG;i++){
+    var sg = document.createElement("i");
+    if(i >= SEG-4) sg.dataset.zone = "hot";
+    else if(i >= SEG-10) sg.dataset.zone = "warn";
+    segWrap.appendChild(sg); segEls.push(sg);
+  }
+  var waveHist = [], liveBars = [], liveWave = $("#live-wave");
+  liveWave.innerHTML = "";
+  for(var w=0;w<72;w++){
+    waveHist.push(5);
+    var wb = document.createElement("i");
+    wb.style.cssText = "flex:1;border-radius:2px;background:linear-gradient(180deg,rgba(207,230,164,.9),rgba(140,180,100,.55));height:5px;opacity:.4";
+    liveWave.appendChild(wb); liveBars.push(wb);
+  }
+  var peakHold = -Infinity;
+  function onLevel(ev){
+    var p = ev && ev.payload ? ev.payload : ev;
+    if(!p) return;
+    var db = isFinite(p.peak_dbfs) ? Math.max(-60, p.peak_dbfs) : -60;
+    var lit = Math.round(((db + 60) / 60) * SEG);
+    segEls.forEach(function(el, idx){
+      el.className = idx < lit ? ("lit" + (el.dataset.zone ? " " + el.dataset.zone : "")) : "";
+    });
+    $("#db-val-real").textContent = db <= -59.5 ? "−60" : "−" + Math.abs(db).toFixed(0);
+    if(db > peakHold){
+      peakHold = db;
+      $("#peak-val-real").textContent = "−" + Math.abs(peakHold).toFixed(1).replace(".", ",");
+    }
+    $("#clip-badge-real").classList.toggle("hot", !!p.clipping);
+    var amp = Math.pow(10, db / 20);
+    waveHist.push(Math.min(54, 5 + amp * 52));
+    waveHist.shift();
+    liveBars.forEach(function(bar, idx){
+      bar.style.height = waveHist[idx].toFixed(0) + "px";
+      bar.style.opacity = recording ? 0.95 : 0.65;
+    });
+  }
+
+  /* gain nyata: slider 0..100 -> -10..+10 dB */
+  var gainEl = clone($("#gain"));
+  gainEl.value = 50;
+  function gainDb(){ return (Number(gainEl.value) - 50) / 5; }
+  function paintGain(){
+    var db = gainDb();
+    $("#gain-val").textContent = (db >= 0 ? "+" : "−") + Math.abs(db).toFixed(1).replace(".", ",") + " dB";
+  }
+  paintGain();
+  gainEl.addEventListener("input", function(){
+    paintGain();
+    if(invoke) invoke("set_gain", { gainDb: gainDb() }).catch(function(){});
+  });
+
+  /* judul/pemateri -> nama berkas pratinjau */
+  var titleEl = clone($("#title-input"));
+  var speakerEl = $("#speaker-input");
+  function paintFilePreview(){
+    if(recording) return;
+    var d = new Date();
+    var stamp = d.getFullYear() + "-" + ("0"+(d.getMonth()+1)).slice(-2) + "-" + ("0"+d.getDate()).slice(-2);
+    $("#file-name").textContent = stamp + "_" + slug(titleEl.value) + ".wav";
+    $("#bottom-title").textContent = titleEl.value || "Kajian";
+    $("#bottom-speaker").textContent = speakerEl.value || "—";
+  }
+  titleEl.addEventListener("input", paintFilePreview);
+  speakerEl.addEventListener("input", paintFilePreview);
+  paintFilePreview();
+
+  /* sakelar cabang terkunci */
+  $$("[data-sw]").forEach(function(el){
+    var c = clone(el);
+    var key = c.getAttribute("data-sw");
+    c.setAttribute("aria-checked", key === "rec" ? "true" : "false");
+    c.addEventListener("click", function(){
+      toast(key === "rec"
+        ? "Rekaman lokal selalu jalan demi keamanan arsip."
+        : "Cabang ini terkunci: belum terhubung, tidak menyiarkan apa pun.");
+    });
+  });
+  function setSide(key, text, dotCls){
+    var b = $("#side-" + key); if(b) b.textContent = text;
+    var d = $("#side-dot-" + key); if(d) d.className = "dot " + dotCls;
+  }
+  setSide("radio", "Terkunci", "");
+  setSide("tele", "Terkunci", "");
+  setSide("rec", "Siap", "");
+
+  /* editor/ekspor belum berfungsi: jujur, bukan pura-pura */
+  $$(".export-btn, .tool-btn, .chapter-btn").forEach(function(el){
+    var c = clone(el);
+    c.addEventListener("click", function(){
+      toast("Editor belum berfungsi di tahap ini. Rekaman WAV tetap tersimpan utuh.");
+    });
+  });
+  var editorPlay = clone($("#editor-play"));
+  if(editorPlay) editorPlay.addEventListener("click", function(){
+    toast("Pemutaran editor belum berfungsi di tahap ini.");
+  });
+
+  /* daftar rekaman nyata */
+  var recordings = [], recFilter = "all";
+  function renderRecordings(){
+    var q = ($("#search") && $("#search").value || "").toLowerCase();
+    var shown = recordings.filter(function(r){
+      if(recFilter === "MP3 SIAP" && r.kind !== "MP3") return false;
+      if(recFilter === "DRAF" && r.kind !== "WAV") return false;
+      return !q || (r.title + " " + r.file_name).toLowerCase().indexOf(q) >= 0;
+    });
+    var list = $("#rec-list");
+    if(!recordings.length){
+      list.innerHTML = '<p style="padding:22px;color:var(--muted);font-size:14px">Belum ada rekaman lokal. Tekan Mulai Rekam Lokal untuk membuat yang pertama.</p>';
+    } else if(!shown.length){
+      list.innerHTML = '<p style="padding:22px;color:var(--muted);font-size:14px">Tidak ada rekaman yang cocok.</p>';
+    } else {
+      list.innerHTML = shown.map(function(r, idx){
+        var date = new Date(r.modified_unix * 1000);
+        var dateText = date.toLocaleDateString("id-ID", { day:"numeric", month:"short", year:"numeric" });
+        return '<div class="rec-row" data-rec="' + recordings.indexOf(r) + '" tabindex="0">' +
+          '<div class="rec-cover' + (idx % 3 === 1 ? " violet" : "") + '">' +
+          '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>' +
+          '<div class="rec-main"><b>' + esc(r.title) + '</b><small>' + esc(r.file_name) + ' · ' + dateText + '</small></div>' +
+          '<span class="status-chip' + (r.kind === "WAV" ? " draft" : "") + '">' + esc(r.kind) + '</span>' +
+          '<div class="rec-meta">' + fmtDur(r.duration_seconds) + '<br>' + fmtMB(r.size_bytes) + '</div>' +
+          '</div>';
+      }).join("");
+      $$(".rec-row").forEach(function(row){
+        row.addEventListener("click", function(){
+          var r = recordings[Number(row.getAttribute("data-rec"))];
+          if(!r) return;
+          $("#bottom-title").textContent = r.title;
+          $("#bottom-file").firstChild.textContent = r.file_name + " · ";
+          $("#bottom-size").textContent = fmtMB(r.size_bytes) + " · " + fmtDur(r.duration_seconds);
+          toast("Pemutaran di aplikasi belum berfungsi. Berkas: " + r.file_name);
+        });
+      });
+    }
+    $("#rec-count").textContent = shown.length + " dari " + recordings.length + " rekaman lokal";
+    $("#badge-rekaman").textContent = recordings.length;
+    var total = recordings.reduce(function(a, r){ return a + r.size_bytes; }, 0);
+    $("#storage-title").textContent = recordings.length + " rekaman · " + fmtMB(total);
+    $("#storage-text").textContent = recordings.length
+      ? "Terbaru: " + recordings[0].file_name
+      : "Belum ada rekaman. Folder dibuat otomatis saat rekaman pertama.";
+  }
+  var searchEl = clone($("#search"));
+  if(searchEl) searchEl.addEventListener("input", renderRecordings);
+  $$(".filter-chip").forEach(function(chip){
+    var c = clone(chip);
+    c.addEventListener("click", function(){
+      $$(".filter-chip").forEach(function(x){ x.classList.remove("on"); });
+      c.classList.add("on");
+      recFilter = c.getAttribute("data-filter");
+      renderRecordings();
+    });
+  });
+  function refreshRecordings(){
+    if(!invoke){ renderRecordings(); return Promise.resolve(); }
+    return invoke("recordings").then(function(list){
+      recordings = list || [];
+      renderRecordings();
+    }).catch(function(e){ toast("Daftar rekaman gagal dimuat: " + e); });
+  }
+
+  /* mulai / berhenti rekam nyata */
+  var recording = null, statusTimer = null, markCount = 0, lastError = "";
+  function setRecordingUi(on, info){
+    var btn = $("#btn-start");
+    btn.classList.toggle("stop", on);
+    $("#btn-start-text").textContent = on ? "Berhenti" : "Mulai Rekam Lokal";
+    $("#transport-icon").innerHTML = on
+      ? '<path d="M7 7h10v10H7z"/>'
+      : '<path d="M8 5v14l11-7z"/>';
+    var badge = $("#live-badge");
+    badge.textContent = on ? "MEREKAM" : "STANDBY";
+    badge.style.color = on ? "#fff" : "";
+    badge.style.background = on ? "var(--red)" : "";
+    badge.style.borderColor = on ? "var(--red)" : "";
+    document.body.classList.toggle("is-live", on);
+    var st = $("#state-rec");
+    st.className = "b-state " + (on ? "state-rec" : "state-ready");
+    st.innerHTML = '<span class="dot' + (on ? " rec" : "") + '"></span>' + (on ? "Merekam" : "Siap merekam");
+    $("#detail-rec").textContent = on
+      ? "WAV lokal berjalan: " + (info && info.file_name || "")
+      : "Tidak tergantung internet. Tersimpan di folder rekaman laptop ini.";
+    setSide("rec", on ? "Merekam" : "Siap", on ? "rec" : "");
+    if(on && info){
+      $("#file-name").textContent = info.file_name;
+      $("#bottom-file").firstChild.textContent = info.file_name + " · ";
+    }
+  }
+  function pollStatus(){
+    if(!invoke) return;
+    invoke("engine_status").then(function(s){
+      if(s && s.error && s.error !== lastError){
+        lastError = s.error;
+        toast(s.error);
+        addLog("<b>Peringatan:</b> " + esc(s.error));
+      }
+      if(s && s.recording){
+        recording = s.recording;
+        var f = fmtClock(s.recording.elapsed_seconds);
+        $("#timer").textContent = f.main;
+        $("#timer-sec").textContent = f.sec;
+        $("#bottom-size").textContent = fmtMB(s.recording.size_bytes) +
+          (s.recording.dropped_chunks ? " · " + s.recording.dropped_chunks + " potongan hilang" : "");
+        $("#bottom-progress-fill").style.width = Math.min(100, s.recording.elapsed_seconds / 36) + "%";
+      }
+    }).catch(function(){});
+  }
+  function startRecording(){
+    if(!invoke){ toast("Buka lewat aplikasi SiarKajian untuk merekam."); return; }
+    if(recording) return;
+    invoke("start_recording", {
+      title: titleEl.value || "Kajian",
+      speaker: speakerEl.value || ""
+    }).then(function(info){
+      recording = info; markCount = 0; peakHold = -Infinity;
+      $("#session-marks").innerHTML = '<span style="font-size:12.5px;color:var(--faint)">Belum ada penanda. Tekan Tandai saat kajian berjalan.</span>';
+      setRecordingUi(true, info);
+      addLog("<b>Rekaman lokal dimulai:</b> " + esc(info.file_name));
+      toast("Merekam ke " + info.file_name);
+      clearInterval(statusTimer);
+      statusTimer = setInterval(pollStatus, 500);
+      pollStatus();
+    }).catch(function(e){ toast("Gagal mulai rekam: " + e); });
+  }
+  var modalOk = clone($("#modal-ok"));
+  var modalCancel = clone($("#modal-cancel"));
+  var modalMode = null, pendingSummary = null;
+  function openModal(tag, title, html, okText, cancelText){
+    $("#modal-tag").textContent = tag;
+    $("#modal-title").textContent = title;
+    $("#modal-text").innerHTML = html;
+    modalOk.textContent = okText;
+    modalCancel.textContent = cancelText;
+    $("#modal-bar-wrap").style.display = "none";
+    $("#modal-actions").style.display = "flex";
+    $("#modal-back").classList.add("on");
+  }
+  function closeModal(){ $("#modal-back").classList.remove("on"); modalMode = null; }
+  modalCancel.addEventListener("click", closeModal);
+  $("#modal-back").addEventListener("click", function(e){ if(e.target === this) closeModal(); });
+  function confirmStop(){
+    if(!recording) return;
+    modalMode = "stop";
+    var f = fmtClock(recording.elapsed_seconds || 0);
+    openModal("Konfirmasi", "Berhenti merekam?",
+      "Rekaman sudah berjalan <b style='color:var(--ink)'>" + f.main + f.sec + "</b> dengan " +
+      markCount + " penanda. Berkas WAV difinalisasi dan tersimpan di laptop ini.",
+      "Ya, berhenti", "Batal");
+  }
+  modalOk.addEventListener("click", function(){
+    if(modalMode === "stop"){
+      closeModal();
+      invoke("stop_recording").then(function(sum){
+        pendingSummary = sum;
+        recording = null;
+        clearInterval(statusTimer);
+        setRecordingUi(false, null);
+        $("#bottom-size").textContent = fmtMB(sum.size_bytes);
+        addLog("<b>Rekaman selesai:</b> " + esc(sum.file_name) + " · " + fmtDur(sum.duration_seconds) +
+          (sum.dropped_chunks ? " · " + sum.dropped_chunks + " potongan hilang" : ""));
+        refreshRecordings();
+        modalMode = "summary";
+        openModal("Ringkasan Sesi", "Rekaman tersimpan",
+          "Berkas <b style='color:var(--ink)'>" + esc(sum.file_name) + "</b><br>Durasi " +
+          fmtDur(sum.duration_seconds) + " · " + fmtMB(sum.size_bytes) +
+          (sum.dropped_chunks ? "<br><b style='color:var(--amber)'>" + sum.dropped_chunks + " potongan audio hilang.</b>" : "<br>Tidak ada potongan audio hilang."),
+          "Lihat Rekaman", "Tutup");
+      }).catch(function(e){ toast("Gagal berhenti: " + e); });
+    } else if(modalMode === "summary"){
+      closeModal();
+      var nav = document.querySelector('.nav-item[data-page="rekaman"]');
+      if(nav) nav.click();
+    }
+  });
+  var btnStart = clone($("#btn-start"));
+  btnStart.addEventListener("click", function(){ recording ? confirmStop() : startRecording(); });
+  var btnTransport = clone($("#btn-transport"));
+  btnTransport.addEventListener("click", function(){ recording ? confirmStop() : startRecording(); });
+  function mark(){
+    if(!recording){ toast("Tandai hanya saat rekaman berjalan."); return; }
+    markCount++;
+    var f = fmtClock(recording.elapsed_seconds || 0);
+    var wrap = $("#session-marks");
+    if(markCount === 1) wrap.innerHTML = "";
+    var chip = document.createElement("button");
+    chip.className = "status-chip mark-chip";
+    chip.textContent = f.main + f.sec + " · Bab " + markCount;
+    chip.addEventListener("click", function(){
+      toast("Editor belum berfungsi; penanda tercatat di sesi ini saja.");
+    });
+    wrap.appendChild(chip);
+    addLog("Penanda bab " + markCount + " pada <b>" + f.main + f.sec + "</b>.");
+    toast("Penanda bab " + markCount + " pada " + f.main + f.sec + ".");
+  }
+  var btnMark = clone($("#btn-mark")); if(btnMark) btnMark.addEventListener("click", mark);
+  var btnMark2 = clone($("#btn-mark-2")); if(btnMark2) btnMark2.addEventListener("click", mark);
+  document.addEventListener("keydown", function(e){
+    var tag = (e.target.tagName || "").toLowerCase();
+    if(tag === "input" || tag === "textarea" || tag === "select") return;
+    if(e.key === "m" || e.key === "M"){ e.stopPropagation(); mark(); }
+    if(e.key === "Escape"){ e.stopPropagation(); closeModal(); }
+    if(e.code === "Space" && $("#page-editor").classList.contains("on")){
+      e.preventDefault(); e.stopPropagation();
+      toast("Pemutaran editor belum berfungsi di tahap ini.");
+    }
+  }, true);
+
+  /* perangkat + monitor */
+  function applyStatus(s){
+    if(!s) return;
+    if(s.device_name){
+      var node = document.querySelector("#node-0 small");
+      if(node) node.textContent = s.device_name;
+    }
+    if(s.format) $("#device-format").textContent = s.format;
+    if(s.error) toast(s.error);
+  }
+  function startMonitor(selector){
+    if(!invoke) return Promise.resolve();
+    return invoke("start_monitor", { selector: selector || null })
+      .then(function(s){
+        applyStatus(s);
+        addLog("Mic dipantau: <b>" + esc(s.device_name || "perangkat bawaan") + "</b> · " + esc(s.format || ""));
+        if(invoke) invoke("set_gain", { gainDb: gainDb() }).catch(function(){});
+      })
+      .catch(function(e){
+        toast("Mic tidak bisa dibuka: " + e);
+        addLog("<b>Mic gagal dibuka:</b> " + esc(String(e)));
+      });
+  }
+  function init(){
+    if(!invoke){
+      $("#app-label").textContent = "SiarKajian — pratinjau browser";
+      $("#app-sublabel").textContent = "Buka lewat aplikasi untuk mic dan rekaman";
+      var sel = $("#device-select");
+      sel.innerHTML = '<option value="">Buka lewat aplikasi SiarKajian</option>';
+      sel.disabled = true;
+      addLog("Mode pratinjau browser. Mic dan rekaman hanya di aplikasi.");
+      renderRecordings();
+      return;
+    }
+    if(listen) listen("siarkajian://level", onLevel).catch(function(){});
+    invoke("app_info").then(function(info){
+      $("#rec-folder").textContent = info.recordings_dir;
+      $("#settings-folder").textContent = info.recordings_dir;
+    }).catch(function(){});
+    invoke("list_devices").then(function(devices){
+      var sel = $("#device-select");
+      sel.innerHTML = "";
+      if(!devices.length){
+        sel.innerHTML = '<option value="">Tidak ada perangkat input terbaca</option>';
+        toast("Tidak ada perangkat input audio yang terbaca.");
+        return;
+      }
+      devices.forEach(function(d){
+        var opt = document.createElement("option");
+        opt.value = String(d.index);
+        opt.textContent = d.name + (d.is_default ? " (bawaan)" : "");
+        if(d.is_default) opt.selected = true;
+        sel.appendChild(opt);
+      });
+      sel.addEventListener("change", function(){
+        if(recording){ toast("Berhenti merekam dulu sebelum ganti perangkat."); return; }
+        peakHold = -Infinity;
+        startMonitor(sel.value);
+      });
+      var def = devices.filter(function(d){ return d.is_default; })[0] || devices[0];
+      startMonitor(String(def.index));
+    }).catch(function(e){ toast("Daftar perangkat gagal dimuat: " + e); });
+    refreshRecordings();
+    addLog("Aplikasi dibuka. Cabang AzuraCast dan Telegram <b>terkunci</b>.");
+  }
+  init();
+})();
+</script>
+
+</body>
+</html>

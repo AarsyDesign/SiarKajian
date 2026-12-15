@@ -1,0 +1,44 @@
+SiarKajian Tahap 0 — mulai di sini
+==================================
+
+Ini program uji teknis, bukan aplikasi operator. Ia tidak menyiarkan
+apa pun dan tidak meminta password AzuraCast atau Stream Key Telegram.
+
+TIDAK perlu memasang Rust, Cargo, atau Build Tools. Cukup salin tiga
+berkas ini ke satu folder di laptop pondok Windows:
+
+  siarkajian-spike.exe
+  MULAI-DISINI.bat
+  MULAI-DISINI.txt
+
+Lalu klik dua kali MULAI-DISINI.bat. Terminal bantuan terbuka,
+folder rekaman dibuat otomatis, dan daftar perangkat input audio
+langsung ditampilkan (perintah devices). Colok receiver mic
+wireless lewat converter USB-C ke USB-A data/audio sebelum atau
+sesudah membuka; bila belum terbaca, tutup terminal dan klik lagi.
+
+Perintah contoh (jalankan di folder yang sama dengan exe, ganti
+Wireless dengan potongan nama receiver mic wireless, atau pakai
+indeksnya):
+
+  Daftar perangkat:
+    .\siarkajian-spike.exe devices
+
+  Uji level meter 5 menit sambil bicara ke mic:
+    .\siarkajian-spike.exe meter --device Wireless --seconds 300
+
+  Uji rekam lokal 30 menit:
+    .\siarkajian-spike.exe record --device Wireless --out rekaman\uji-30menit.wav --seconds 1800
+
+  Uji rekam lokal 2 jam:
+    .\siarkajian-spike.exe record --device Wireless --out rekaman\uji-2jam.wav --seconds 7200
+
+  Bantuan lengkap:
+    .\siarkajian-spike.exe --help
+
+FFmpeg TIDAK dibutuhkan untuk uji devices/meter/record di atas.
+FFmpeg baru menjadi prasyarat terpisah nanti untuk cabang Telegram.
+
+Bila Windows SmartScreen menampilkan peringatan karena exe ini
+belum ditandatangani digital, pilih "More info" lalu "Run anyway"
+hanya bila berkasnya memang diterima dari Arsyad/Muse.

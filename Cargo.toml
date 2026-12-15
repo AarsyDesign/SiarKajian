@@ -1,0 +1,16 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/audio-core",
+    "crates/recorder",
+    "crates/icecast-client",
+    "crates/telegram-rtmp",
+    "crates/siarkajian-spike",
+    "crates/app-core",
+]
+# crates/editor belum jadi anggota workspace: masih penanda rencana
+# tahap 2, belum ada kode.
+
+[workspace.package]
+edition = "2021"
+license = "MIT"

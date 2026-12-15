@@ -1,0 +1,38 @@
+# Rust
+/target/
+**/target/
+Cargo.lock
+
+# Tauri / frontend
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+
+# Rekaman dan media lokal — jangan pernah masuk repo
+*.wav
+*.flac
+*.mp3
+*.m4a
+*.ogg
+*.opus
+rekaman/
+recordings/
+
+# Konfigurasi lokal dan rahasia
+.env
+.env.*
+*.local.toml
+config.local.*
+stream-key*
+*credential*
+
+# Log
+*.log
+logs/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

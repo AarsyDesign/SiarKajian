@@ -1,0 +1,12 @@
+[package]
+name = "siarkajian-spike"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+description = "Program uji teknis tahap 0 SiarKajian (CLI, bukan UI operator)"
+
+[dependencies]
+audio-core = { path = "../audio-core" }
+recorder = { path = "../recorder" }
+icecast-client = { path = "../icecast-client" }
+telegram-rtmp = { path = "../telegram-rtmp" }

@@ -1,0 +1,8 @@
+[package]
+name = "recorder"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+description = "Penulis rekaman lokal SiarKajian (WAV 16-bit tahap 0)"
+
+[dependencies]

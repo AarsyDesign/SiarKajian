@@ -1,0 +1,12 @@
+[package]
+name = "app-core"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+description = "Mesin sesi SiarKajian tahap 1: monitor mic, rekam WAV lokal, daftar rekaman"
+
+[dependencies]
+audio-core = { path = "../audio-core" }
+recorder = { path = "../recorder" }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+serde = { version = "1", features = ["derive"] }

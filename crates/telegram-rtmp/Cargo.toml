@@ -1,0 +1,8 @@
+[package]
+name = "telegram-rtmp"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+description = "Penyusun perintah FFmpeg pendamping RTMP Telegram SiarKajian (poster + AAC)"
+
+[dependencies]
