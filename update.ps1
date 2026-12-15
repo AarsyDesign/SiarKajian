@@ -1,12 +1,12 @@
 <#
 .SYNOPSIS
-  Perbarui SiarKajian tahap 0 dari folder proyek di laptop pondok.
+  Perbarui Kalam tahap 0 dari folder proyek di laptop pondok.
 
 .DESCRIPTION
   Bila folder ini adalah repo git: git pull --ff-only, lalu build dan
   pasang ulang lewat install.ps1. Bila bukan repo git (folder salinan
   manual), skrip berhenti dengan penjelasan jujur dan TIDAK mengubah
-  instalasi lama di %LOCALAPPDATA%\SiarKajian.
+  instalasi lama di %LOCALAPPDATA%\Kalam.
 
   Skrip ini tidak meminta password AzuraCast/Stream Key dan tidak
   menyiarkan apa pun.
@@ -25,7 +25,7 @@ $FolderProyek = $PSScriptRoot
 function Gagal([string]$Pesan) {
     Write-Host ""
     Write-Host "BERHENTI: $Pesan" -ForegroundColor Red
-    Write-Host "Instalasi lama di %LOCALAPPDATA%\SiarKajian tidak diubah."
+    Write-Host "Instalasi lama di %LOCALAPPDATA%\Kalam tidak diubah."
     exit 1
 }
 
@@ -34,7 +34,7 @@ if (-not (Test-Path (Join-Path $FolderProyek '.git'))) {
     Write-Host ""
     Write-Host "Artinya folder ini hasil salinan manual, jadi tidak ada yang bisa di-pull."
     Write-Host "Pilihan jujurnya:"
-    Write-Host "  1. Salin ulang folder SiarKajian terbaru ke laptop, lalu jalankan .\install.ps1 dari folder baru itu."
+    Write-Host "  1. Salin ulang folder Kalam terbaru ke laptop, lalu jalankan .\install.ps1 dari folder baru itu."
     Write-Host "  2. Atau clone repo GitHub privat siarkajian (setelah repo dibuat dan akun laptop diberi akses),"
     Write-Host "     lalu jalankan .\install.ps1 dari hasil clone. Sesudah itu update.ps1 bisa dipakai."
     Gagal "update dibatalkan karena folder bukan repo git."
@@ -85,4 +85,4 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Host ""
-Write-Host "SELESAI. SiarKajian tahap 0 sudah diperbarui dari laptop." -ForegroundColor Green
+Write-Host "SELESAI. Kalam tahap 0 sudah diperbarui dari laptop." -ForegroundColor Green

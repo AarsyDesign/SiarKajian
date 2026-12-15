@@ -1,4 +1,4 @@
-# Tahap 1 SiarKajian — aplikasi Tauri, rekaman lokal nyata
+# Tahap 1 Kalam — aplikasi Tauri, rekaman lokal nyata
 
 Dimulai 14 Desember 2026 setelah Arsyad menyetujui UI glass:
 "Oke, next lanjutkan. Ini dah oke nih". Arah UI final terkunci
@@ -25,7 +25,7 @@ karena menyilaukan.
   peak hold, penanda CLIP, gelombang langsung, gain −10..+10 dB
   yang benar-benar diterapkan ke meter dan rekaman.
 - **Rekam WAV lokal**: tombol Mulai Rekam Lokal membuat berkas
-  `Documents/SiarKajian/rekaman/YYYY-MM-DD_HHMM_judul-kajian.wav`
+  `Documents/Kalam/rekaman/YYYY-MM-DD_HHMM_judul-kajian.wav`
   (nama tidak menimpa berkas lama), timer dan ukuran berkas
   nyata, penanda bab selama sesi, Berhenti membuka konfirmasi
   lalu ringkasan (durasi, ukuran, potongan audio hilang).
@@ -105,14 +105,14 @@ Bukti 14 Desember 2026:
 
 1. Colok receiver mic wireless lewat converter USB-C ke USB-A
    data/audio.
-2. Jalankan aplikasi SiarKajian, buka Pengaturan, pastikan
+2. Jalankan aplikasi Kalam, buka Pengaturan, pastikan
    receiver terbaca di daftar Input mic dan terpilih.
 3. Bicara ke mic: meter harus bergerak, peak tidak menyentuh
    CLIP terus-menerus; atur gain bila perlu.
 4. Isi judul dan pemateri, tekan Mulai Rekam Lokal, rekam
    beberapa menit, tekan Tandai sekali, lalu Berhenti.
 5. Periksa ringkasan sesi dan halaman Rekaman: berkas WAV ada
-   di `Documents/SiarKajian/rekaman`, durasi dan ukuran masuk
+   di `Documents/Kalam/rekaman`, durasi dan ukuran masuk
    akal, tidak ada potongan audio hilang.
 6. Putar berkas WAV itu di pemutar biasa untuk memastikan
    suara utuh.

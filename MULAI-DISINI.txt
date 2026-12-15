@@ -1,4 +1,4 @@
-SiarKajian Tahap 0 — mulai di sini
+Kalam Tahap 0 — mulai di sini
 ==================================
 
 Ini program uji teknis, bukan aplikasi operator. Ia tidak menyiarkan

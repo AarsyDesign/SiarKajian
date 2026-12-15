@@ -1,9 +1,9 @@
 [package]
-name = "siarkajian"
+name = "kalam"
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
-description = "SiarKajian — aplikasi operator kajian (Tauri 2 + Rust)"
+description = "Kalam — aplikasi operator kajian (Tauri 2 + Rust)"
 
 # Workspace sendiri agar `cargo test --workspace` di akar proyek
 # (crate logika) tidak ikut membangun lapisan Tauri yang butuh
@@ -11,7 +11,7 @@ description = "SiarKajian — aplikasi operator kajian (Tauri 2 + Rust)"
 [workspace]
 
 [lib]
-name = "siarkajian_lib"
+name = "kalam_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

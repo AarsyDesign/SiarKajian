@@ -1,4 +1,4 @@
-# Plan Eksekusi SiarKajian
+# Plan Eksekusi Kalam
 
 Disusun 14 Desember 2026 atas perintah Arsyad: "Oke siapkan plannya".
 Dokumen ini adalah plan kerja yang siap dieksekusi tahap demi tahap.
@@ -126,12 +126,12 @@ Sebelum atau selama tahap 0, yang dibutuhkan dari Arsyad:
 5. **Akses admin channel Telegram** untuk memulai Live Stream dan
    mengambil Server URL + Stream Key saat uji tahap 0. Stream Key
    tidak dikirim ke chat.
-6. **Nama final aplikasi:** SiarKajian / MajelisLive / KajianCast /
-   lain. Nama kerja sementara SiarKajian.
+6. **Nama final aplikasi:** Kalam / MajelisLive / KajianCast /
+   lain. Nama kerja sementara Kalam.
 
 ## 5. Solusi sementara (sambil aplikasi dibangun)
 
-Kajian berikutnya tidak perlu menunggu SiarKajian:
+Kajian berikutnya tidak perlu menunggu Kalam:
 
 1. **AzuraCast + rekaman: BUTT** (Broadcast Using This Tool, gratis,
    Windows). Stream dan rekam bersamaan dengan bitrate berbeda,
@@ -351,7 +351,7 @@ Aturan teknis yang mengikat semua modul (dari ARSITEKTUR.md):
    (Menentukan port, mount, dan perilaku AutoDJ saat live masuk.)
 2. **Bitrate stream** yang biasa dipakai ke AzuraCast?
 3. Laptop pondok **Windows 10 atau 11**?
-4. **Nama final** aplikasi: SiarKajian / MajelisLive / KajianCast /
+4. **Nama final** aplikasi: Kalam / MajelisLive / KajianCast /
    lain?
 
 Sudah terjawab dan terkunci di plan ini: rekaman wajib lokal; alur
@@ -366,7 +366,7 @@ Temuan: Behance hampir tidak punya UI operator broadcast sungguhan;
 hasil "radio" dan "live streaming" kebanyakan aplikasi pendengar
 mobile dan dashboard gaming. Tidak ada referensi yang punya status
 tiga cabang (Rekam/AzuraCast/Telegram) atau level meter operator
-yang benar. Panel SiarKajian dirancang sendiri; referensi di bawah
+yang benar. Panel Kalam dirancang sendiri; referensi di bawah
 hanya memasok potongan layout, editor, dan bahasa visual.
 
 Peringkat referensi:
@@ -388,7 +388,7 @@ Peringkat referensi:
    recorder; ambil gayanya, bukan layout mobile-nya.
    https://www.behance.net/gallery/259504775/Welbi-Mobile-App
 
-Sintesis UI yang dikunci untuk SiarKajian:
+Sintesis UI yang dikunci untuk Kalam:
 
 - Palet, tipografi, dan pill membulat dari Welbi. Kuning hanya
   untuk siap/utama/terpilih; rekam/live tetap merah, terhubung
@@ -448,7 +448,7 @@ rapihan masih bisa berubah):
   (folder), Terjadwal (kalender), Pengaturan (roda gigi).
   Tab aktif paling depan dan menyatu dengan lembar halaman.
 - Aplikasi langsung di dalam folder: tidak ada logo/judul
-  melayang di luar folder. Logo SiarKajian ditaruh di paling
+  melayang di luar folder. Logo Kalam ditaruh di paling
   kiri sebagai tab folder pertama, menyatu dengan deretan tab.
 - Jangan terlalu rounded: sudut kartu, tab folder, lembar
   halaman, tombol, dan input dibuat lebih sedikit dan lebih
@@ -572,7 +572,7 @@ rekaman, log; status ditulis dengan kata, bukan warna saja.
 
 Arsyad menyetujui preview glass dan memerintahkan lanjut:
 "Oke, next lanjutkan. Ini dah oke nih" (14 Des ±12:15 WIB).
-Arah UI final SiarKajian, tidak dibuka lagi kecuali Arsyad
+Arah UI final Kalam, tidak dibuka lagi kecuali Arsyad
 meminta:
 
 - Background gambar pemandangan Unsplash berbeda tiap halaman

@@ -1,7 +1,7 @@
-//! Lapisan Tauri SiarKajian tahap 1.
+//! Lapisan Tauri Kalam tahap 1.
 //!
 //! Perintah yang disambungkan ke UI glass: daftar perangkat
-//! input, monitor level mic langsung (event `siarkajian://level`),
+//! input, monitor level mic langsung (event `kalam://level`),
 //! mulai/berhenti rekam WAV lokal, status mesin, dan daftar
 //! rekaman lokal. Cabang AzuraCast/Telegram terkunci dan
 //! dilaporkan apa adanya; tidak ada siaran, tidak ada password
@@ -61,7 +61,7 @@ fn list_devices() -> Result<Vec<DeviceDto>, String> {
 }
 
 /// Mulai (atau ganti) monitor mic. Level dikirim sebagai event
-/// `siarkajian://level` dengan payload LevelEvent.
+/// `kalam://level` dengan payload LevelEvent.
 #[tauri::command]
 fn start_monitor(
     app: AppHandle,
@@ -77,7 +77,7 @@ fn start_monitor(
     }
     let emit_handle = app.clone();
     let engine = Engine::start(selector.as_deref(), move |level: LevelEvent| {
-        let _ = emit_handle.emit("siarkajian://level", level);
+        let _ = emit_handle.emit("kalam://level", level);
     })?;
     let status = engine.status();
     *guard = Some(engine);
@@ -178,5 +178,5 @@ pub fn run() {
             }
         })
         .run(tauri::generate_context!())
-        .expect("gagal menjalankan SiarKajian");
+        .expect("gagal menjalankan Kalam");
 }

@@ -1,4 +1,4 @@
-# Arsitektur SiarKajian
+# Arsitektur Kalam
 
 Status: rancangan tahap 0. Belum ada kode yang berfungsi; dokumen ini
 adalah rencana modul, bukan klaim implementasi.

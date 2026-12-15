@@ -1,8 +1,15 @@
-# SiarKajian
+# Kalam
 
 Aplikasi operator kajian dalam satu tempat: **rekam, live ke AzuraCast,
 relay ke channel Telegram, dan edit potong rekaman** — tanpa berpindah
 aplikasi.
+
+> Nama resmi sejak 15 Desember 2026: **Kalam** (sebelumnya SiarKajian).
+> Logo كلام memakai font Ahad/Ohoud karya Sabbar, emas di hijau zamrud
+> gelap; lisensi font itu belum terkonfirmasi tertulis, jadi pastikan
+> izinnya sebelum rilis publik/komersial. Folder rekaman lama
+> Documents/SiarKajian otomatis diganti nama menjadi Documents/Kalam
+> pada jalan pertama, rekaman lama tidak hilang.
 
 > **Status: Tahap 1 dimulai 14 Desember 2026 — aplikasi Tauri 2
 > dengan UI glass yang disetujui Arsyad.** Yang berfungsi nyata:
@@ -17,7 +24,7 @@ aplikasi.
 
 Operator kajian di pondok selama ini memakai OBS + Audacity + Winamp
 dengan plugin DSP SHOUTcast untuk relay ke AzuraCast. Di laptop pondok
-yang baru, plugin DSP tersebut tidak bisa dipasang. SiarKajian
+yang baru, plugin DSP tersebut tidak bisa dipasang. Kalam
 menggantikan ketiganya dengan satu aplikasi yang fokus dan ringan.
 
 ## Arsitektur tiga cabang
@@ -80,7 +87,7 @@ meminta password laptop.
 
 ## Cara jalan sementara (sebelum aplikasi jadi)
 
-Tidak perlu menunggu SiarKajian:
+Tidak perlu menunggu Kalam:
 
 1. **AzuraCast + rekaman: BUTT** (Broadcast Using This Tool, gratis,
    Windows). Stream dan rekam bersamaan dengan bitrate berbeda,

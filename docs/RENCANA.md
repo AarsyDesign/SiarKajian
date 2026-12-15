@@ -1,7 +1,7 @@
-# Rencana SiarKajian
+# Rencana Kalam
 
 Dibuat 14 Desember 2026 atas perintah Arsyad. Nama kerja sementara:
-**SiarKajian** (nama final menunggu keputusan Arsyad).
+**Kalam** (nama final menunggu keputusan Arsyad).
 
 Kebutuhan: satu aplikasi di laptop pondok untuk merekam kajian,
 streaming ke AzuraCast, relay ke channel Telegram, dan mengedit
@@ -111,7 +111,7 @@ rekam) dan OBS (Telegram RTMP poster). Langkahnya ada di README.
 2. Koneksi AzuraCast: akun DJ/Streamer atau source utama?
 3. Bitrate stream yang biasa dipakai?
 4. Laptop pondok Windows 10 atau 11?
-5. Nama final aplikasi: SiarKajian / MajelisLive / KajianCast / lain?
+5. Nama final aplikasi: Kalam / MajelisLive / KajianCast / lain?
 
 ## Sumber verifikasi (14 Des 2026)
 

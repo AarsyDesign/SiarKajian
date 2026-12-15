@@ -1,4 +1,4 @@
-//! app-core tahap 1: mesin sesi operator SiarKajian.
+//! app-core tahap 1: mesin sesi operator Kalam.
 //!
 //! Yang berfungsi nyata di tahap ini: daftar perangkat input,
 //! monitor level mic langsung, rekam WAV lokal (cabang wajib,
@@ -456,19 +456,38 @@ pub fn slugify(title: &str) -> String {
     }
 }
 
-/// Folder rekaman bawaan: Documents/SiarKajian/rekaman.
-/// `SIARKAJIAN_RECORDINGS_DIR` menimpanya (untuk uji).
+/// Folder rekaman bawaan: Documents/Kalam/rekaman.
+/// `KALAM_RECORDINGS_DIR` menimpanya (untuk uji); nama lama
+/// `SIARKAJIAN_RECORDINGS_DIR` tetap diterima.
+/// Migrasi nama lama: bila Documents/Kalam belum ada tetapi
+/// Documents/SiarKajian ada, folder lama diganti namanya menjadi
+/// Kalam agar rekaman lama tidak hilang dari daftar. Bila keduanya
+/// ada atau penggantian nama gagal, folder lama tetap dipakai apa
+/// adanya (data tidak pernah dipindah paksa atau dihapus).
 pub fn default_recordings_dir() -> PathBuf {
-    if let Ok(dir) = std::env::var("SIARKAJIAN_RECORDINGS_DIR") {
-        if !dir.trim().is_empty() {
-            return PathBuf::from(dir);
+    for var in ["KALAM_RECORDINGS_DIR", "SIARKAJIAN_RECORDINGS_DIR"] {
+        if let Ok(dir) = std::env::var(var) {
+            if !dir.trim().is_empty() {
+                return PathBuf::from(dir);
+            }
         }
     }
     let home = std::env::var_os("USERPROFILE")
         .or_else(|| std::env::var_os("HOME"))
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("."));
-    home.join("Documents").join("SiarKajian").join("rekaman")
+    recordings_dir_in_documents(&home.join("Documents"))
+}
+
+fn recordings_dir_in_documents(documents: &Path) -> PathBuf {
+    let baru = documents.join("Kalam");
+    let lama = documents.join("SiarKajian");
+    if !baru.exists() && lama.exists() {
+        if fs::rename(&lama, &baru).is_err() {
+            return lama.join("rekaman");
+        }
+    }
+    baru.join("rekaman")
 }
 
 /// Satu berkas rekaman lokal untuk daftar arsip.
@@ -611,6 +630,19 @@ mod tests {
         assert_eq!(slugify("  Kajian  Ahad  Pagi "), "kajian-ahad-pagi");
         assert_eq!(slugify("!!!"), "kajian");
         assert_eq!(slugify(""), "kajian");
+    }
+
+    #[test]
+    fn migrasi_folder_rekaman_nama_lama() {
+        let documents = temp_dir("migrasi");
+        let lama = documents.join("SiarKajian").join("rekaman");
+        fs::create_dir_all(&lama).unwrap();
+        fs::write(lama.join("kajian.wav"), b"RIFF").unwrap();
+        let hasil = recordings_dir_in_documents(&documents);
+        assert_eq!(hasil, documents.join("Kalam").join("rekaman"));
+        assert!(hasil.join("kajian.wav").exists());
+        assert!(!documents.join("SiarKajian").exists());
+        let _ = fs::remove_dir_all(&documents);
     }
 
     #[test]

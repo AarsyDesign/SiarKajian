@@ -1,7 +1,7 @@
-# Tahap 0 SiarKajian — program uji dan cara mengujinya
+# Tahap 0 Kalam — program uji dan cara mengujinya
 
 Dimulai 14 Desember 2026 atas perintah Arsyad: "Mulai tahap 0
-SiarKajian". Dokumen ini adalah panduan menjalankan program uji
+Kalam". Dokumen ini adalah panduan menjalankan program uji
 teknis `siarkajian-spike` di laptop pondok Windows dan mencatat
 hasilnya. Kriteria lulus lengkap ada di
 [PLAN_EKSEKUSI.md](PLAN_EKSEKUSI.md) bagian 6 (uji 0.1–0.11).

@@ -9,8 +9,8 @@
   Tanpa mengunduh release: skrip ini memeriksa winget, memasang Rust
   (rustup) dan FFmpeg bila belum ada, membangun siarkajian-spike dari
   folder sumber ini dengan cargo build --release, memasang hasilnya ke
-  %LOCALAPPDATA%\SiarKajian, dan membuat shortcut Desktop
-  "SiarKajian Tahap 0".
+  %LOCALAPPDATA%\Kalam, dan membuat shortcut Desktop
+  "Kalam Tahap 0".
 
   Skrip ini idempoten: aman dijalankan berulang. Skrip ini TIDAK
   meminta password AzuraCast atau Stream Key Telegram, dan TIDAK
@@ -28,7 +28,7 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
 $FolderProyek = $PSScriptRoot
-$FolderPasang = Join-Path $env:LOCALAPPDATA 'SiarKajian'
+$FolderPasang = Join-Path $env:LOCALAPPDATA 'Kalam'
 $NamaExe = 'siarkajian-spike.exe'
 
 function Tulis-Langkah([string]$Pesan) {
@@ -71,13 +71,13 @@ function Pasang-Winget([string]$Id, [string]$NamaTampil, [string[]]$ArgumenTamba
 
 # --- 0. Pastikan skrip dijalankan dari folder proyek -----------------------
 if (-not (Test-Path (Join-Path $FolderProyek 'Cargo.toml'))) {
-    Gagal "Cargo.toml tidak ditemukan di folder skrip ini ($FolderProyek). Jalankan install.ps1 dari folder proyek SiarKajian hasil clone/salinan."
+    Gagal "Cargo.toml tidak ditemukan di folder skrip ini ($FolderProyek). Jalankan install.ps1 dari folder proyek Kalam hasil clone/salinan."
 }
 if (-not (Test-Path (Join-Path $FolderProyek 'crates\siarkajian-spike\Cargo.toml'))) {
-    Gagal "crates\siarkajian-spike tidak ditemukan. Folder proyek tampaknya tidak lengkap; clone/salin ulang folder SiarKajian."
+    Gagal "crates\siarkajian-spike tidak ditemukan. Folder proyek tampaknya tidak lengkap; clone/salin ulang folder Kalam."
 }
 
-Write-Host "SiarKajian tahap 0 - pasang langsung dari laptop, tanpa download release."
+Write-Host "Kalam tahap 0 - pasang langsung dari laptop, tanpa download release."
 Write-Host "Folder proyek : $FolderProyek"
 Write-Host "Folder pasang : $FolderPasang"
 
@@ -181,15 +181,15 @@ Write-Host "Terpasang: $(Join-Path $FolderPasang $NamaExe)"
 
 # --- 7. Shortcut Desktop -----------------------------------------------------
 if (-not $TanpaShortcut) {
-    Tulis-Langkah "Membuat shortcut Desktop 'SiarKajian Tahap 0'..."
+    Tulis-Langkah "Membuat shortcut Desktop 'Kalam Tahap 0'..."
     try {
         $desktop = [Environment]::GetFolderPath('Desktop')
-        $jalurShortcut = Join-Path $desktop 'SiarKajian Tahap 0.lnk'
+        $jalurShortcut = Join-Path $desktop 'Kalam Tahap 0.lnk'
         $shell = New-Object -ComObject WScript.Shell
         $shortcut = $shell.CreateShortcut($jalurShortcut)
         $shortcut.TargetPath = Join-Path $FolderPasang 'MULAI-DISINI.bat'
         $shortcut.WorkingDirectory = $FolderPasang
-        $shortcut.Description = 'Program uji tahap 0 SiarKajian: daftar perangkat, meter, rekam lokal'
+        $shortcut.Description = 'Program uji tahap 0 Kalam: daftar perangkat, meter, rekam lokal'
         $shortcut.Save()
         Write-Host "Shortcut dibuat: $jalurShortcut"
     } catch {
@@ -199,11 +199,11 @@ if (-not $TanpaShortcut) {
 
 # --- 8. Langkah uji berikutnya ----------------------------------------------
 Write-Host ""
-Write-Host "SELESAI. SiarKajian tahap 0 terpasang tanpa download release." -ForegroundColor Green
+Write-Host "SELESAI. Kalam tahap 0 terpasang tanpa download release." -ForegroundColor Green
 Write-Host ""
 Write-Host "Langkah uji berikutnya:"
 Write-Host "  1. Colok receiver mic wireless lewat converter USB-C ke USB-A (data/audio)."
-Write-Host "  2. Klik dua kali shortcut Desktop 'SiarKajian Tahap 0'."
+Write-Host "  2. Klik dua kali shortcut Desktop 'Kalam Tahap 0'."
 Write-Host "     Terminal bantuan terbuka dan langsung menjalankan perintah devices."
 Write-Host "  3. Catat nama/indeks receiver mic, lalu uji meter, contoh:"
 Write-Host "       .\siarkajian-spike.exe meter --device Wireless --seconds 300"
