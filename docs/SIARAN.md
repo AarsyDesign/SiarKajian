@@ -58,7 +58,8 @@ terpisah** agar `kalam.exe` tetap ringan (~12 MB). Panel FFmpeg
 Pendamping di Pengaturan punya tombol **Pasang FFmpeg** satu klik:
 setelah operator menyetujui dialog konfirmasi, Kalam menjalankan
 `winget install --id Gyan.FFmpeg -e` dari sumber winget resmi,
-menampilkan kemajuan winget, lalu memeriksa ulang FFmpeg (termasuk
+menjalankannya **tanpa jendela konsol** (CREATE_NO_WINDOW) dan
+menampilkan log kemajuannya di panel itu saja, lalu memeriksa ulang FFmpeg (termasuk
 lokasi WinGet Links/Packages) tanpa membuka ulang aplikasi. Bila
 winget tidak ada atau gagal, alasannya ditampilkan dan jalan manual
 tetap tersedia:

@@ -12,12 +12,12 @@
 use std::fs::{self, File};
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 use recorder::WavWriter16;
 use serde::{Deserialize, Serialize};
 
-use crate::broadcast::find_ffmpeg;
+use crate::broadcast::{find_ffmpeg, hidden_command};
 
 /// Jumlah titik puncak waveform yang dikirim ke UI.
 const PEAK_BUCKETS: usize = 1200;
@@ -658,7 +658,7 @@ fn export_mp3_with(
         })
         .collect::<Vec<_>>()
         .join("\n");
-    let mut cmd = Command::new(&ffmpeg);
+    let mut cmd = hidden_command(&ffmpeg);
     cmd.arg("-hide_banner")
         .arg("-nostdin")
         .arg("-n")

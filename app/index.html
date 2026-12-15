@@ -477,7 +477,14 @@
   .ffmpeg-note{font-size:13.5px;color:var(--muted);line-height:1.6;margin-top:10px}
   .ffmpeg-status{font-size:14px;color:var(--ink);line-height:1.6;margin-top:12px;
     border-inline-start:3px solid var(--lime);padding-inline-start:11px}
-  .ffmpeg-log{margin-top:11px;max-height:150px;overflow:auto;white-space:pre-wrap;
+  .ffmpeg-status.installing::before{content:"";display:inline-block;width:13px;height:13px;
+    margin-inline-end:9px;vertical-align:-2px;border-radius:50%;
+    border:2px solid rgba(190,242,100,.25);border-top-color:var(--lime);
+    animation:ffmpeg-spin .8s linear infinite}
+  @keyframes ffmpeg-spin{to{transform:rotate(360deg)}}
+  .ffmpeg-log-label{margin-top:14px;font-size:12px;font-weight:750;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--muted)}
+  .ffmpeg-log{margin-top:8px;max-height:170px;overflow:auto;white-space:pre-wrap;
     word-break:break-word;font-size:12.5px;line-height:1.55}
   .ffmpeg-manual{margin-top:18px;padding-top:15px;border-top:1px solid rgba(238,246,238,.09)}
   .ffmpeg-manual-label{font-size:12px;font-weight:750;letter-spacing:.14em;
@@ -485,7 +492,7 @@
   .ffmpeg-manual p{font-size:13.5px;color:var(--muted);line-height:1.6;margin-top:7px}
   .ffmpeg-manual .mono-box{margin-top:10px}
   #ffmpeg-install-wrap[hidden],#ffmpeg-manual-wrap[hidden],#ffmpeg-path[hidden],
-  #ffmpeg-install-status[hidden],#ffmpeg-install-log[hidden]{display:none !important}
+  #ffmpeg-install-status[hidden],#ffmpeg-install-log[hidden],#ffmpeg-log-label[hidden]{display:none !important}
   .branch .b-actions{margin-top:12px}
   .branch .b-actions .btn{padding:8px 13px;font-size:14px}
   @media (max-height:940px){
@@ -1322,8 +1329,9 @@
             <div class="mono-box ffmpeg-path" id="ffmpeg-path" dir="ltr" data-no-translate hidden></div>
             <div class="ffmpeg-install" id="ffmpeg-install-wrap">
               <button class="btn lime" id="btn-install-ffmpeg">Pasang FFmpeg</button>
-              <p class="ffmpeg-note">Satu klik lewat winget resmi Windows. Perlu internet dan bisa beberapa menit. Tidak ada yang dipasang sebelum kamu menyetujui.</p>
+              <p class="ffmpeg-note">Satu klik lewat winget resmi Windows. Perlu internet dan bisa beberapa menit. Kemajuan tampil di panel ini, tanpa jendela konsol. Tidak ada yang dipasang sebelum kamu menyetujui.</p>
               <p class="ffmpeg-status" id="ffmpeg-install-status" hidden></p>
+              <div class="ffmpeg-log-label" id="ffmpeg-log-label" hidden>Log pemasangan</div>
               <div class="mono-box ffmpeg-log" id="ffmpeg-install-log" dir="ltr" data-no-translate hidden></div>
             </div>
             <div class="ffmpeg-manual" id="ffmpeg-manual-wrap">
@@ -3356,6 +3364,7 @@
     if(!line.trim()) return;
     var log = $("#ffmpeg-install-log");
     log.hidden = false;
+    $("#ffmpeg-log-label").hidden = false;
     log.textContent += (log.textContent ? "\n" : "") + line;
     log.scrollTop = log.scrollHeight;
   }
@@ -3368,9 +3377,11 @@
     btn.textContent = "Memasang FFmpeg…";
     var status = $("#ffmpeg-install-status");
     status.hidden = false;
+    status.classList.add("installing");
     status.textContent = "Memasang FFmpeg lewat winget resmi Windows. Jangan tutup Kalam sampai selesai.";
     $("#ffmpeg-install-log").textContent = "";
     $("#ffmpeg-install-log").hidden = true;
+    $("#ffmpeg-log-label").hidden = true;
     invoke("install_ffmpeg_one_click")
       .then(function(result){
         status.textContent = result.detail;
@@ -3389,6 +3400,7 @@
       })
       .then(function(){
         ffmpegInstalling = false;
+        status.classList.remove("installing");
         btn.disabled = false;
         btn.textContent = "Pasang FFmpeg";
         if(settingsView && settingsView.ffmpeg && settingsView.ffmpeg.found){
@@ -3746,7 +3758,8 @@
     "Pasang sekali di Windows lewat PowerShell, atau letakkan ffmpeg.exe di samping kalam.exe:":"ثبِّته مرة واحدة في Windows عبر PowerShell، أو ضع ffmpeg.exe بجانب kalam.exe:",
     "FFmpeg siap":"FFmpeg جاهز","FFmpeg belum ditemukan":"لم يُعثر على FFmpeg",
     "Cara manual":"الطريقة اليدوية","Pasang FFmpeg":"تثبيت FFmpeg","Memasang FFmpeg…":"جارٍ تثبيت FFmpeg…",
-    "Satu klik lewat winget resmi Windows. Perlu internet dan bisa beberapa menit. Tidak ada yang dipasang sebelum kamu menyetujui.":"نقرة واحدة عبر winget الرسمي في Windows. يلزم إنترنت وقد يستغرق بضع دقائق. لا يُثبَّت شيء قبل موافقتك.",
+    "Satu klik lewat winget resmi Windows. Perlu internet dan bisa beberapa menit. Kemajuan tampil di panel ini, tanpa jendela konsol. Tidak ada yang dipasang sebelum kamu menyetujui.":"نقرة واحدة عبر winget الرسمي في Windows. يلزم إنترنت وقد يستغرق بضع دقائق. يظهر التقدم في هذه اللوحة، دون نافذة وحدة تحكم. لا يُثبَّت شيء قبل موافقتك.",
+    "Log pemasangan":"سجل التثبيت",
     "Pasang FFmpeg sekarang?":"تثبيت FFmpeg الآن؟","Ya, pasang FFmpeg":"نعم، ثبِّت FFmpeg",
     "Kalam akan menjalankan":"سيشغِّل كلام",
     ", paket FFmpeg resmi dari sumber winget Windows. Perlu internet, unduhannya bisa beberapa menit, dan Windows mungkin meminta persetujuan tambahan. Tidak ada berkas dari sumber lain yang diunduh.":"، حزمة FFmpeg الرسمية من مصدر winget في Windows. يلزم إنترنت، وقد يستغرق التنزيل بضع دقائق، وقد يطلب Windows موافقة إضافية. لا تُنزَّل ملفات من مصدر آخر.",

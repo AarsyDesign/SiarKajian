@@ -35,6 +35,21 @@ pub const DEFAULT_UPDATE_MANIFEST_URL: &str =
     "https://github.com/AarsyDesign/SiarKajian/releases/latest/download/latest.json";
 const SECRET_SERVICE: &str = "id.biz.kalam.app";
 
+/// Perintah proses konsol tanpa jendela terlihat. Kalam adalah
+/// aplikasi GUI tanpa konsol sendiri; tanpa CREATE_NO_WINDOW,
+/// Windows membuka jendela konsol hitam besar untuk winget dan
+/// FFmpeg. Kemajuan tetap diteruskan ke panel di aplikasi.
+pub(crate) fn hidden_command<S: AsRef<std::ffi::OsStr>>(program: S) -> Command {
+    let mut cmd = Command::new(program);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    cmd
+}
+
 // ---------------------------------------------------------------- hub audio
 
 /// Satu potongan audio f32 interleaved dari capture, dibagikan ke
@@ -589,7 +604,7 @@ pub fn find_ffmpeg() -> Option<PathBuf> {
         }
     }
     // Terakhir PATH: kembalikan nama polos, spawn akan mencarinya.
-    let probe = Command::new(exe_name)
+    let probe = hidden_command(exe_name)
         .arg("-version")
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -609,7 +624,7 @@ pub fn ffmpeg_status() -> FfmpegStatus {
             detail: "FFmpeg belum ditemukan. Pasang sekali lewat winget install --id Gyan.FFmpeg -e, atau letakkan ffmpeg.exe di samping kalam.exe.".to_string(),
         },
         Some(path) => {
-            let version = Command::new(&path)
+            let version = hidden_command(&path)
                 .arg("-version")
                 .output()
                 .ok()
@@ -696,6 +711,7 @@ pub fn winget_install_args() -> Vec<&'static str> {
         "-e",
         "--accept-package-agreements",
         "--accept-source-agreements",
+        "--disable-interactivity",
     ]
 }
 
@@ -706,8 +722,9 @@ fn run_with_progress<F: FnMut(&str)>(
     args: &[&str],
     mut on_line: F,
 ) -> Result<(bool, String), String> {
-    let mut child = Command::new(program)
+    let mut child = hidden_command(program)
         .args(args)
+        .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
@@ -789,7 +806,7 @@ pub fn install_ffmpeg<F: FnMut(&str)>(mut on_line: F) -> FfmpegInstallResult {
             status: before,
         };
     }
-    let winget_probe = Command::new("winget")
+    let winget_probe = hidden_command("winget")
         .arg("--version")
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -1065,7 +1082,7 @@ fn icecast_session(
     stop: &Arc<AtomicBool>,
 ) -> Result<(), SessionError> {
     // Encoder MP3 pendamping: PCM f32 dari hub -> MP3 stdout.
-    let mut child = Command::new(ffmpeg)
+    let mut child = hidden_command(ffmpeg)
         .args([
             "-hide_banner",
             "-loglevel",
@@ -1331,7 +1348,7 @@ fn rtmp_session(
     config.pcm_channels = channels;
     let args = telegram_rtmp::build_ffmpeg_args(&config, stream_key);
 
-    let mut child = Command::new(ffmpeg)
+    let mut child = hidden_command(ffmpeg)
         .args(&args)
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
@@ -2140,6 +2157,7 @@ mod tests {
                 "-e",
                 "--accept-package-agreements",
                 "--accept-source-agreements",
+                "--disable-interactivity",
             ]
         );
     }
