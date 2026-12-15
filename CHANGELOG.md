@@ -52,6 +52,10 @@ tanggalnya, dan catatan rilis GitHub diambil dari bagian tersebut.
 
 ### Diubah
 
+- Panel FFmpeg di Pengaturan diperkecil jadi baris status ringkas:
+  siap bawaan Kalam atau punya sendiri dengan versi kecil; bila
+  belum ada, peringatan ringkas dengan tombol pasang satu klik dan
+  cara manual singkat. Log pemasangan hanya tampil saat memasang.
 - Bitrate audio tujuan siaran sekarang mulai 32 kbps (pilihan 32, 48,
   64, 96, 128, 160, 192 kbps), cocok untuk suara kajian dan koneksi
   sempit.

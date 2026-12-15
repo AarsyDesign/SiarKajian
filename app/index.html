@@ -468,13 +468,18 @@
   .mono-box{font-family:var(--mono);font-size:13.5px;background:rgba(8,13,10,.5);
     border:1px solid rgba(238,246,238,.12);border-radius:10px;padding:10px 12px;
     direction:ltr;text-align:left;word-break:break-all}
-  /* panel FFmpeg pendamping */
-  .ffmpeg-title{font-size:17px;font-weight:760;margin-top:11px;line-height:1.3}
-  .ffmpeg-detail{font-size:14px;color:var(--muted);line-height:1.6;margin-top:6px}
-  .ffmpeg-path{margin-top:12px;font-size:12.5px;line-height:1.55;word-break:break-all}
-  .ffmpeg-install{margin-top:16px}
-  .ffmpeg-install .btn{padding:11px 20px;font-size:15px}
-  .ffmpeg-note{font-size:13.5px;color:var(--muted);line-height:1.6;margin-top:10px}
+  /* panel FFmpeg pendamping: baris status ringkas */
+  .ffmpeg-card{padding:14px 18px}
+  .ffmpeg-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .ffmpeg-dot{width:9px;height:9px;border-radius:50%;background:var(--amber);flex:none}
+  .ffmpeg-dot.ready{background:var(--lime)}
+  .ffmpeg-title{font-size:15.5px;font-weight:760;line-height:1.3}
+  .ffmpeg-version{font-size:12.5px;color:var(--muted);font-family:var(--mono)}
+  .ffmpeg-detail{font-size:13.5px;color:var(--muted);line-height:1.55;margin-top:7px}
+  .ffmpeg-detail[hidden]{display:none !important}
+  .ffmpeg-install{margin-top:11px}
+  .ffmpeg-install .btn{padding:9px 16px;font-size:14px}
+  .ffmpeg-note{font-size:13px;color:var(--muted);line-height:1.55;margin-top:8px}
   .ffmpeg-status{font-size:14px;color:var(--ink);line-height:1.6;margin-top:12px;
     border-inline-start:3px solid var(--lime);padding-inline-start:11px}
   .ffmpeg-status.installing::before{content:"";display:inline-block;width:13px;height:13px;
@@ -486,12 +491,12 @@
     text-transform:uppercase;color:var(--muted)}
   .ffmpeg-log{margin-top:8px;max-height:170px;overflow:auto;white-space:pre-wrap;
     word-break:break-word;font-size:12.5px;line-height:1.55}
-  .ffmpeg-manual{margin-top:18px;padding-top:15px;border-top:1px solid rgba(238,246,238,.09)}
+  .ffmpeg-manual{margin-top:12px;padding-top:11px;border-top:1px solid rgba(238,246,238,.09)}
   .ffmpeg-manual-label{font-size:12px;font-weight:750;letter-spacing:.14em;
     text-transform:uppercase;color:var(--muted)}
   .ffmpeg-manual p{font-size:13.5px;color:var(--muted);line-height:1.6;margin-top:7px}
   .ffmpeg-manual .mono-box{margin-top:10px}
-  #ffmpeg-install-wrap[hidden],#ffmpeg-manual-wrap[hidden],#ffmpeg-path[hidden],
+  #ffmpeg-install-wrap[hidden],#ffmpeg-manual-wrap[hidden],
   #ffmpeg-install-status[hidden],#ffmpeg-install-log[hidden],#ffmpeg-log-label[hidden]{display:none !important}
   .branch .b-actions{margin-top:12px}
   .branch .b-actions .btn{padding:8px 13px;font-size:14px}
@@ -1467,21 +1472,23 @@
               </div>
             </div>
           </div>
-          <div class="glass settings-card">
-            <div class="tag">[ <b>FFmpeg Pendamping</b> ]</div>
-            <h3 class="ffmpeg-title" id="ffmpeg-title">Memeriksa FFmpeg…</h3>
-            <p class="ffmpeg-detail" id="ffmpeg-detail">Dibutuhkan untuk siaran Icecast/RTMP dan ekspor MP3. Rekaman lokal tidak membutuhkannya.</p>
-            <div class="mono-box ffmpeg-path" id="ffmpeg-path" dir="ltr" data-no-translate hidden></div>
-            <div class="ffmpeg-install" id="ffmpeg-install-wrap">
+          <div class="glass settings-card ffmpeg-card">
+            <div class="ffmpeg-row">
+              <span class="ffmpeg-dot" id="ffmpeg-dot"></span>
+              <h3 class="ffmpeg-title" id="ffmpeg-title">Memeriksa FFmpeg…</h3>
+              <span class="ffmpeg-version" id="ffmpeg-version" dir="ltr" data-no-translate></span>
+            </div>
+            <p class="ffmpeg-detail" id="ffmpeg-detail" hidden>Dibutuhkan untuk siaran Icecast/RTMP dan ekspor MP3. Rekaman lokal tidak membutuhkannya.</p>
+            <div class="ffmpeg-install" id="ffmpeg-install-wrap" hidden>
               <button class="btn lime" id="btn-install-ffmpeg">Pasang FFmpeg</button>
-              <p class="ffmpeg-note">Satu klik lewat winget resmi Windows. Perlu internet dan bisa beberapa menit. Kemajuan tampil di panel ini, tanpa jendela konsol. Tidak ada yang dipasang sebelum kamu menyetujui.</p>
+              <p class="ffmpeg-note">Satu klik lewat winget resmi Windows, perlu internet. Tidak ada yang dipasang sebelum kamu menyetujui.</p>
               <p class="ffmpeg-status" id="ffmpeg-install-status" hidden></p>
               <div class="ffmpeg-log-label" id="ffmpeg-log-label" hidden>Log pemasangan</div>
               <div class="mono-box ffmpeg-log" id="ffmpeg-install-log" dir="ltr" data-no-translate hidden></div>
             </div>
-            <div class="ffmpeg-manual" id="ffmpeg-manual-wrap">
+            <div class="ffmpeg-manual" id="ffmpeg-manual-wrap" hidden>
               <div class="ffmpeg-manual-label">Cara manual</div>
-              <p>Atau pasang sendiri lewat PowerShell, atau letakkan ffmpeg.exe di samping kalam.exe:</p>
+              <p>Atau letakkan ffmpeg.exe di samping kalam.exe, atau pasang lewat PowerShell:</p>
               <div class="mono-box" data-no-translate>winget install --id Gyan.FFmpeg -e</div>
             </div>
           </div>
@@ -3099,14 +3106,15 @@
     $("#about-version").textContent = view.app_version;
     var ff = view.ffmpeg || {};
     $("#ffmpeg-title").textContent = ff.found
-      ? (ff.bundled ? "FFmpeg siap (bawaan)" : "FFmpeg siap")
-      : "FFmpeg belum ditemukan";
-    $("#ffmpeg-detail").textContent = ff.bundled
-      ? "FFmpeg bawaan Kalam, untuk siaran Icecast/RTMP dan ekspor MP3. Tidak perlu memasang apa pun."
-      : "Dibutuhkan untuk siaran Icecast/RTMP dan ekspor MP3. Rekaman lokal tidak membutuhkannya.";
-    var ffPath = $("#ffmpeg-path");
-    ffPath.textContent = ff.found ? ((ff.version || "FFmpeg") + (ff.path ? " · " + ff.path : "")) : "";
-    ffPath.hidden = !ff.found;
+      ? (ff.bundled ? "FFmpeg siap, bawaan Kalam" : "FFmpeg siap, punya sendiri")
+      : "FFmpeg belum ada";
+    $("#ffmpeg-dot").classList.toggle("ready", !!ff.found);
+    var ffVer = $("#ffmpeg-version");
+    ffVer.textContent = ff.found ? String(ff.version || "").replace(/^ffmpeg version\s*/i, "").split(" ")[0] : "";
+    ffVer.title = ff.path || "";
+    var ffDetail = $("#ffmpeg-detail");
+    ffDetail.textContent = "Dibutuhkan untuk siaran Icecast/RTMP dan ekspor MP3. Rekaman lokal tidak membutuhkannya.";
+    ffDetail.hidden = !!ff.found;
     if(!ffmpegInstalling){
       $("#ffmpeg-install-wrap").hidden = !!ff.found;
       $("#ffmpeg-manual-wrap").hidden = !!ff.found;
@@ -3607,6 +3615,8 @@
       .then(function(){
         ffmpegInstalling = false;
         status.classList.remove("installing");
+        $("#ffmpeg-install-log").hidden = true;
+        $("#ffmpeg-log-label").hidden = true;
         btn.disabled = false;
         btn.textContent = "Pasang FFmpeg";
         if(settingsView && settingsView.ffmpeg && settingsView.ffmpeg.found){
@@ -3966,10 +3976,10 @@
     "Perangkat, tujuan siaran, FFmpeg, dan update. Kata sandi dan Stream Key tersimpan aman di sistem dan tidak ditampilkan lagi.":"الجهاز ووجهات البثّ وFFmpeg والتحديث. تُحفَظ كلمات المرور ومفاتيح البثّ بأمان في النظام ولا تُعرَض مجددًا.",
     "FFmpeg Pendamping":"FFmpeg المرافق","Memeriksa FFmpeg…":"جارٍ فحص FFmpeg…",
     "Dibutuhkan untuk siaran Icecast/RTMP dan ekspor MP3. Rekaman lokal tidak membutuhkannya.":"يلزم لبثّ Icecast/RTMP وتصدير MP3. التسجيل المحلي لا يحتاجه.",
-    "Pasang sekali di Windows lewat PowerShell, atau letakkan ffmpeg.exe di samping kalam.exe:":"ثبِّته مرة واحدة في Windows عبر PowerShell، أو ضع ffmpeg.exe بجانب kalam.exe:",
-    "FFmpeg siap":"FFmpeg جاهز","FFmpeg siap (bawaan)":"FFmpeg جاهز (مدمج)","FFmpeg belum ditemukan":"لم يُعثر على FFmpeg","FFmpeg bawaan Kalam, untuk siaran Icecast/RTMP dan ekspor MP3. Tidak perlu memasang apa pun.":"FFmpeg مدمج مع كلام، لبثّ Icecast/RTMP وتصدير MP3. لا حاجة لتثبيت أي شيء.",
+    "Atau letakkan ffmpeg.exe di samping kalam.exe, atau pasang lewat PowerShell:":"أو ضع ffmpeg.exe بجانب kalam.exe، أو ثبِّته عبر PowerShell:",
+    "FFmpeg siap":"FFmpeg جاهز","FFmpeg siap (bawaan)":"FFmpeg جاهز (مدمج)","FFmpeg siap, bawaan Kalam":"FFmpeg جاهز، مدمج مع كلام","FFmpeg siap, punya sendiri":"FFmpeg جاهز، من جهازك","FFmpeg belum ada":"FFmpeg غير موجود بعد","FFmpeg belum ditemukan":"لم يُعثر على FFmpeg","FFmpeg bawaan Kalam, untuk siaran Icecast/RTMP dan ekspor MP3. Tidak perlu memasang apa pun.":"FFmpeg مدمج مع كلام، لبثّ Icecast/RTMP وتصدير MP3. لا حاجة لتثبيت أي شيء.",
     "Cara manual":"الطريقة اليدوية","Pasang FFmpeg":"تثبيت FFmpeg","Memasang FFmpeg…":"جارٍ تثبيت FFmpeg…",
-    "Satu klik lewat winget resmi Windows. Perlu internet dan bisa beberapa menit. Kemajuan tampil di panel ini, tanpa jendela konsol. Tidak ada yang dipasang sebelum kamu menyetujui.":"نقرة واحدة عبر winget الرسمي في Windows. يلزم إنترنت وقد يستغرق بضع دقائق. يظهر التقدم في هذه اللوحة، دون نافذة وحدة تحكم. لا يُثبَّت شيء قبل موافقتك.",
+    "Satu klik lewat winget resmi Windows, perlu internet. Tidak ada yang dipasang sebelum kamu menyetujui.":"نقرة واحدة عبر winget الرسمي في Windows، يلزم إنترنت. لا يُثبَّت شيء قبل موافقتك.",
     "Log pemasangan":"سجل التثبيت",
     "Pasang FFmpeg sekarang?":"تثبيت FFmpeg الآن؟","Ya, pasang FFmpeg":"نعم، ثبِّت FFmpeg",
     "Kalam akan menjalankan":"سيشغِّل كلام",
