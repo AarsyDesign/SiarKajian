@@ -1,1 +1,57 @@
-{"$schema": "https://schema.tauri.app/config/2", "app": {"security": {"csp": "default-src 'self'; img-src 'self' data:; media-src 'self' kalam-audio: http://kalam-audio.localhost; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'"}, "windows": [{"fullscreen": false, "height": 900, "minHeight": 640, "minWidth": 1024, "resizable": true, "title": "Kalam — Operator Kajian", "width": 1440}], "withGlobalTauri": true}, "build": {"frontendDist": "../app"}, "bundle": {"active": true, "icon": ["icons/32x32.png", "icons/128x128.png", "icons/256x256.png", "icons/icon.ico"], "targets": ["nsis"]}, "identifier": "id.biz.kalam.app", "productName": "Kalam", "version": "0.2.0"}
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "app": {
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data:; media-src 'self' kalam-audio: http://kalam-audio.localhost; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'"
+    },
+    "windows": [
+      {
+        "fullscreen": false,
+        "height": 900,
+        "minHeight": 640,
+        "minWidth": 1024,
+        "resizable": true,
+        "title": "Kalam — Operator Kajian",
+        "width": 1440
+      }
+    ],
+    "withGlobalTauri": true
+  },
+  "build": {
+    "frontendDist": "../app"
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "publisher": "Aarsy Digital Media",
+    "category": "Utility",
+    "shortDescription": "Operator kajian: rekam lokal dan siaran Icecast/RTMP",
+    "longDescription": "Kalam adalah aplikasi operator kajian untuk Windows yang ditulis dalam Rust dengan Tauri 2. Rekam kajian secara lokal ke WAV, putar ulang rekaman, dan siarkan ke tujuan Icecast dan RTMP bernama bebas dengan cabang independen, dalam Bahasa Indonesia dan Arab (RTL).",
+    "copyright": "Copyright (c) 2026 Arsyad",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/256x256.png",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": [
+          "Indonesian",
+          "English"
+        ],
+        "displayLanguageSelector": true,
+        "startMenuFolder": "Kalam"
+      }
+    }
+  },
+  "identifier": "id.biz.kalam.app",
+  "productName": "Kalam",
+  "version": "0.2.2"
+}

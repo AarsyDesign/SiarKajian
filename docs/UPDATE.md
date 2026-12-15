@@ -7,16 +7,17 @@ bila ada versi baru. **Tidak ada yang diunduh atau dipasang
 tanpa klik operator.** Bila versi baru ada, tombol unduh muncul
 dan membuka alamat paket di manifest.
 
-## Batas repo privat (jujur)
+## Repo publik dan installer
 
-Aset GitHub Releases repo privat tidak bisa diunduh tanpa token
-GitHub. Token **tidak boleh ditanam di aplikasi** karena siapa
-pun bisa mengambilnya dari exe dan memakai akses repo itu.
-Selama repo privat, pemeriksaan update akan gagal 404 dan
-aplikasi melaporkannya apa adanya. Jalur ini tinggal bekerja
-begitu repo/rilis dibuka publik untuk ikhwah, atau manifest
-dipindah ke alamat publik lain (kolom alamat manifest di
-pengaturan).
+Repo Kalam sudah publik sejak 15 Desember 2026, jadi manifest
+dan aset rilis bisa dibaca aplikasi tanpa token. Token tetap
+**tidak boleh ditanam di aplikasi**.
+
+Sejak v0.2.2 rilis menyediakan installer NSIS
+(`Kalam_x.y.z_x64-setup.exe`, terpasang per pengguna tanpa hak
+admin) di samping exe portabel `kalam.exe`. Alamat paket di
+`latest.json` menunjuk ke installer, sehingga tombol unduh
+update memasang versi baru di atas instalasi lama.
 
 ## Aktivasi paket bertanda tangan
 
@@ -42,6 +43,10 @@ rilis dibuka publik:
 4. Aplikasi memverifikasi tanda tangan paket dengan kunci
    publik sebelum memasang; unduh dan pasang tetap hanya atas
    klik operator.
+
+Catatan: langkah 3 di atas sudah terpenuhi sejak v0.2.2
+(installer NSIS dibangun GitHub Actions); yang tersisa adalah
+kunci penandatangan dan plugin updater.
 
 Kehilangan kunci privat berarti instalasi lama tidak bisa lagi
 menerima update bertanda tangan dari kunci itu, jadi cadangkan
