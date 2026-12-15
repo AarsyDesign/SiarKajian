@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Kalam — Operator Kajian</title>
 <style>
-  @font-face{font-family:"Ohoud";src:url("fonts/ohoud-kalam.woff2") format("woff2");font-weight:400 900;font-display:swap}
+  @font-face{font-family:"Hayyakum Allah Taweel";src:url("fonts/hayyakum-medium.woff2") format("woff2");font-weight:500;font-display:swap}
+  @font-face{font-family:"Hayyakum Allah Taweel";src:url("fonts/hayyakum-bold.woff2") format("woff2");font-weight:700;font-display:swap}
   @font-face{font-family:"Readex Pro";src:url("fonts/readex-pro.woff2") format("woff2");font-weight:160 700;font-display:swap}
   @font-face{font-family:"Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans.woff2") format("woff2");font-weight:200 800;font-display:swap}
   :root{
@@ -18,7 +19,7 @@
     --radius:16px;
     --mono:ui-monospace,"SF Mono","Cascadia Mono",Consolas,monospace;
     --sans:"Plus Jakarta Sans","Readex Pro",-apple-system,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
-    --display:"Ohoud","Plus Jakarta Sans",sans-serif;
+    --display:"Hayyakum Allah Taweel","Readex Pro","Plus Jakarta Sans",sans-serif;
   }
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%}
@@ -91,10 +92,10 @@
   .brand{display:flex;align-items:center;gap:11px;padding:2px 6px 16px}
   .brand-mark{
     flex:none;display:grid;place-items:center;background:none;border:none;box-shadow:none;
-    font-family:var(--display);font-size:23px;letter-spacing:0;white-space:nowrap;line-height:1.15;color:#d8b25a;padding:2px 0;
+    font-family:var(--display);font-weight:700;font-size:27px;letter-spacing:0;white-space:nowrap;line-height:1.15;color:#d8b25a;padding:2px 0;
     text-shadow:0 2px 14px rgba(216,178,90,.35);
   }
-  .brand h1{font-family:var(--display);font-size:19px;font-weight:700;letter-spacing:.06em;line-height:1.1}
+  .brand h1{font-family:"Plus Jakarta Sans",sans-serif;font-size:19px;font-weight:700;letter-spacing:.06em;line-height:1.1}
   .brand small{display:block;font-size:11px;color:var(--muted);font-weight:500;margin-top:2px}
   .nav-capsule{
     background:rgba(10,16,12,.34);border:1px solid rgba(238,246,238,.07);
@@ -419,8 +420,8 @@
   .lang-toggle span{font-family:"Readex Pro",var(--sans);font-weight:650}
   html[dir="rtl"] body{font-family:"Readex Pro","Plus Jakarta Sans",sans-serif}
   html[dir="rtl"] .tag,html[dir="rtl"] .clip,html[dir="rtl"] .status-chip,html[dir="rtl"] .mock-label{letter-spacing:0}
-  html[dir="rtl"] .page-head h2,html[dir="rtl"] .branch h3,html[dir="rtl"] .rail-card h3{font-family:"Readex Pro",sans-serif;font-weight:700}
-  html[dir="rtl"] .btn-start,html[dir="rtl"] .btn-mark{font-family:var(--display)}
+  html[dir="rtl"] .page-head h2,html[dir="rtl"] .branch h3,html[dir="rtl"] .rail-card h3{font-family:var(--display);font-weight:700}
+  html[dir="rtl"] .btn-start,html[dir="rtl"] .btn-mark{font-family:var(--display);font-weight:700}
   html[dir="rtl"] .sidebar{left:auto;right:18px}
   html[dir="rtl"] .sidebar [data-tip]::after{left:auto;right:calc(100% + 16px);transform:translate(-4px,-50%)}
   html[dir="rtl"] .sidebar [data-tip]:hover::after,html[dir="rtl"] .sidebar [data-tip]:focus-visible::after{transform:translate(0,-50%)}
