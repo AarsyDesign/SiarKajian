@@ -1,0 +1,35 @@
+name: Build Kalam Windows
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+
+      - name: Pasang Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Bangun exe Tauri
+        working-directory: src-tauri
+        run: cargo build --release
+
+      - name: Unggah exe sebagai artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kalam-windows
+          path: src-tauri/target/release/kalam.exe
+          if-no-files-found: error
