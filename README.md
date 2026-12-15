@@ -54,7 +54,7 @@ Tidak ada yang diunduh atau dipasang tanpa klik operator.
 
 | Fitur | Status |
 |---|---|
-| Rekam lokal WAV ke `Documents/Kalam/rekaman`, pilihan perangkat input (mic bawaan laptop atau receiver wireless yang terbaca Windows), level meter langsung, penanda bab saat merekam | ✅ Berfungsi, terbukti di Windows |
+| Rekam lokal WAV ke folder pilihan operator (bawaan `Documents/Kalam/rekaman`, bisa diganti lewat Pengaturan; rekaman lama tidak dipindah otomatis), pilihan perangkat input (mic bawaan laptop atau receiver wireless yang terbaca Windows), level meter langsung, penanda bab saat merekam | ✅ Berfungsi, terbukti di Windows |
 | Pemutaran rekaman di aplikasi: putar, jeda, lompat posisi, dari daftar arsip maupun bar pemutar bawah | ✅ Berfungsi |
 | Tujuan siaran **Icecast** bernama bebas (misalnya AzuraCast): host, port, mount, username source/DJ, kata sandi, bitrate MP3 32–192 kbps, reconnect otomatis bertahap | ✅ Teruji lokal, belum teruji live ke server sungguhan |
 | Tujuan siaran **RTMP multi-stream** bernama bebas (misalnya Telegram): banyak tujuan sekaligus dari suara yang sama, alamat server, Stream Key, poster JPG/PNG atau poster bawaan | ✅ Teruji lokal, belum teruji live |
@@ -62,7 +62,8 @@ Tidak ada yang diunduh atau dipasang tanpa klik operator.
 | Dua bahasa: Indonesia dan Arab (RTL penuh), diganti dari dock atau Pengaturan, pilihan tersimpan | ✅ Berfungsi |
 | Rahasia aman: kata sandi source dan Stream Key diisi operator di aplikasi, tersimpan di Windows Credential Manager, tidak pernah ditulis di repo/log/berkas pengaturan, tidak ditampilkan lagi | ✅ Berfungsi |
 | Shoutcast dan SRT | 🛠 Struktur siap, mesin belum aktif, tombol menolak dengan jujur |
-| Editor (potong rekaman, ekspor MP3) dan Terjadwal | 🛠 Pratinjau belum berfungsi, berlabel jelas |
+| Editor rekaman: waveform asli, potong awal/akhir, fade, normalisasi, penanda bab tersimpan bersama rekaman, ekspor WAV baru dan MP3 bertag judul/pemateri/tanggal (FFmpeg pendamping) | ✅ Berfungsi, berkas asli tidak ditimpa |
+| Terjadwal | 🛠 Pratinjau belum berfungsi, berlabel jelas |
 
 Nama tujuan siaran ditentukan operator mengikuti server yang dicolok —
 tidak terkunci satu merek. Keadaan kosong jujur: tidak ada data contoh

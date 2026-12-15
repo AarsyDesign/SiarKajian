@@ -16,12 +16,15 @@ use app_core::broadcast::{
     BranchRuntime, BroadcastManager, Destination, FfmpegInstallResult, FfmpegStatus, Protocol,
     UpdateCheck,
 };
+use app_core::editor::{EditRequest, EditResult, EditorInfo, RecordingMeta};
 use app_core::{
-    default_recordings_dir, list_input_devices, list_recordings, Engine, EngineStatus, LevelEvent,
+    default_recordings_dir, effective_recordings_dir, list_input_devices, list_recordings,
+    recordings_dir_problem, validate_recordings_dir, Engine, EngineStatus, LevelEvent,
     RecordingFile, RecordingStatus, RecordingSummary,
 };
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
+use tauri_plugin_dialog::DialogExt;
 
 struct AppState {
     engine: Mutex<Option<Engine>>,
@@ -61,16 +64,37 @@ struct DestinationView {
 #[derive(Serialize)]
 struct SettingsView {
     recordings_dir: String,
+    recordings_dir_custom: bool,
+    recordings_dir_default: String,
+    /// "missing" / "not_directory" bila folder pilihan operator
+    /// bermasalah, agar UI menampilkannya jujur.
+    recordings_dir_problem: Option<String>,
     destinations: Vec<DestinationView>,
     statuses: Vec<BranchRuntime>,
     ffmpeg: FfmpegStatus,
     app_version: String,
 }
 
+/// Folder rekaman yang sedang dipakai beserta penanda pilihan
+/// operator, dari pengaturan tersimpan.
+fn recordings_choice(state: &AppState) -> (std::path::PathBuf, bool) {
+    let settings = state.broadcast.store.settings();
+    effective_recordings_dir(settings.recordings_dir.as_deref())
+}
+
 fn settings_view(state: &AppState) -> SettingsView {
     let settings = state.broadcast.store.settings();
+    let (recordings_dir, recordings_dir_custom) =
+        effective_recordings_dir(settings.recordings_dir.as_deref());
     SettingsView {
-        recordings_dir: default_recordings_dir().to_string_lossy().into_owned(),
+        recordings_dir_problem: if recordings_dir_custom {
+            recordings_dir_problem(&recordings_dir).map(str::to_string)
+        } else {
+            None
+        },
+        recordings_dir: recordings_dir.to_string_lossy().into_owned(),
+        recordings_dir_custom,
+        recordings_dir_default: default_recordings_dir().to_string_lossy().into_owned(),
         destinations: settings
             .destinations
             .into_iter()
@@ -188,7 +212,8 @@ fn start_recording(
     let engine = guard
         .as_ref()
         .ok_or_else(|| "mic belum dipantau; pilih perangkat dulu".to_string())?;
-    engine.start_recording(&default_recordings_dir(), &title, &speaker)
+    let (dir, custom_dir) = recordings_choice(&state);
+    engine.start_recording(&dir, custom_dir, &title, &speaker)
 }
 
 #[tauri::command]
@@ -204,8 +229,82 @@ fn stop_recording(state: State<'_, AppState>) -> Result<RecordingSummary, String
 }
 
 #[tauri::command]
-fn recordings() -> Vec<RecordingFile> {
-    list_recordings(&default_recordings_dir())
+fn recordings(state: State<'_, AppState>) -> Vec<RecordingFile> {
+    // Hanya berkas di folder yang sedang dipakai; rekaman lama
+    // di folder sebelumnya tidak dipindah dan tidak ditampilkan
+    // dari sana.
+    let (dir, _) = recordings_choice(&state);
+    list_recordings(&dir)
+}
+
+fn ensure_not_recording(state: &AppState) -> Result<(), String> {
+    let guard = state
+        .engine
+        .lock()
+        .map_err(|_| "state terkunci".to_string())?;
+    if let Some(engine) = guard.as_ref() {
+        if engine.status().recording.is_some() {
+            return Err("Berhenti merekam dulu sebelum mengganti folder rekaman.".to_string());
+        }
+    }
+    Ok(())
+}
+
+/// Pilih folder rekaman lewat pemilih folder Windows. Pilihan
+/// divalidasi ada dan bisa ditulis sebelum disimpan; batal
+/// memilih tidak mengubah apa pun. Rekaman lama tidak dipindah.
+#[tauri::command]
+async fn pick_recordings_folder(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Option<SettingsView>, String> {
+    ensure_not_recording(&state)?;
+    let (current, _) = recordings_choice(&state);
+    let initial = if current.is_dir() {
+        current
+    } else {
+        default_recordings_dir()
+    };
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        app.dialog()
+            .file()
+            .set_title("Pilih folder rekaman Kalam")
+            .set_directory(initial)
+            .blocking_pick_folder()
+    })
+    .await
+    .map_err(|e| format!("pemilih folder gagal dijalankan: {e}"))?;
+    let Some(picked) = picked else {
+        return Ok(None);
+    };
+    let dir = picked
+        .into_path()
+        .map_err(|e| format!("folder terpilih tidak terbaca: {e}"))?;
+    validate_recordings_dir(&dir)?;
+    // Memilih folder bawaan sendiri = kembali ke bawaan.
+    let default_dir = default_recordings_dir();
+    let same_as_default = match (dir.canonicalize(), default_dir.canonicalize()) {
+        (Ok(a), Ok(b)) => a == b,
+        _ => dir == default_dir,
+    };
+    state
+        .broadcast
+        .store
+        .set_recordings_dir(if same_as_default {
+            None
+        } else {
+            Some(dir.to_string_lossy().into_owned())
+        })?;
+    Ok(Some(settings_view(&state)))
+}
+
+/// Kembali ke folder bawaan Documents/Kalam/rekaman. Berkas di
+/// folder pilihan sebelumnya tidak dipindah atau dihapus.
+#[tauri::command]
+fn reset_recordings_folder(state: State<'_, AppState>) -> Result<SettingsView, String> {
+    ensure_not_recording(&state)?;
+    state.broadcast.store.set_recordings_dir(None)?;
+    Ok(settings_view(&state))
 }
 
 // ------------------------------------------------------------ pemutaran rekaman
@@ -313,6 +412,7 @@ fn parse_range(header: &str, total: u64) -> Option<(u64, u64)> {
 }
 
 fn serve_recording_audio(
+    dir: &Path,
     request: &tauri::http::Request<Vec<u8>>,
 ) -> tauri::http::Response<Vec<u8>> {
     use tauri::http::StatusCode;
@@ -324,7 +424,6 @@ fn serve_recording_audio(
             &[],
         );
     };
-    let dir = default_recordings_dir();
     let path = dir.join(&name);
     // Pastikan berkas hasil kanonik tetap di dalam folder rekaman.
     let (Ok(canon_dir), Ok(canon_path)) = (dir.canonicalize(), path.canonicalize()) else {
@@ -437,6 +536,58 @@ mod audio_protocol_tests {
         assert_eq!(parse_range("bytes=50-40", 1000), None);
         assert_eq!(parse_range("items=0-1", 1000), None);
     }
+}
+
+// ------------------------------------------------------------ editor rekaman
+//
+// Waveform asli, potong/fade/normalisasi, ekspor WAV baru dan
+// MP3 bertag. Berkas asli tidak pernah ditimpa; pekerjaan berat
+// berjalan di thread blocking agar UI tidak membeku.
+
+#[tauri::command]
+async fn editor_load(state: State<'_, AppState>, file_name: String) -> Result<EditorInfo, String> {
+    let (dir, _) = recordings_choice(&state);
+    tauri::async_runtime::spawn_blocking(move || app_core::editor::load_editor(&dir, &file_name))
+        .await
+        .map_err(|e| format!("editor gagal dijalankan: {e}"))?
+}
+
+#[tauri::command]
+async fn editor_save_meta(
+    state: State<'_, AppState>,
+    file_name: String,
+    meta: RecordingMeta,
+) -> Result<(), String> {
+    let (dir, _) = recordings_choice(&state);
+    tauri::async_runtime::spawn_blocking(move || {
+        app_core::editor::save_meta(&dir, &file_name, &meta)
+    })
+    .await
+    .map_err(|e| format!("penanda gagal disimpan: {e}"))?
+}
+
+#[tauri::command]
+async fn editor_export_wav(
+    state: State<'_, AppState>,
+    request: EditRequest,
+) -> Result<EditResult, String> {
+    ensure_not_recording(&state)?;
+    let (dir, _) = recordings_choice(&state);
+    tauri::async_runtime::spawn_blocking(move || app_core::editor::export_wav(&dir, &request))
+        .await
+        .map_err(|e| format!("ekspor WAV gagal dijalankan: {e}"))?
+}
+
+#[tauri::command]
+async fn editor_export_mp3(
+    state: State<'_, AppState>,
+    request: EditRequest,
+) -> Result<EditResult, String> {
+    ensure_not_recording(&state)?;
+    let (dir, _) = recordings_choice(&state);
+    tauri::async_runtime::spawn_blocking(move || app_core::editor::export_mp3(&dir, &request))
+        .await
+        .map_err(|e| format!("ekspor MP3 gagal dijalankan: {e}"))?
 }
 
 // ------------------------------------------------------------ tujuan siaran
@@ -570,8 +721,14 @@ async fn check_for_update() -> Result<UpdateCheck, String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .register_uri_scheme_protocol("kalam-audio", |_ctx, request| {
-            serve_recording_audio(&request)
+        .plugin(tauri_plugin_dialog::init())
+        .register_uri_scheme_protocol("kalam-audio", |ctx, request| {
+            let dir = ctx
+                .app_handle()
+                .try_state::<AppState>()
+                .map(|state| recordings_choice(&state).0)
+                .unwrap_or_else(default_recordings_dir);
+            serve_recording_audio(&dir, &request)
         })
         .manage(AppState::default())
         .invoke_handler(tauri::generate_handler![
@@ -585,6 +742,12 @@ pub fn run() {
             start_recording,
             stop_recording,
             recordings,
+            editor_load,
+            editor_save_meta,
+            editor_export_wav,
+            editor_export_mp3,
+            pick_recordings_folder,
+            reset_recordings_folder,
             save_destination,
             delete_destination,
             start_destination,

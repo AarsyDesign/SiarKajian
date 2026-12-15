@@ -21,6 +21,7 @@ use recorder::WavWriter16;
 use serde::Serialize;
 
 pub mod broadcast;
+pub mod editor;
 use broadcast::{AudioChunk, AudioHub};
 
 pub use audio_core::{list_input_devices, InputDeviceInfo};
@@ -89,6 +90,10 @@ impl Default for EngineStatus {
 enum Command {
     StartRecording {
         dir: PathBuf,
+        /// Folder pilihan operator: wajib sudah ada dan bisa
+        /// ditulis, tidak dibuat diam-diam dan tidak diganti
+        /// folder lain bila bermasalah.
+        custom_dir: bool,
         title: String,
         speaker: String,
         reply: Sender<Result<RecordingStatus, String>>,
@@ -173,6 +178,7 @@ impl Engine {
     pub fn start_recording(
         &self,
         dir: &Path,
+        custom_dir: bool,
         title: &str,
         speaker: &str,
     ) -> Result<RecordingStatus, String> {
@@ -180,6 +186,7 @@ impl Engine {
         self.cmd
             .send(Command::StartRecording {
                 dir: dir.to_path_buf(),
+                custom_dir,
                 title: title.to_string(),
                 speaker: speaker.to_string(),
                 reply,
@@ -259,6 +266,7 @@ fn run_engine<F>(
             match cmd_rx.try_recv() {
                 Ok(Command::StartRecording {
                     dir,
+                    custom_dir,
                     title,
                     speaker,
                     reply,
@@ -266,13 +274,19 @@ fn run_engine<F>(
                     let result = if recording.is_some() {
                         Err("rekaman sudah berjalan".to_string())
                     } else {
-                        start_recording_file(&dir, &title, &speaker, sample_rate, channels).map(
-                            |rec| {
-                                let st = rec.status(capture.dropped_chunks());
-                                recording = Some(rec);
-                                st
-                            },
+                        start_recording_file(
+                            &dir,
+                            custom_dir,
+                            &title,
+                            &speaker,
+                            sample_rate,
+                            channels,
                         )
+                        .map(|rec| {
+                            let st = rec.status(capture.dropped_chunks());
+                            recording = Some(rec);
+                            st
+                        })
                     };
                     let _ = reply.send(result);
                 }
@@ -367,12 +381,19 @@ fn run_engine<F>(
 
 fn start_recording_file(
     dir: &Path,
+    custom_dir: bool,
     title: &str,
     speaker: &str,
     sample_rate: u32,
     channels: u16,
 ) -> Result<ActiveRecording, String> {
-    fs::create_dir_all(dir).map_err(|e| format!("folder rekaman tidak bisa dibuat: {e}"))?;
+    if custom_dir {
+        // Folder pilihan operator tidak dibuat ulang diam-diam
+        // bila hilang, dan rekaman tidak dialihkan ke folder lain.
+        validate_recordings_dir(dir)?;
+    } else {
+        fs::create_dir_all(dir).map_err(|e| format!("folder rekaman tidak bisa dibuat: {e}"))?;
+    }
     let stamp = chrono::Local::now().format("%Y-%m-%d_%H%M").to_string();
     let base = format!("{stamp}_{}", slugify(title));
     let mut path = dir.join(format!("{base}.wav"));
@@ -464,6 +485,69 @@ pub fn default_recordings_dir() -> PathBuf {
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("."));
     recordings_dir_in_documents(&home.join("Documents"))
+}
+
+/// Folder rekaman yang dipakai: pilihan operator bila ada,
+/// selain itu folder bawaan. Nilai kedua `true` bila pilihan
+/// operator (custom), agar pemanggil tahu folder itu tidak
+/// boleh dibuat ulang atau diganti diam-diam.
+pub fn effective_recordings_dir(choice: Option<&str>) -> (PathBuf, bool) {
+    match choice.map(str::trim).filter(|c| !c.is_empty()) {
+        Some(dir) => (PathBuf::from(dir), true),
+        None => (default_recordings_dir(), false),
+    }
+}
+
+/// Keadaan folder rekaman pilihan operator untuk ditampilkan
+/// jujur di antarmuka, tanpa uji tulis: `None` bila folder ada,
+/// selain itu kode "missing" atau "not_directory".
+pub fn recordings_dir_problem(dir: &Path) -> Option<&'static str> {
+    match fs::metadata(dir) {
+        Ok(meta) if meta.is_dir() => None,
+        Ok(_) => Some("not_directory"),
+        Err(_) => Some("missing"),
+    }
+}
+
+/// Pastikan folder rekaman pilihan operator ada dan benar-benar
+/// bisa ditulis (uji berkas kecil yang langsung dihapus).
+/// Galatnya menyebut jalurnya dan jalan keluarnya; rekaman
+/// tidak pernah dimulai ke folder lain sebagai gantinya.
+pub fn validate_recordings_dir(dir: &Path) -> Result<(), String> {
+    let shown = dir.to_string_lossy();
+    match fs::metadata(dir) {
+        Ok(meta) if meta.is_dir() => {}
+        Ok(_) => {
+            return Err(format!(
+                "Folder rekaman bukan folder: {shown}. Pilih folder lain atau kembali ke folder bawaan di Pengaturan. Rekaman tidak dimulai ke folder lain."
+            ));
+        }
+        Err(_) => {
+            return Err(format!(
+                "Folder rekaman tidak ditemukan: {shown}. Pilih folder lain atau kembali ke folder bawaan di Pengaturan. Rekaman tidak dimulai ke folder lain."
+            ));
+        }
+    }
+    static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let probe = dir.join(format!(
+        ".kalam-uji-tulis-{}-{}",
+        std::process::id(),
+        COUNTER.fetch_add(1, Ordering::Relaxed)
+    ));
+    let hasil = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&probe)
+        .and_then(|mut f| {
+            use std::io::Write;
+            f.write_all(b"kalam")
+        });
+    let _ = fs::remove_file(&probe);
+    hasil.map_err(|e| {
+        format!(
+            "Folder rekaman tidak bisa ditulis: {shown} ({e}). Pilih folder lain atau kembali ke folder bawaan di Pengaturan. Rekaman tidak dimulai ke folder lain."
+        )
+    })
 }
 
 fn recordings_dir_in_documents(documents: &Path) -> PathBuf {
@@ -652,12 +736,57 @@ mod tests {
     }
 
     #[test]
+    fn folder_rekaman_custom_divalidasi_jujur() {
+        let dir = temp_dir("custom-ok");
+        assert!(validate_recordings_dir(&dir).is_ok());
+        // Berkas uji tulis tidak tertinggal.
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 0);
+        assert_eq!(recordings_dir_problem(&dir), None);
+
+        let hilang = dir.join("sudah-dihapus");
+        let err = validate_recordings_dir(&hilang).unwrap_err();
+        assert!(err.contains("tidak ditemukan"), "{err}");
+        assert!(err.contains("tidak dimulai ke folder lain"), "{err}");
+        assert_eq!(recordings_dir_problem(&hilang), Some("missing"));
+        // Folder hilang tidak dibuat diam-diam saat mulai rekam.
+        let err = start_recording_file(&hilang, true, "Kajian", "Ust. X", 48000, 1)
+            .err()
+            .unwrap();
+        assert!(err.contains("tidak ditemukan"), "{err}");
+        assert!(!hilang.exists());
+
+        let berkas = dir.join("bukan-folder.txt");
+        fs::write(&berkas, b"x").unwrap();
+        let err = validate_recordings_dir(&berkas).unwrap_err();
+        assert!(err.contains("bukan folder"), "{err}");
+        assert_eq!(recordings_dir_problem(&berkas), Some("not_directory"));
+
+        // Folder bawaan tetap dibuat otomatis bila belum ada.
+        let bawaan = dir.join("baru").join("rekaman");
+        let rec = start_recording_file(&bawaan, false, "Kajian", "Ust. X", 48000, 1).unwrap();
+        finalize_recording(rec, 0).unwrap();
+        assert!(bawaan.exists());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn folder_efektif_mengikuti_pilihan_operator() {
+        let (dir, custom) = effective_recordings_dir(Some("  D:\\Arsip Kajian  "));
+        assert_eq!(dir, PathBuf::from("D:\\Arsip Kajian"));
+        assert!(custom);
+        let (_, custom) = effective_recordings_dir(None);
+        assert!(!custom);
+        let (_, custom) = effective_recordings_dir(Some("   "));
+        assert!(!custom);
+    }
+
+    #[test]
     fn berkas_rekaman_dari_judul_tidak_menimpa() {
         let dir = temp_dir("name");
-        let a = start_recording_file(&dir, "Kajian Ahad", "Ust. X", 48000, 1).unwrap();
+        let a = start_recording_file(&dir, false, "Kajian Ahad", "Ust. X", 48000, 1).unwrap();
         let name_a = a.file_name.clone();
         finalize_recording(a, 0).unwrap();
-        let b = start_recording_file(&dir, "Kajian Ahad", "Ust. X", 48000, 1).unwrap();
+        let b = start_recording_file(&dir, false, "Kajian Ahad", "Ust. X", 48000, 1).unwrap();
         assert_ne!(name_a, b.file_name);
         assert!(name_a.ends_with("_kajian-ahad.wav"));
         finalize_recording(b, 0).unwrap();

@@ -731,6 +731,232 @@
   #device-format{unicode-bidi:plaintext}
   #settings-folder{display:block;margin-top:8px;font:600 13.5px/1.6 var(--mono,ui-monospace,Consolas,monospace);
     color:var(--ink);text-align:start;word-break:normal;overflow-wrap:break-word;unicode-bidi:plaintext}
+  .folder-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .folder-actions .btn{padding:10px 16px}
+  .folder-note{margin-top:11px;font-size:13px;line-height:1.6;color:var(--muted)}
+  .folder-error{margin-top:11px;padding:11px 13px;border-radius:11px;font-size:13.5px;line-height:1.6;
+    color:#ffd9d2;background:rgba(224,122,95,.13);border:1px solid rgba(224,122,95,.38)}
+  .folder-error[hidden]{display:none !important}
+
+
+  /* ---------- editor rekaman berfungsi ---------- */
+  .editor-card{padding:20px 22px;display:flex;flex-direction:column;gap:16px;flex:1;min-height:0}
+  .editor-top{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap}
+  .editor-top .form-field{flex:1;min-width:240px}
+  .editor-file{font-size:13.5px;color:var(--muted);line-height:1.55;word-break:break-all;direction:ltr;unicode-bidi:isolate;text-align:start}
+  .editor-grid input{unicode-bidi:plaintext}
+  #editor-rail-duration,#editor-rail-selection,#editor-rail-peak{direction:ltr;unicode-bidi:isolate}
+  .wave-wrap{position:relative;height:168px;border-radius:14px;overflow:hidden;flex:none;
+    background:rgba(8,13,10,.42);border:1px solid rgba(238,246,238,.10);cursor:crosshair;touch-action:none}
+  .wave-wrap canvas{position:absolute;inset:0;width:100%;height:100%}
+  .wave-empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;
+    padding:24px;color:var(--muted);font-size:15px;line-height:1.65}
+  .wave-empty[hidden]{display:none !important}
+  .wave-hint{font-size:13.5px;color:var(--muted);line-height:1.6}
+  .editor-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 16px}
+  .editor-grid .form-field{min-width:0}
+  .editor-check{display:flex;align-items:center;gap:10px;font-size:14.5px;font-weight:650;
+    color:var(--ink);cursor:pointer;padding-top:26px}
+  .editor-check input{width:19px;height:19px;accent-color:var(--lime);cursor:pointer;flex:none}
+  .editor-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .editor-actions .spacer{flex:1}
+  .btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+  .editor-status{font-size:14px;color:var(--muted);line-height:1.65}
+  .editor-status b{color:var(--ink)}
+  .chapter-list{display:flex;flex-direction:column;gap:9px}
+  .chapter-row{display:flex;gap:10px;align-items:center}
+  .chapter-time{font:700 13.5px var(--mono);color:var(--lime);flex:none;min-width:74px;
+    background:rgba(181,217,126,.12);border:1px solid rgba(181,217,126,.32);
+    border-radius:9px;padding:8px 10px;cursor:pointer}
+  .chapter-row input{flex:1;min-width:0;background-color:#0d1610;color:var(--ink);
+    border:1px solid rgba(238,246,238,.14);border-radius:11px;padding:10px 13px;
+    font:600 14.5px var(--sans);outline:none}
+  .chapter-row input:focus{border-color:rgba(181,217,126,.55)}
+  .chapter-del{flex:none;padding:9px 13px}
+  .editor-section-title{font-size:15px;font-weight:750}
+  .rec-edit{flex:none;padding:8px 14px;font-size:13.5px}
+  @media (max-width:1180px){.editor-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-height:820px){.wave-wrap{height:128px}.editor-card{gap:12px;padding:16px 18px}}
+
+  /* ---------- ux10: panel mengisi ruang, bar bawah utuh, arsip kosong rapi ---------- */
+  .app{grid-template-rows:minmax(0,1fr) 104px}
+  .main,.rail{min-height:0}
+  .bottombar{min-height:0;overflow:hidden;padding:10px 20px}
+  .timer-block{flex:none}
+  .timer{font-size:36px}
+  .bottom-meta{line-height:1.45}
+  .bottom-progress{margin-top:6px}
+  #page-terjadwal .sched-grid{flex:1;min-height:0;align-items:stretch}
+  .sched-grid .empty-state{height:100%}
+  .rail-page>.rail-card:last-child{flex:1}
+  #rec-list{min-height:240px}
+  .rec-empty{height:100%;min-height:240px;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;text-align:center;gap:10px;padding:36px 28px}
+  .rec-empty-icon{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;
+    background:rgba(181,217,126,.13);border:1px solid rgba(181,217,126,.32);color:var(--lime)}
+  .rec-empty h3{font-size:19px;font-weight:760;line-height:1.3;margin-top:6px}
+  .rec-empty p{font-size:15px;color:var(--muted);line-height:1.65;max-width:560px}
+  @media (max-height:940px){
+    .app{grid-template-rows:minmax(0,1fr) 96px}
+    .bottombar{padding:8px 18px}
+    .timer{font-size:32px}
+    .bottom-meta{font-size:13.5px;line-height:1.4}
+    .bottom-progress{margin-top:5px}
+  }
+  @media (max-height:700px){
+    .app{grid-template-rows:minmax(0,1fr) 90px}
+    .timer{font-size:28px}
+    .t-btn.main{width:48px;height:48px}
+    .mock-label{display:none}
+  }
+
+  /* ---------- ux11: formulir classy, jarak antar baris konsisten ----------
+     Satu ritme untuk semua formulir (Live, Pengaturan, tujuan, editor):
+     label halus -> kolom 9px di bawahnya -> kelompok berikutnya 22-24px.
+     Kolom sejajar setinggi sama, fokus lime lembut, tema kaca gelap tetap. */
+  :root{
+    --field-bg:linear-gradient(180deg,rgba(10,17,12,.72),rgba(10,17,12,.58));
+    --field-edge:rgba(238,246,238,.14);
+    --field-edge-hover:rgba(238,246,238,.24);
+    --field-ring:0 0 0 4px rgba(181,217,126,.13);
+  }
+  /* label: hierarki halus, tidak berteriak, jarak ke kolom selalu sama */
+  .field label,.form-field label,.device-row>label,.device-row>span{
+    display:block;line-height:1.45;margin-bottom:9px}
+  .form-field label,.device-row>label,.device-row>span{
+    font-size:13px;font-weight:620;letter-spacing:.015em;color:var(--muted)}
+  .field .tag,.session .tag{letter-spacing:.18em}
+  html[dir="rtl"] .field .tag,html[dir="rtl"] .session .tag{letter-spacing:0}
+  /* kolom: tinggi, bantalan, lengkung, dan bayangan dalam yang seragam */
+  .field input,#speaker-input,.form-field input,.form-field select,
+  .device-row select,#search,textarea{
+    min-height:50px;padding:13px 16px;border-radius:13px;
+    border:1px solid var(--field-edge);background:var(--field-bg);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.045),inset 0 -12px 22px rgba(0,0,0,.14);
+    line-height:1.4;transition:border-color .18s,box-shadow .18s,background .18s}
+  .form-field input,.form-field select,.device-row select,#search{min-height:48px}
+  #speaker-input{margin-top:0 !important;width:100%;
+    font:700 17px var(--sans);color:var(--ink);outline:none}
+  .field input:hover,#speaker-input:hover,.form-field input:hover,
+  .form-field select:hover,.device-row select:hover,#search:hover,textarea:hover{
+    border-color:var(--field-edge-hover)}
+  .field input:focus,#speaker-input:focus,.form-field input:focus,
+  .form-field select:focus,.device-row select:focus,#search:focus,textarea:focus{
+    border-color:rgba(181,217,126,.58);box-shadow:var(--field-ring);
+    background:linear-gradient(180deg,rgba(13,22,15,.78),rgba(13,22,15,.64));outline:none}
+  input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none}
+  input::placeholder,textarea::placeholder{color:rgba(174,191,171,.78);font-weight:550}
+  /* Live: judul, pemateri, saklar, penanda satu kolom dengan ritme tetap */
+  .session{padding:22px 24px;gap:30px}
+  .session>div:first-child{display:flex;flex-direction:column;gap:24px;min-width:0}
+  .session>div:first-child>*{margin-top:0 !important}
+  .session .switches{margin-top:0;gap:12px}
+  .session .file-line{margin-top:10px;font-size:12.5px;line-height:1.6}
+  #session-marks{margin-top:12px !important;gap:9px !important;line-height:1.6}
+  .gain-row{margin-top:22px}
+  /* Pengaturan + tujuan siaran: baris lega, kolom sejajar, bantuan bernapas */
+  .form-grid{gap:20px 18px;margin-top:18px}
+  .form-field small{margin-top:8px;line-height:1.65}
+  #dest-form-wrap{margin-top:24px;padding-top:22px}
+  .form-actions{gap:12px;margin-top:24px}
+  .file-picker{margin-top:2px;gap:12px}
+  .poster-preview{margin:16px 0 6px}
+  .device-rows{margin-top:6px}
+  .device-row{padding:16px 0}
+  .device-row:first-child{padding-top:8px}
+  .device-row select{margin-top:10px;padding:12px 38px 12px 16px}
+  html[dir="rtl"] .device-row select{padding:12px 16px 12px 38px}
+  .device-row-inline{min-height:52px}
+  .device-row-inline select{margin-top:0}
+  .folder-actions{margin-top:14px;gap:12px}
+  .folder-note,.folder-error{margin-top:13px}
+  .settings-card .kv{padding:11px 0}
+  .settings-intro{margin-top:14px}
+  /* editor + pencarian: kontrol yang sama, tidak ada gaya yatim */
+  #search{width:264px;padding:12px 16px;font:600 15px var(--sans);color:var(--ink)}
+  textarea{width:100%;color:var(--ink);font:600 15.5px var(--sans);resize:vertical}
+  /* jendela pendek: ritme menyusut proporsional, tidak kembali mepet */
+  @media (max-height:820px){
+    .session{padding:18px 20px;gap:22px}
+    .session>div:first-child{gap:18px}
+    .field input,#speaker-input{min-height:46px;padding:11px 15px}
+    .form-grid{gap:16px 16px}
+    .device-row{padding:13px 0}
+  }
+  @media (max-height:700px){
+    .session{padding:15px 17px;gap:18px}
+    .session>div:first-child{gap:15px}
+    .field label,.form-field label,.device-row>label,.device-row>span{margin-bottom:7px}
+    .field input,#speaker-input,.form-field input,.form-field select,
+    .device-row select,#search{min-height:44px;padding:10px 14px}
+    .form-grid{gap:14px 14px;margin-top:14px}
+    #dest-form-wrap{margin-top:18px;padding-top:16px}
+    .form-actions{margin-top:18px}
+  }
+
+  /* ---------- ux12: panel Live tanpa scrollbar ---------- */
+  /* Panel utama Live tidak pernah menggulir: tata letak menyesuaikan
+     tinggi jendela, meter/gain/tombol rekam selalu terlihat.
+     Gulir hanya di rail samping panjang (.rail, scrollbar kustom tipis). */
+  #page-live{overflow:hidden;padding-inline-end:0}
+  #page-live .session{overflow:hidden;min-height:0;grid-template-rows:minmax(0,1fr) auto}
+  #page-live .session>div{min-height:0;min-width:0}
+  #page-live .session>div:nth-child(2){display:flex;flex-direction:column}
+  #page-live .start-wrap{position:static;background:none;padding:0;margin-top:auto}
+  #page-live .session>div:first-child>div:last-child{flex:1;min-height:0;overflow:hidden}
+  #session-marks{max-height:82px;overflow:hidden}
+  #page-live .btn-start{white-space:nowrap}
+  @media (max-height:940px){
+    #page-live .page-head p{display:none}
+    #page-live .b-detail{display:none}
+    #page-live .branch{padding:12px 15px}
+    #page-live .b-state{margin-top:8px}
+    #page-live .b-actions{margin-top:9px}
+    #page-live .b-actions .btn{padding:7px 13px}
+    #page-live .session{padding:15px 18px;gap:12px 22px}
+    #page-live .session>div:first-child{gap:14px}
+    #page-live .field input,#page-live #speaker-input{min-height:46px;padding:10px 14px}
+    #page-live .session .switches{gap:8px}
+    #page-live .segments{margin-top:11px}
+    #page-live .segments i{height:26px}
+    #page-live .scale{margin-top:5px}
+    #page-live .gain-row{margin-top:13px}
+    #page-live .btn-start{padding:13px 18px}
+    #page-live .session>div:nth-child(2)>p{font-size:13.5px;line-height:1.55;margin-top:11px !important}
+  }
+  @media (max-height:880px){
+    #page-live .session>div:last-child{display:none}
+  }
+  @media (max-height:760px){
+    #page-live .branch{padding:10px 13px}
+    #page-live .b-icon{width:31px;height:31px}
+    #page-live .branch h3{font-size:15px}
+    #page-live .b-sub{display:none}
+    #page-live .b-state{font-size:14.5px;margin-top:6px}
+    #page-live .session{padding:12px 15px;gap:10px 18px}
+    #page-live .session>div:first-child{gap:11px}
+    #page-live .field label{margin-bottom:7px}
+    #page-live .field input,#page-live #speaker-input{min-height:43px;padding:9px 13px}
+    #page-live .session .file-line{margin-top:6px}
+    #page-live .segments i{height:21px}
+    #page-live .gain-row{margin-top:10px}
+    #page-live .btn-start{padding:11px 16px;font-size:16px}
+    #page-live .session>div:nth-child(2)>p{display:none}
+  }
+  @media (max-height:700px){
+    #page-live .page-head h2{font-size:22px}
+    #page-live .b-actions .btn{white-space:nowrap;font-size:13px;padding:6px 10px}
+    #page-live .session>div:first-child{gap:9px}
+    #page-live .field input,#page-live #speaker-input{min-height:40px;padding:8px 12px}
+    #session-marks{font-size:13.5px;line-height:1.5}
+    #page-live{gap:10px}
+    #page-live .branch{padding:9px 13px}
+    #page-live .session{padding:11px 15px}
+  }
+  @media (max-width:1180px){
+    #page-live .btn-start{font-size:15px;padding-inline:12px}
+    #page-live .btn-mark{padding:0 16px}
+  }
 </style>
 </head>
 <body>
@@ -854,12 +1080,12 @@
       <div class="session glass">
         <div>
           <div class="field">
-            <label class="tag">[ <b>Judul Kajian</b> ]</label>
+            <label class="tag" for="title-input">[ <b>Judul Kajian</b> ]</label>
             <input id="title-input" placeholder="Judul kajian" autocomplete="off">
           </div>
-          <div style="margin-top:18px">
-            <div class="tag">[ <b>Pemateri</b> ]</div>
-            <input id="speaker-input" placeholder="Nama pemateri" autocomplete="off" style="margin-top:8px;width:100%;background:rgba(8,13,10,.38);border:1px solid rgba(238,246,238,.12);border-radius:11px;color:var(--ink);font:700 17px var(--sans);padding:11px 15px;outline:none">
+          <div class="field">
+            <label class="tag" for="speaker-input">[ <b>Pemateri</b> ]</label>
+            <input id="speaker-input" placeholder="Nama pemateri" autocomplete="off">
             <div class="file-line">Berkas: <b id="file-name">—</b></div>
           </div>
           <div class="switches" id="dest-switches">
@@ -908,28 +1134,74 @@
         <div>
           <div class="tag">[ <b>Editor</b> ]</div>
           <h2 style="margin-top:8px">Editor Rekaman</h2>
-          <p>Editor belum berfungsi di tahap ini. Rekaman WAV tetap tersimpan utuh dan bisa diputar dari halaman Rekaman.</p>
+          <p>Pilih rekaman WAV, seret pada waveform untuk memilih potongan, lalu simpan sebagai berkas baru. Berkas asli tidak pernah ditimpa.</p>
         </div>
         <div class="head-actions">
-          <button class="btn" disabled title="Belum berfungsi">Simpan Draf (belum berfungsi)</button>
-          <button class="btn" disabled title="Belum berfungsi">Ekspor MP3 (belum berfungsi)</button>
+          <button class="btn" id="btn-editor-wav">Simpan WAV Potongan</button>
+          <button class="btn lime" id="btn-editor-mp3">Ekspor MP3</button>
         </div>
       </div>
-      <div class="glass empty-state">
-        <div class="empty-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3" /> <path d="M8.12 8.12 12 12" /> <path d="M20 4 8.12 15.88" /> <circle cx="6" cy="18" r="3" /> <path d="M14.8 14.8 20 20" /></svg></div>
-        <h3>Editor belum ada di tahap ini</h3>
-        <p>Tidak ada waveform, penanda, atau angka loudness contoh di halaman ini. <b>Rekaman WAV kamu tersimpan utuh</b> di folder rekaman laptop ini, tidak diubah dan tidak ditimpa.</p>
-        <ol class="next-steps">
-          <li><span class="step-no">1</span><span><b>Putar dan periksa rekaman</b> dari halaman Rekaman atau tombol putar di bar bawah.</span></li>
-          <li><span class="step-no">2</span><span><b>Perlu memotong sekarang?</b> Buka berkas WAV di aplikasi audio lain di laptop ini; berkas aslinya tetap aman.</span></li>
-          <li><span class="step-no">3</span><span><b>Langkah berikutnya</b> di Kalam: waveform asli dari berkas rekaman, potong, fade, normalisasi, lalu ekspor MP3.</span></li>
-        </ol>
-        <div class="empty-tools">
-          <button class="btn" disabled>Potong (belum berfungsi)</button>
-          <button class="btn" disabled>Fade (belum berfungsi)</button>
-          <button class="btn" disabled>Normalisasi (belum berfungsi)</button>
-          <button class="btn lime" data-goto="rekaman">Buka Rekaman untuk Memutar</button>
+      <div class="glass editor-card">
+        <div class="editor-top">
+          <div class="form-field">
+            <label for="editor-select">Rekaman WAV</label>
+            <select id="editor-select" data-no-translate></select>
+          </div>
+          <button class="btn" id="btn-editor-open-rec">Buka Arsip Rekaman</button>
         </div>
+        <div class="editor-file" id="editor-file" data-no-translate></div>
+        <div class="wave-wrap" id="editor-wave-wrap" dir="ltr">
+          <canvas id="editor-wave"></canvas>
+          <div class="wave-empty" id="editor-wave-empty">Pilih rekaman WAV dari daftar di atas, atau tekan Edit pada baris rekaman di arsip. Waveform asli berkas akan tampil di sini.</div>
+        </div>
+        <p class="wave-hint">Klik waveform untuk memindah posisi putar. Seret untuk memilih potongan. Seret garis hijau untuk menggeser awal dan akhir potongan.</p>
+        <div class="editor-grid">
+          <div class="form-field">
+            <label for="editor-start">Awal potongan (detik)</label>
+            <input id="editor-start" type="number" min="0" step="0.1" value="0">
+          </div>
+          <div class="form-field">
+            <label for="editor-end">Akhir potongan (detik)</label>
+            <input id="editor-end" type="number" min="0" step="0.1" value="0">
+          </div>
+          <div class="form-field">
+            <label for="editor-fade-in">Fade masuk (detik)</label>
+            <input id="editor-fade-in" type="number" min="0" max="30" step="0.1" value="0">
+          </div>
+          <div class="form-field">
+            <label for="editor-fade-out">Fade keluar (detik)</label>
+            <input id="editor-fade-out" type="number" min="0" max="30" step="0.1" value="0">
+          </div>
+          <div class="form-field">
+            <label for="editor-title">Judul</label>
+            <input id="editor-title" type="text" placeholder="Judul kajian">
+          </div>
+          <div class="form-field">
+            <label for="editor-speaker">Pemateri</label>
+            <input id="editor-speaker" type="text" placeholder="Nama pemateri">
+          </div>
+          <div class="form-field">
+            <label for="editor-date">Tanggal</label>
+            <input id="editor-date" type="date">
+          </div>
+          <label class="editor-check" for="editor-normalize">
+            <input id="editor-normalize" type="checkbox" checked>
+            <span>Normalisasi volume</span>
+          </label>
+        </div>
+        <div class="editor-actions">
+          <button class="btn lime" id="btn-editor-play">Putar Pilihan</button>
+          <button class="btn" id="btn-editor-reset">Seluruh Rekaman</button>
+          <button class="btn" id="btn-editor-mark">Tandai Bab di Posisi Putar</button>
+          <span class="spacer"></span>
+          <button class="btn" id="btn-editor-save-meta">Simpan Penanda</button>
+        </div>
+        <div>
+          <div class="editor-section-title">Penanda Bab</div>
+          <p class="wave-hint" style="margin-top:5px">Penanda tersimpan bersama rekaman dan ikut ke hasil potongan serta tag MP3.</p>
+          <div class="chapter-list" id="editor-chapters" style="margin-top:12px"></div>
+        </div>
+        <p class="editor-status" id="editor-status">Belum ada rekaman dipilih.</p>
       </div>
     </section>
 
@@ -980,7 +1252,7 @@
         <div class="glass empty-state">
           <div class="tag">[ <b>Draf</b> ]</div>
           <h3>Belum ada draf</h3>
-          <p>Draf berasal dari editor, dan editor <b>belum berfungsi</b> di tahap ini. Rekaman WAV tersimpan utuh di halaman Rekaman.</p>
+          <p>Hasil potongan editor tersimpan sebagai berkas baru di arsip Rekaman. Berkas WAV asli tetap utuh.</p>
           <div class="empty-tools">
             <button class="btn lime" data-goto="rekaman">Lihat Rekaman</button>
           </div>
@@ -1011,6 +1283,12 @@
               <div class="device-row">
                 <span>Folder rekaman</span>
                 <b id="settings-folder" dir="ltr" data-no-translate>—</b>
+                <div class="folder-actions">
+                  <button class="btn lime" id="btn-pick-folder">Pilih Folder</button>
+                  <button class="btn" id="btn-reset-folder" disabled>Folder Bawaan</button>
+                </div>
+                <p class="folder-note">Rekaman berikutnya tersimpan di folder ini. Rekaman lama tidak dipindah otomatis; daftar Rekaman hanya menampilkan berkas di folder ini.</p>
+                <p class="folder-error" id="settings-folder-error" hidden></p>
               </div>
               <div class="device-row device-row-inline">
                 <label for="lang-select">Bahasa antarmuka</label>
@@ -1168,27 +1446,26 @@
     <div class="rail-page" id="rail-editor">
       <div class="rail-card glass">
         <div class="tag">[ <b>Status Editor</b> ]</div>
-        <h3>Belum berfungsi</h3>
+        <h3 id="editor-rail-title">Pilih rekaman WAV</h3>
         <div style="margin-top:8px">
-          <div class="kv"><span>Editor</span><b>Belum berfungsi</b></div>
-          <div class="kv"><span>Rekaman WAV</span><b>Tersimpan utuh</b></div>
-          <div class="kv"><span>Pemutaran</span><b>Di halaman Rekaman</b></div>
-          <div class="kv"><span>Ekspor MP3</span><b>Belum berfungsi</b></div>
+          <div class="kv"><span>Durasi</span><b id="editor-rail-duration">—</b></div>
+          <div class="kv"><span>Potongan</span><b id="editor-rail-selection">—</b></div>
+          <div class="kv"><span>Puncak suara</span><b id="editor-rail-peak">—</b></div>
+          <div class="kv"><span>Ekspor MP3</span><b id="editor-rail-ffmpeg">Memeriksa FFmpeg…</b></div>
         </div>
       </div>
       <div class="rail-card glass">
         <div class="tag">[ <b>Ekspor</b> ]</div>
-        <h3>Ekspor belum berfungsi</h3>
-        <p>Nanti ekspor MP3 menulis tag judul, pemateri, dan tanggal tanpa menimpa berkas WAV asli.</p>
-        <button class="btn" style="margin-top:14px;width:100%" disabled>Ekspor MP3 (belum berfungsi)</button>
+        <h3>Asli tetap utuh</h3>
+        <p>Hasil potongan selalu berkas baru. MP3 menulis tag judul, pemateri, tanggal, dan penanda bab tanpa menimpa WAV asli.</p>
+        <button class="btn lime" id="btn-editor-mp3-rail" style="margin-top:14px;width:100%">Ekspor MP3</button>
       </div>
       <div class="rail-card glass">
-        <div class="tag">[ <b>Langkah Berikutnya</b> ]</div>
+        <div class="tag">[ <b>Cara Memakai</b> ]</div>
         <ul>
-          <li>Waveform <b>asli dari berkas</b> rekaman</li>
-          <li>Potong awal dan akhir, fade, normalisasi</li>
-          <li>Penanda bab tersimpan bersama rekaman</li>
-          <li>Ekspor MP3 siap dibagikan</li>
+          <li>Pilih rekaman, lalu <b>seret waveform</b> untuk memilih potongan</li>
+          <li>Atur fade dan normalisasi bila perlu</li>
+          <li>Simpan WAV potongan, atau ekspor MP3 siap dibagikan</li>
         </ul>
       </div>
     </div>
@@ -1211,9 +1488,9 @@
       </div>
       <div class="rail-card glass">
         <div class="tag">[ <b>Editor</b> ]</div>
-        <h3>Editor belum berfungsi</h3>
-        <p>Rekaman WAV tersimpan utuh dan bisa dibuka di aplikasi lain dulu.</p>
-        <button class="btn" style="margin-top:14px;width:100%" data-goto="editor">Lihat Status Editor</button>
+        <h3>Edit rekaman WAV</h3>
+        <p>Tekan Edit pada baris rekaman WAV untuk memotong, fade, normalisasi, dan ekspor MP3. Berkas asli tetap utuh.</p>
+        <button class="btn" style="margin-top:14px;width:100%" data-goto="editor">Buka Editor</button>
       </div>
     </div>
 
@@ -1327,7 +1604,7 @@
   var recFilter = "all";
   function renderRecordings(){
     var list = $("#rec-list");
-    if(list) list.innerHTML = '<p style="padding:22px;color:var(--muted);font-size:15.5px">Belum ada rekaman lokal. Tekan Mulai Rekam Lokal untuk membuat yang pertama.</p>';
+    if(list) list.innerHTML = '<div class="rec-empty"><div class="rec-empty-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div><h3>Belum ada rekaman lokal.</h3><p>Tekan Mulai Rekam Lokal untuk membuat yang pertama.</p></div>';
     var cnt = $("#rec-count");
     if(cnt) cnt.textContent = "0 rekaman lokal";
   }
@@ -1520,7 +1797,7 @@
     chip.setAttribute("data-tip", "Klik untuk membuka di editor");
     chip.textContent = f.main + f.sec + " · Bab " + markCount;
     chip.addEventListener("click", function(){
-      toast("Editor belum berfungsi; penanda tercatat di sesi ini saja.");
+      toast("Penanda tercatat. Simpan penanda permanen dari halaman Editor.");
     });
     wrap.appendChild(chip);
     toast("Penanda bab " + markCount + " pada " + f.main + f.sec + ".");
@@ -2027,9 +2304,9 @@
     });
     var list = $("#rec-list");
     if(!recordings.length){
-      list.innerHTML = '<p style="padding:22px;color:var(--muted);font-size:15.5px">Belum ada rekaman lokal. Tekan Mulai Rekam Lokal untuk membuat yang pertama.</p>';
+      list.innerHTML = '<div class="rec-empty"><div class="rec-empty-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div><h3>Belum ada rekaman lokal.</h3><p>Tekan Mulai Rekam Lokal untuk membuat yang pertama.</p></div>';
     } else if(!shown.length){
-      list.innerHTML = '<p style="padding:22px;color:var(--muted);font-size:15.5px">Tidak ada rekaman yang cocok.</p>';
+      list.innerHTML = '<div class="rec-empty"><div class="rec-empty-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div><h3>Tidak ada rekaman yang cocok.</h3><p>Coba filter Semua atau ubah kata pencarian.</p></div>';
     } else {
       list.innerHTML = shown.map(function(r, idx){
         var date = new Date(r.modified_unix * 1000);
@@ -2039,6 +2316,7 @@
           '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>' +
           '<div class="rec-main"><b>' + esc(r.title) + '</b><small>' + esc(r.file_name) + ' · ' + dateText + '</small></div>' +
           '<span class="status-chip' + (r.kind === "WAV" ? " draft" : "") + '">' + esc(r.kind) + '</span>' +
+          (r.kind === "WAV" ? '<button type="button" class="btn rec-edit" data-edit="' + recordings.indexOf(r) + '">Edit</button>' : '') +
           '<div class="rec-meta">' + (r.duration_seconds ? fmtDur(r.duration_seconds) : "durasi belum terbaca") + '<br>' + fmtMB(r.size_bytes) + '</div>' +
           '</div>';
       }).join("");
@@ -2046,6 +2324,7 @@
         row.addEventListener("click", function(e){
           var r = recordings[Number(row.getAttribute("data-rec"))];
           if(!r) return;
+          if(e.target.closest("[data-edit]")){ openEditor(r); return; }
           if(e.target.closest("[data-play]") && playerRec && playerRec.file_name === r.file_name){
             togglePlayback();
           } else {
@@ -2054,7 +2333,7 @@
         });
         row.addEventListener("keydown", function(e){
           if(e.key !== "Enter" && e.key !== " ") return;
-          if(e.target.closest("[data-play]")) return;
+          if(e.target.closest("[data-play]") || e.target.closest("[data-edit]")) return;
           e.preventDefault();
           var r = recordings[Number(row.getAttribute("data-rec"))];
           if(r) loadRecording(r, true);
@@ -2086,8 +2365,350 @@
     return invoke("recordings").then(function(list){
       recordings = list || [];
       renderRecordings();
+      editorRefreshSelect();
     }).catch(function(e){ toast("Daftar rekaman gagal dimuat: " + e); });
   }
+
+  /* ---------- editor rekaman: waveform asli, potong, fade,
+     normalisasi, penanda bab, ekspor WAV/MP3 ---------- */
+  var ed = { info:null, start:0, end:0, playhead:0, chapters:[], busy:false, playUntil:null, pendingSeek:null };
+  function edEl(id){ return document.getElementById(id); }
+  function edWavRecordings(){ return recordings.filter(function(r){ return r.kind === "WAV"; }); }
+  function editorRefreshSelect(){
+    var sel = edEl("editor-select"); if(!sel) return;
+    var current = ed.info ? ed.info.file_name : sel.value;
+    var wavs = edWavRecordings();
+    sel.innerHTML = "";
+    if(!wavs.length){
+      var opt = document.createElement("option");
+      opt.value = ""; opt.textContent = "Belum ada rekaman WAV";
+      sel.appendChild(opt);
+      return;
+    }
+    wavs.forEach(function(r){
+      var o = document.createElement("option");
+      o.value = r.file_name;
+      o.textContent = r.title + " · " + r.file_name;
+      sel.appendChild(o);
+    });
+    if(current && wavs.some(function(r){ return r.file_name === current; })) sel.value = current;
+  }
+  function edStatus(html){ var el = edEl("editor-status"); if(el) el.innerHTML = html; }
+  function edSyncInputs(){
+    edEl("editor-start").value = ed.start.toFixed(1);
+    edEl("editor-end").value = ed.end.toFixed(1);
+    var rail = edEl("editor-rail-selection");
+    if(rail) rail.textContent = ed.info
+      ? fmtDur(ed.start) + " – " + fmtDur(ed.end) + " (" + fmtDur(Math.max(0, ed.end - ed.start)) + ")"
+      : "—";
+  }
+  function edDraw(){
+    var canvas = edEl("editor-wave"), wrap = edEl("editor-wave-wrap");
+    if(!canvas || !wrap) return;
+    var rect = wrap.getBoundingClientRect();
+    if(rect.width < 10) return;
+    var dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    var ctx = canvas.getContext("2d");
+    ctx.scale(dpr, dpr);
+    var W = rect.width, H = rect.height, mid = H / 2;
+    ctx.clearRect(0, 0, W, H);
+    ctx.strokeStyle = "rgba(238,246,238,.14)";
+    ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(W, mid); ctx.stroke();
+    if(!ed.info || !ed.info.peaks.length) return;
+    var dur = ed.info.duration_seconds || 1;
+    var peaks = ed.info.peaks;
+    var barW = W / peaks.length;
+    for(var i = 0; i < peaks.length; i++){
+      var t = (i + 0.5) / peaks.length * dur;
+      var inSel = t >= ed.start && t <= ed.end;
+      var h = Math.max(2, peaks[i] * (H - 24));
+      ctx.fillStyle = inSel ? "rgba(181,217,126,.92)" : "rgba(160,180,160,.34)";
+      ctx.fillRect(i * barW, mid - h / 2, Math.max(1, barW - 0.6), h);
+    }
+    /* bayangan di luar potongan */
+    ctx.fillStyle = "rgba(5,9,7,.45)";
+    ctx.fillRect(0, 0, ed.start / dur * W, H);
+    ctx.fillRect(ed.end / dur * W, 0, W - ed.end / dur * W, H);
+    /* penanda bab */
+    ctx.fillStyle = "#e2a85c";
+    ed.chapters.forEach(function(c){
+      var x = c.seconds / dur * W;
+      ctx.fillRect(x - 1, 6, 2, 16);
+    });
+    /* garis awal/akhir potongan */
+    [ed.start, ed.end].forEach(function(t){
+      var x = t / dur * W;
+      ctx.fillStyle = "#b5d97e";
+      ctx.fillRect(x - 1.5, 0, 3, H);
+      ctx.beginPath();
+      ctx.arc(x, mid, 7, 0, Math.PI * 2);
+      ctx.fillStyle = "#dceec2";
+      ctx.fill();
+    });
+    /* posisi putar */
+    var px = ed.playhead / dur * W;
+    ctx.fillStyle = "#f2f6ef";
+    ctx.fillRect(px - 1, 0, 2, H);
+  }
+  function edRenderChapters(){
+    var wrap = edEl("editor-chapters"); if(!wrap) return;
+    wrap.innerHTML = "";
+    if(!ed.chapters.length){
+      var p = document.createElement("p");
+      p.className = "wave-hint";
+      p.textContent = "Belum ada penanda bab. Putar rekaman, lalu tekan Tandai Bab di Posisi Putar.";
+      wrap.appendChild(p);
+      return;
+    }
+    ed.chapters.forEach(function(c, idx){
+      var row = document.createElement("div");
+      row.className = "chapter-row";
+      var time = document.createElement("button");
+      time.type = "button"; time.className = "chapter-time"; time.textContent = fmtDur(c.seconds);
+      time.setAttribute("aria-label", "Putar dari penanda " + fmtDur(c.seconds));
+      time.addEventListener("click", function(){ edSeek(c.seconds, true); });
+      var input = document.createElement("input");
+      input.type = "text"; input.value = c.label || "";
+      input.placeholder = "Nama bab";
+      input.setAttribute("aria-label", "Nama bab");
+      input.addEventListener("input", function(){ ed.chapters[idx].label = input.value; });
+      var del = document.createElement("button");
+      del.type = "button"; del.className = "btn chapter-del"; del.textContent = "Hapus";
+      del.addEventListener("click", function(){
+        ed.chapters.splice(idx, 1);
+        edRenderChapters(); edDraw();
+      });
+      row.appendChild(time); row.appendChild(input); row.appendChild(del);
+      wrap.appendChild(row);
+    });
+  }
+  function edRecording(){
+    if(!ed.info) return null;
+    return recordings.filter(function(r){ return r.file_name === ed.info.file_name; })[0] || null;
+  }
+  function edEnsurePlayer(){
+    var r = edRecording(); if(!r) return false;
+    if(!playerRec || playerRec.file_name !== r.file_name){
+      loadRecording(r, false);
+    }
+    return true;
+  }
+  function edSeek(seconds, play){
+    if(!ed.info) return;
+    ed.playhead = Math.max(0, Math.min(ed.info.duration_seconds, seconds));
+    edDraw();
+    if(!edEnsurePlayer()) return;
+    if(isFinite(audio.duration) && audio.duration > 0){
+      audio.currentTime = ed.playhead;
+      if(play) playAudio();
+    } else {
+      ed.pendingSeek = { seconds: ed.playhead, play: !!play };
+    }
+  }
+  audio.addEventListener("loadedmetadata", function(){
+    if(ed.pendingSeek && ed.info && playerRec && playerRec.file_name === ed.info.file_name){
+      audio.currentTime = ed.pendingSeek.seconds;
+      if(ed.pendingSeek.play) playAudio();
+      ed.pendingSeek = null;
+    }
+  });
+  audio.addEventListener("timeupdate", function(){
+    if(!ed.info || !playerRec || playerRec.file_name !== ed.info.file_name) return;
+    ed.playhead = audio.currentTime || 0;
+    if(ed.playUntil != null && ed.playhead >= ed.playUntil){
+      audio.pause();
+      ed.playUntil = null;
+    }
+    if(edEl("page-editor").classList.contains("on")) edDraw();
+  });
+  function edLoad(fileName){
+    if(!fileName) return;
+    if(!invoke){ edStatus("Editor hanya berjalan di aplikasi Kalam."); return; }
+    edStatus("Memuat waveform asli berkas…");
+    invoke("editor_load", { fileName: fileName }).then(function(info){
+      ed.info = info;
+      ed.start = 0; ed.end = info.duration_seconds; ed.playhead = 0;
+      ed.chapters = (info.chapters || []).slice();
+      edEl("editor-select").value = info.file_name;
+      edEl("editor-file").textContent = info.file_name;
+      edEl("editor-title").value = info.title || "";
+      edEl("editor-speaker").value = info.speaker || "";
+      edEl("editor-date").value = info.date || "";
+      edEl("editor-wave-empty").hidden = true;
+      edEl("editor-rail-title").textContent = info.title || info.file_name;
+      edEl("editor-rail-duration").textContent = fmtDur(info.duration_seconds);
+      edEl("editor-rail-peak").textContent =
+        info.peak_dbfs.toFixed(1).replace(".", ",") + " dBFS";
+      edEl("editor-rail-ffmpeg").textContent = info.ffmpeg_found
+        ? "FFmpeg siap" : "FFmpeg belum terpasang";
+      edSyncInputs(); edRenderChapters(); edDraw();
+      edStatus("Waveform asli termuat: <b>" + esc(info.file_name) + "</b> · " +
+        fmtDur(info.duration_seconds) + " · " + info.sample_rate + " Hz · " +
+        info.channels + " kanal. Seret waveform untuk memilih potongan.");
+    }).catch(function(e){
+      ed.info = null;
+      edEl("editor-wave-empty").hidden = false;
+      edStatus("Rekaman gagal dibuka di editor: " + esc(String(e)));
+      toast("Rekaman gagal dibuka di editor: " + e);
+    });
+  }
+  function openEditor(r){
+    var nav = document.querySelector('.nav-item[data-page="editor"]');
+    if(nav) nav.click();
+    editorRefreshSelect();
+    if(r) edLoad(r.file_name);
+    setTimeout(edDraw, 60);
+  }
+  function edRequest(){
+    return {
+      file_name: ed.info.file_name,
+      start_seconds: ed.start,
+      end_seconds: ed.end,
+      fade_in_seconds: Math.max(0, Number(edEl("editor-fade-in").value) || 0),
+      fade_out_seconds: Math.max(0, Number(edEl("editor-fade-out").value) || 0),
+      normalize: !!edEl("editor-normalize").checked,
+      title: edEl("editor-title").value.trim(),
+      speaker: edEl("editor-speaker").value.trim(),
+      date: edEl("editor-date").value,
+      chapters: ed.chapters.map(function(c){
+        return { seconds: c.seconds, label: (c.label || "").trim() };
+      })
+    };
+  }
+  function edSetBusy(on){
+    ed.busy = on;
+    ["btn-editor-wav", "btn-editor-mp3", "btn-editor-mp3-rail", "btn-editor-save-meta"]
+      .forEach(function(id){ var b = edEl(id); if(b) b.disabled = on; });
+  }
+  function edExport(kind){
+    if(ed.busy) return;
+    if(!ed.info){ toast("Pilih rekaman WAV dulu di editor."); return; }
+    if(recording){ toast("Berhenti merekam dulu sebelum mengekspor."); return; }
+    if(ed.end - ed.start < 0.1){ toast("Potongan terlalu pendek; pilih minimal 0,1 detik."); return; }
+    if(!invoke){ toast("Editor hanya berjalan di aplikasi Kalam."); return; }
+    edSetBusy(true);
+    edStatus(kind === "mp3"
+      ? "Mengekspor MP3 bertag lewat FFmpeg…"
+      : "Menyimpan WAV potongan sebagai berkas baru…");
+    invoke(kind === "mp3" ? "editor_export_mp3" : "editor_export_wav",
+      { request: edRequest() }).then(function(result){
+        edSetBusy(false);
+        edStatus("Selesai: <b>" + esc(result.file_name) + "</b> · " +
+          fmtDur(result.duration_seconds) + " · " + fmtMB(result.size_bytes) +
+          ". Berkas asli tetap utuh di arsip.");
+        toast("Hasil tersimpan: " + result.file_name);
+        addLog("Editor menyimpan <b>" + esc(result.file_name) + "</b>.");
+        refreshRecordings();
+      }).catch(function(e){
+        edSetBusy(false);
+        edStatus("Ekspor gagal: " + esc(String(e)));
+        toast(String(e));
+      });
+  }
+  (function edInit(){
+    var sel = edEl("editor-select"); if(!sel) return;
+    sel.addEventListener("change", function(){ edLoad(sel.value); });
+    edEl("btn-editor-open-rec").addEventListener("click", function(){
+      var nav = document.querySelector('.nav-item[data-page="rekaman"]');
+      if(nav) nav.click();
+    });
+    edEl("btn-editor-wav").addEventListener("click", function(){ edExport("wav"); });
+    edEl("btn-editor-mp3").addEventListener("click", function(){ edExport("mp3"); });
+    edEl("btn-editor-mp3-rail").addEventListener("click", function(){ edExport("mp3"); });
+    edEl("btn-editor-reset").addEventListener("click", function(){
+      if(!ed.info) return;
+      ed.start = 0; ed.end = ed.info.duration_seconds;
+      edSyncInputs(); edDraw();
+    });
+    edEl("btn-editor-play").addEventListener("click", function(){
+      if(!ed.info){ toast("Pilih rekaman WAV dulu di editor."); return; }
+      if(playerPlaying && playerRec && playerRec.file_name === ed.info.file_name){
+        audio.pause(); ed.playUntil = null; return;
+      }
+      ed.playUntil = ed.end;
+      edSeek(ed.start, true);
+    });
+    edEl("btn-editor-mark").addEventListener("click", function(){
+      if(!ed.info){ toast("Pilih rekaman WAV dulu di editor."); return; }
+      var at = (playerRec && playerRec.file_name === ed.info.file_name)
+        ? (audio.currentTime || 0) : ed.playhead;
+      ed.chapters.push({ seconds: at, label: "Bab " + (ed.chapters.length + 1) });
+      ed.chapters.sort(function(a, b){ return a.seconds - b.seconds; });
+      edRenderChapters(); edDraw();
+      toast("Penanda bab pada " + fmtDur(at) + ". Tekan Simpan Penanda agar tersimpan bersama rekaman.");
+    });
+    edEl("btn-editor-save-meta").addEventListener("click", function(){
+      if(!ed.info){ toast("Pilih rekaman WAV dulu di editor."); return; }
+      if(!invoke){ toast("Editor hanya berjalan di aplikasi Kalam."); return; }
+      var req = edRequest();
+      invoke("editor_save_meta", {
+        fileName: ed.info.file_name,
+        meta: { title: req.title, speaker: req.speaker, date: req.date, chapters: req.chapters }
+      }).then(function(){
+        edStatus("Penanda bab dan metadata tersimpan bersama rekaman <b>" +
+          esc(ed.info.file_name) + "</b>.");
+        toast("Penanda tersimpan bersama rekaman.");
+      }).catch(function(e){ toast("Penanda gagal disimpan: " + e); });
+    });
+    ["editor-start", "editor-end"].forEach(function(id){
+      edEl(id).addEventListener("change", function(){
+        if(!ed.info) return;
+        var dur = ed.info.duration_seconds;
+        ed.start = Math.max(0, Math.min(dur, Number(edEl("editor-start").value) || 0));
+        ed.end = Math.max(0, Math.min(dur, Number(edEl("editor-end").value) || 0));
+        if(ed.end < ed.start){ var t = ed.start; ed.start = ed.end; ed.end = t; }
+        edSyncInputs(); edDraw();
+      });
+    });
+    /* seret waveform: pilih potongan, geser garis, klik = posisi */
+    var wrap = edEl("editor-wave-wrap");
+    var drag = null;
+    function waveTime(e){
+      var rect = wrap.getBoundingClientRect();
+      var ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      return ratio * (ed.info ? ed.info.duration_seconds : 0);
+    }
+    wrap.addEventListener("pointerdown", function(e){
+      if(!ed.info) return;
+      wrap.setPointerCapture(e.pointerId);
+      var rect = wrap.getBoundingClientRect();
+      var t = waveTime(e);
+      var pxPerSec = rect.width / ed.info.duration_seconds;
+      var mode = "select";
+      if(Math.abs(t - ed.start) * pxPerSec < 12) mode = "start";
+      else if(Math.abs(t - ed.end) * pxPerSec < 12) mode = "end";
+      drag = { mode: mode, anchor: t, moved: false };
+      if(mode === "start") ed.start = Math.min(t, ed.end);
+      if(mode === "end") ed.end = Math.max(t, ed.start);
+      edSyncInputs(); edDraw();
+    });
+    wrap.addEventListener("pointermove", function(e){
+      if(!drag || !ed.info) return;
+      var t = waveTime(e);
+      if(Math.abs(t - drag.anchor) > 0.02) drag.moved = true;
+      if(drag.mode === "start") ed.start = Math.min(t, ed.end);
+      else if(drag.mode === "end") ed.end = Math.max(t, ed.start);
+      else if(drag.moved){
+        ed.start = Math.min(drag.anchor, t);
+        ed.end = Math.max(drag.anchor, t);
+      }
+      edSyncInputs(); edDraw();
+    });
+    wrap.addEventListener("pointerup", function(e){
+      if(!drag) return;
+      var wasClick = drag.mode === "select" && !drag.moved;
+      var t = waveTime(e);
+      drag = null;
+      if(wasClick) edSeek(t, false);
+      edSyncInputs(); edDraw();
+    });
+    window.addEventListener("resize", edDraw);
+    editorRefreshSelect();
+    edRenderChapters();
+    edDraw();
+  })();
 
   /* mulai / berhenti rekam nyata */
   var recording = null, statusTimer = null, markCount = 0, lastError = "";
@@ -2239,7 +2860,7 @@
     chip.className = "status-chip mark-chip";
     chip.textContent = f.main + f.sec + " · Bab " + markCount;
     chip.addEventListener("click", function(){
-      toast("Editor belum berfungsi; penanda tercatat di sesi ini saja.");
+      toast("Penanda tercatat. Simpan penanda permanen dari halaman Editor.");
     });
     wrap.appendChild(chip);
     addLog("Penanda bab " + markCount + " pada <b>" + f.main + f.sec + "</b>.");
@@ -2278,6 +2899,18 @@
     var folderEl = $("#settings-folder");
     folderEl.innerHTML = esc(view.recordings_dir).replace(/([\\/])/g, "$1<wbr>");
     folderEl.title = view.recordings_dir;
+    $("#btn-reset-folder").disabled = !view.recordings_dir_custom;
+    var folderError = $("#settings-folder-error");
+    if(view.recordings_dir_problem === "missing"){
+      folderError.textContent = "Folder ini tidak ditemukan. Rekaman tidak akan dimulai sampai folder dipilih lagi atau kembali ke folder bawaan.";
+      folderError.hidden = false;
+    } else if(view.recordings_dir_problem === "not_directory"){
+      folderError.textContent = "Jalur ini bukan folder. Rekaman tidak akan dimulai sampai folder dipilih lagi atau kembali ke folder bawaan.";
+      folderError.hidden = false;
+    } else {
+      folderError.textContent = "";
+      folderError.hidden = true;
+    }
     $("#app-version").textContent = view.app_version;
     var ff = view.ffmpeg || {};
     $("#ffmpeg-title").textContent = ff.found ? "FFmpeg siap" : "FFmpeg belum ditemukan";
@@ -2658,6 +3291,30 @@
       .catch(function(e){ toast(String(e)); });
   });
 
+  /* ---------- folder rekaman pilihan operator ---------- */
+  $("#btn-pick-folder").addEventListener("click", function(){
+    if(!invoke){ toast("Buka lewat aplikasi Kalam untuk memilih folder rekaman."); return; }
+    if(recording){ toast("Berhenti merekam dulu sebelum mengganti folder rekaman."); return; }
+    var btn = $("#btn-pick-folder");
+    btn.disabled = true;
+    invoke("pick_recordings_folder").then(function(view){
+      if(!view) return; /* batal memilih: tidak ada yang berubah */
+      applySettings(view);
+      refreshRecordings();
+      toast("Folder rekaman diganti. Rekaman lama tidak dipindah.");
+    }).catch(function(e){ toast(String(e)); })
+    .then(function(){ btn.disabled = false; });
+  });
+  $("#btn-reset-folder").addEventListener("click", function(){
+    if(!invoke){ toast("Buka lewat aplikasi Kalam untuk mengganti folder rekaman."); return; }
+    if(recording){ toast("Berhenti merekam dulu sebelum mengganti folder rekaman."); return; }
+    invoke("reset_recordings_folder").then(function(view){
+      applySettings(view);
+      refreshRecordings();
+      toast("Folder rekaman kembali ke folder bawaan. Berkas di folder sebelumnya tidak dipindah.");
+    }).catch(function(e){ toast(String(e)); });
+  });
+
   /* ---------- pasang FFmpeg satu klik ---------- */
   function ffmpegLog(line){
     line = String(line == null ? "" : line).replace(/\s+$/, "");
@@ -2863,6 +3520,47 @@
     "Rekaman WAV lokal berjalan di laptop ini dan tidak tergantung internet. Radio AzuraCast dan Telegram masih terkunci sampai encoder dan pipe siaran selesai.":"التسجيل المحلي WAV يعمل على هذا الحاسوب ولا يعتمد على الإنترنت. راديو AzuraCast وتيليغرام مقفلان حتى يكتمل المُرمِّز وأنبوب البثّ.",
     "Gelombang Langsung":"الموجة المباشرة",
     "Editor Rekaman":"محرِّر التسجيلات",
+    "Pilih rekaman WAV, seret pada waveform untuk memilih potongan, lalu simpan sebagai berkas baru. Berkas asli tidak pernah ditimpa.":"اختر تسجيل WAV، واسحب على الموجة الصوتية لتحديد المقطع، ثم احفظه ملفًا جديدًا. لا يُستبدَل الملف الأصلي أبدًا.",
+    "Simpan WAV Potongan":"حفظ مقطع WAV","Rekaman WAV":"تسجيل WAV","Buka Arsip Rekaman":"فتح أرشيف التسجيلات",
+    "Pilih rekaman WAV dari daftar di atas, atau tekan Edit pada baris rekaman di arsip. Waveform asli berkas akan tampil di sini.":"اختر تسجيل WAV من القائمة أعلاه، أو اضغط «تحرير» على صفّ التسجيل في الأرشيف. ستظهر هنا الموجة الصوتية الحقيقية للملف.",
+    "Klik waveform untuk memindah posisi putar. Seret untuk memilih potongan. Seret garis hijau untuk menggeser awal dan akhir potongan.":"انقر الموجة الصوتية لنقل موضع التشغيل. اسحب لتحديد المقطع. اسحب الخطّين الأخضرين لتحريك بداية المقطع ونهايته.",
+    "Awal potongan (detik)":"بداية المقطع (ثانية)","Akhir potongan (detik)":"نهاية المقطع (ثانية)",
+    "Fade masuk (detik)":"التلاشي عند البداية (ثانية)","Fade keluar (detik)":"التلاشي عند النهاية (ثانية)",
+    "Judul":"العنوان","Judul kajian":"عنوان الدرس","Tanggal":"التاريخ","Normalisasi volume":"تطبيع مستوى الصوت",
+    "Putar Pilihan":"تشغيل المحدد","Seluruh Rekaman":"التسجيل كاملًا",
+    "Tandai Bab di Posisi Putar":"علامة فصل عند موضع التشغيل","Simpan Penanda":"حفظ العلامات",
+    "Penanda tersimpan bersama rekaman dan ikut ke hasil potongan serta tag MP3.":"تُحفَظ العلامات مع التسجيل وتنتقل إلى المقطع الناتج ووسوم MP3.",
+    "Belum ada rekaman dipilih.":"لم يُختَر تسجيل بعد.","Pilih rekaman WAV":"اختر تسجيل WAV",
+    "Durasi":"المدة","Potongan":"المقطع","Puncak suara":"ذروة الصوت",
+    "FFmpeg siap":"FFmpeg جاهز","FFmpeg belum terpasang":"FFmpeg غير مثبّت بعد",
+    "Asli tetap utuh":"الأصلي يبقى كاملًا",
+    "Hasil potongan selalu berkas baru. MP3 menulis tag judul, pemateri, tanggal, dan penanda bab tanpa menimpa WAV asli.":"نتيجة القصّ دائمًا ملف جديد. يكتب MP3 وسوم العنوان والمحاضر والتاريخ وعلامات الفصول دون استبدال WAV الأصلي.",
+    "Cara Memakai":"طريقة الاستعمال","Pilih rekaman, lalu":"اختر التسجيل، ثم","seret waveform":"اسحب الموجة الصوتية",
+    "untuk memilih potongan":"لتحديد المقطع","Atur fade dan normalisasi bila perlu":"اضبط التلاشي والتطبيع عند الحاجة",
+    "Simpan WAV potongan, atau ekspor MP3 siap dibagikan":"احفظ مقطع WAV، أو صدِّر MP3 جاهزًا للمشاركة",
+    "Edit rekaman WAV":"تحرير تسجيل WAV",
+    "Tekan Edit pada baris rekaman WAV untuk memotong, fade, normalisasi, dan ekspor MP3. Berkas asli tetap utuh.":"اضغط «تحرير» على صفّ تسجيل WAV للقصّ والتلاشي والتطبيع وتصدير MP3. يبقى الملف الأصلي كاملًا.",
+    "Buka Editor":"فتح المحرِّر","Edit":"تحرير","Hapus":"حذف","Nama bab":"اسم الفصل",
+    "Belum ada rekaman WAV":"لا تسجيلات WAV بعد",
+    "Belum ada penanda bab. Putar rekaman, lalu tekan Tandai Bab di Posisi Putar.":"لا علامات فصول بعد. شغِّل التسجيل ثم اضغط «علامة فصل عند موضع التشغيل».",
+    "Editor hanya berjalan di aplikasi Kalam.":"المحرِّر يعمل في تطبيق كلام فقط.",
+    "Memuat waveform asli berkas…":"جارٍ تحميل الموجة الصوتية الحقيقية للملف…",
+    "Waveform asli termuat:":"حُمِّلت الموجة الصوتية الحقيقية:","kanal. Seret waveform untuk memilih potongan.":"قناة. اسحب الموجة الصوتية لتحديد المقطع.",
+    "Rekaman gagal dibuka di editor:":"فشل فتح التسجيل في المحرِّر:",
+    "Pilih rekaman WAV dulu di editor.":"اختر تسجيل WAV أولًا في المحرِّر.",
+    "Berhenti merekam dulu sebelum mengekspor.":"أوقف التسجيل قبل التصدير.",
+    "Potongan terlalu pendek; pilih minimal 0,1 detik.":"المقطع قصير جدًا؛ اختر ٠٫١ ثانية على الأقل.",
+    "Mengekspor MP3 bertag lewat FFmpeg…":"جارٍ تصدير MP3 بالوسوم عبر FFmpeg…",
+    "Menyimpan WAV potongan sebagai berkas baru…":"جارٍ حفظ مقطع WAV ملفًا جديدًا…",
+    "Selesai:":"اكتمل:","Berkas asli tetap utuh di arsip.":"يبقى الملف الأصلي كاملًا في الأرشيف.",
+    "Hasil tersimpan:":"حُفِظت النتيجة:","Ekspor gagal:":"فشل التصدير:",
+    "Penanda bab pada":"علامة فصل عند","Tekan Simpan Penanda agar tersimpan bersama rekaman.":"اضغط «حفظ العلامات» لحفظها مع التسجيل.",
+    "Penanda bab dan metadata tersimpan bersama rekaman":"حُفِظت علامات الفصول والبيانات مع التسجيل",
+    "Penanda tersimpan bersama rekaman.":"حُفِظت العلامات مع التسجيل.",
+    "Penanda gagal disimpan:":"فشل حفظ العلامات:",
+    "Penanda tercatat. Simpan penanda permanen dari halaman Editor.":"سُجِّلت العلامة. احفظ العلامات الدائمة من صفحة المحرِّر.",
+    "Hasil potongan editor tersimpan sebagai berkas baru di arsip Rekaman. Berkas WAV asli tetap utuh.":"تُحفَظ مقاطع المحرِّر ملفات جديدة في أرشيف التسجيلات. يبقى WAV الأصلي كاملًا.",
+
     "Editor belum berfungsi di tahap ini. Tampilan ini pratinjau arah tahap berikutnya.":"المحرِّر لا يعمل في هذه المرحلة بعد. هذه الشاشة معاينة للمرحلة التالية.",
     "Simpan Draf":"حفظ المسودة","Ekspor MP3":"تصدير MP3","Waveform":"الموجة الصوتية",
     "Seret titik awal":"اسحب نقطة البداية","Seret titik akhir":"اسحب نقطة النهاية",
@@ -2883,6 +3581,15 @@
     "Preset perangkat dan siaran. Rahasia tidak ditampilkan dan tidak disimpan di sini.":"إعدادات الجهاز والبثّ. الأسرار لا تُعرَض ولا تُحفَظ هنا.",
     "Perangkat":"الجهاز","Input mic":"مدخل الميكروفون","Memuat perangkat…":"جارٍ تحميل الأجهزة…",
     "Format capture":"صيغة الالتقاط","Folder rekaman":"مجلد التسجيلات",
+    "Pilih Folder":"اختيار مجلد","Folder Bawaan":"المجلد الافتراضي",
+    "Rekaman berikutnya tersimpan di folder ini. Rekaman lama tidak dipindah otomatis; daftar Rekaman hanya menampilkan berkas di folder ini.":"تُحفَظ التسجيلات التالية في هذا المجلد. لا تُنقَل التسجيلات القديمة تلقائيًا؛ تعرض قائمة التسجيلات الملفات الموجودة في هذا المجلد فقط.",
+    "Folder ini tidak ditemukan. Rekaman tidak akan dimulai sampai folder dipilih lagi atau kembali ke folder bawaan.":"هذا المجلد غير موجود. لن يبدأ التسجيل حتى تختار مجلدًا آخر أو تعود إلى المجلد الافتراضي.",
+    "Jalur ini bukan folder. Rekaman tidak akan dimulai sampai folder dipilih lagi atau kembali ke folder bawaan.":"هذا المسار ليس مجلدًا. لن يبدأ التسجيل حتى تختار مجلدًا آخر أو تعود إلى المجلد الافتراضي.",
+    "Buka lewat aplikasi Kalam untuk memilih folder rekaman.":"افتح تطبيق كلام لاختيار مجلد التسجيلات.",
+    "Buka lewat aplikasi Kalam untuk mengganti folder rekaman.":"افتح تطبيق كلام لتغيير مجلد التسجيلات.",
+    "Berhenti merekam dulu sebelum mengganti folder rekaman.":"أوقف التسجيل قبل تغيير مجلد التسجيلات.",
+    "Folder rekaman diganti. Rekaman lama tidak dipindah.":"تم تغيير مجلد التسجيلات. لم تُنقَل التسجيلات القديمة.",
+    "Folder rekaman kembali ke folder bawaan. Berkas di folder sebelumnya tidak dipindah.":"عاد مجلد التسجيلات إلى المجلد الافتراضي. لم تُنقَل ملفات المجلد السابق.",
     "Cegah laptop tidur":"منع نوم الحاسوب","Saat sesi berjalan":"أثناء الجلسة",
     "Status":"الحالة","Berikutnya":"التالي","Encoder MP3 live + reconnect":"مُرمِّز MP3 المباشر + إعادة الاتصال",
     "Pipe FFmpeg RTMP + poster":"أنبوب FFmpeg RTMP + الملصق",
@@ -2912,7 +3619,7 @@
     "AzuraCast & Telegram belum terhubung":"AzuraCast وتيليغرام غير متصلين",
     "Mulai / Berhenti":"ابدأ / أوقف","Mulai atau berhenti":"ابدأ أو أوقف",
     "Konfirmasi":"تأكيد","Berhenti sekarang?":"الإيقاف الآن؟","Batal":"إلغاء","Ya, berhenti":"نعم، أوقف",
-    "Tidak ada rekaman yang cocok.":"لا تسجيلات مطابقة.",
+    "Tidak ada rekaman yang cocok.":"لا تسجيلات مطابقة.", "Coba filter Semua atau ubah kata pencarian.":"جرّب مرشّح «الكل» أو غيّر كلمة البحث.", "Belum ada rekaman lokal.":"لا تسجيلات محلية بعد.", "Tekan Mulai Rekam Lokal untuk membuat yang pertama.":"اضغط «ابدأ التسجيل المحلي» لإنشاء أول تسجيل.",
     "Klik untuk memuat ke pemutar":"انقر للتحميل في المشغِّل",
     "Merekam":"جارٍ التسجيل","MEREKAM":"جارٍ التسجيل","LIVE":"مباشر",
     "Dimatikan operator":"أوقفه المشغِّل","Mati":"موقوف","Menghubungkan…":"جارٍ الاتصال…",
