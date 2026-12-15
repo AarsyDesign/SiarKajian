@@ -612,6 +612,24 @@ fn save_destination(
     Ok(settings_view(&state))
 }
 
+/// Saklar "Ikut disiarkan" di kartu tujuan Pengaturan.
+/// Mematikan tujuan yang sedang siaran ikut menghentikannya,
+/// supaya label Dilewati tidak tampil saat tujuan masih live.
+/// Menyalakan tidak memulai siaran sendiri; tujuan ikut menyala
+/// saat siaran dimulai, sama seperti pilihan di formulir.
+#[tauri::command]
+fn set_destination_enabled(
+    state: State<'_, AppState>,
+    id: String,
+    enabled: bool,
+) -> Result<SettingsView, String> {
+    state.broadcast.store.set_destination_enabled(&id, enabled)?;
+    if !enabled {
+        state.broadcast.stop(&id);
+    }
+    Ok(settings_view(&state))
+}
+
 #[tauri::command]
 fn delete_destination(state: State<'_, AppState>, id: String) -> Result<SettingsView, String> {
     state.broadcast.stop(&id);
@@ -749,6 +767,7 @@ pub fn run() {
             pick_recordings_folder,
             reset_recordings_folder,
             save_destination,
+            set_destination_enabled,
             delete_destination,
             start_destination,
             stop_destination,

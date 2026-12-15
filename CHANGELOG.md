@@ -51,6 +51,11 @@ tanggalnya, dan catatan rilis GitHub diambil dari bagian tersebut.
   tujuan: nama besar, chip protokol, status terbaca, saklar berlabel.
   Tujuan banyak digulir tipis di area tujuan saja, penanda sesi
   terpisah dari kartu tujuan.
+- Kartu tujuan di Pengaturan sekarang punya saklar **Ikut disiarkan**
+  sendiri: menyalakan atau mematikan tujuan tanpa membuka formulir
+  ubah, keadaannya tersimpan dan konsisten dengan kartu Live dan
+  formulir. Mematikan tujuan yang sedang siaran ikut
+  menghentikannya.
 - Panel formulir Tujuan Baru tersembunyi secara bawaan, hanya muncul
   setelah tombol Tambah Tujuan atau Ubah ditekan.
 - Pilihan bahasa antarmuka hanya ada di Pengaturan; tombol bahasa di

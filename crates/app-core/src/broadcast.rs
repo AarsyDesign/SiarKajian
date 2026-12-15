@@ -526,6 +526,22 @@ impl SettingsStore {
         self.persist(&settings)
     }
 
+    /// Nyalakan/matikan "ikut disiarkan" satu tujuan tanpa
+    /// membuka formulir ubah. Keadaan tersimpan di berkas
+    /// pengaturan, jadi konsisten di kartu Live dan formulir.
+    pub fn set_destination_enabled(&self, id: &str, enabled: bool) -> Result<Destination, String> {
+        let mut settings = self.settings();
+        let dest = settings
+            .destinations
+            .iter_mut()
+            .find(|d| d.id == id)
+            .ok_or_else(|| "tujuan tidak ditemukan".to_string())?;
+        dest.enabled = enabled;
+        let updated = dest.clone();
+        self.persist(&settings)?;
+        Ok(updated)
+    }
+
     pub fn delete_destination(&self, id: &str) -> Result<(), String> {
         self.secrets.delete(&destination_secret_key(id))?;
         let mut settings = self.settings();
@@ -2025,6 +2041,26 @@ mod tests {
         assert_eq!(reopened.settings().recordings_dir, None);
         let text = fs::read_to_string(&store.path).unwrap();
         assert!(!text.contains("recordings_dir"));
+    }
+
+    #[test]
+    fn saklar_ikut_disiarkan_tersimpan_tanpa_formulir() {
+        let store = temp_store("saklar-tujuan");
+        let radio = store.save_destination(dest_icecast(), None).unwrap();
+        assert!(radio.enabled);
+        let off = store.set_destination_enabled(&radio.id, false).unwrap();
+        assert!(!off.enabled);
+        // Dibaca ulang dari berkas: keadaan mati tetap tersimpan,
+        // kolom lain tidak berubah.
+        let reopened =
+            SettingsStore::new(store.path.clone(), Arc::new(MemorySecretStore::default()));
+        let saved = &reopened.settings().destinations[0];
+        assert!(!saved.enabled);
+        assert_eq!(saved.name, "Radio Pondok");
+        assert_eq!(saved.host, "radio.contoh.id");
+        let on = reopened.set_destination_enabled(&radio.id, true).unwrap();
+        assert!(on.enabled);
+        assert!(reopened.set_destination_enabled("tidak-ada", true).is_err());
     }
 
     #[test]

@@ -1109,6 +1109,16 @@
     .session-marks-block{padding:9px 12px}
     .session-marks-block #session-marks{max-height:40px}
   }
+  /* ---------- ux14: saklar Ikut disiarkan di kartu tujuan Pengaturan ---------- */
+  .dest-card.is-skipped{opacity:.85}
+  .dest-enabled-row{display:flex;align-items:center;gap:14px;margin-top:13px;
+    padding-top:13px;border-top:1px solid rgba(238,246,238,.09)}
+  .dest-enabled-text{flex:1;min-width:0}
+  .dest-enabled-text b{display:block;font-size:15px;font-weight:720;color:var(--ink)}
+  .dest-enabled-text small{display:block;margin-top:3px;font-size:13.5px;
+    line-height:1.5;color:var(--muted)}
+  .dest-enabled-row .switch{margin-inline-start:auto}
+  .dest-enabled-row .switch.busy{opacity:.55;pointer-events:none}
 </style>
 </head>
 <body>
@@ -3120,13 +3130,21 @@
       list.innerHTML = dests.map(function(d){
         var st = statusOf(d.id) || { state:"off", detail:"Belum dimulai." };
         var soon = d.protocol === "shoutcast" || d.protocol === "srt";
-        return '<div class="dest-card" data-dest-card="' + esc(d.id) + '">' +
+        return '<div class="dest-card' + (d.enabled ? "" : " is-skipped") + '" data-dest-card="' + esc(d.id) + '">' +
           '<div class="dest-head"><span class="dot ' + (st.state === "live" ? "on" : st.state === "connecting" || st.state === "reconnecting" ? "wait" : "") + '"></span>' +
           '<b>' + esc(d.name) + '</b><span class="proto-chip' + (soon ? " soon" : "") + '">' + protoLabel[d.protocol] + (soon ? " · belum aktif" : "") + '</span>' +
           '<span style="margin-inline-start:auto;font-size:13.5px;color:var(--muted)">' + stateText(st.state) + '</span></div>' +
           '<div class="dest-meta">' + destMeta(d) + '<br>' + esc(st.detail || "") +
-          '<br>Rahasia: ' + (d.has_secret ? "tersimpan di brankas sistem" : "belum disimpan") +
-          ' · Ikut disiarkan: ' + (d.enabled ? "ya" : "tidak — dilewati") + '</div>' +
+          '<br>Rahasia: ' + (d.has_secret ? "tersimpan di brankas sistem" : "belum disimpan") + '</div>' +
+          '<div class="dest-enabled-row">' +
+            '<div class="dest-enabled-text"><b>Ikut disiarkan</b>' +
+            '<small>' + (d.enabled
+              ? "Ikut menyala saat siaran dimulai."
+              : "Tersimpan, tetapi dilewati saat siaran dimulai.") + '</small></div>' +
+            '<span class="switch' + (d.enabled ? " on" : "") + '" data-dest-enabled-switch="' + esc(d.id) +
+              '" tabindex="0" role="switch" aria-checked="' + d.enabled +
+              '" aria-label="' + (d.enabled ? "Dilewati " : "Ikut disiarkan ") + esc(d.name) + '"></span>' +
+          '</div>' +
           '<div class="dest-actions">' +
           (soon
             ? '<button class="btn" disabled>Belum aktif</button>'
@@ -3138,6 +3156,32 @@
           '</div></div>';
       }).join("");
     }
+    $$("[data-dest-enabled-switch]").forEach(function(el){
+      function flip(){
+        if(el.classList.contains("busy")) return;
+        var id = el.getAttribute("data-dest-enabled-switch");
+        var d = dests.filter(function(x){ return x.id === id; })[0];
+        if(!d) return;
+        if(!invoke){ toast("Buka lewat aplikasi Kalam untuk mengubah tujuan."); return; }
+        var next = !d.enabled;
+        el.classList.add("busy");
+        invoke("set_destination_enabled", { id:id, enabled:next })
+          .then(function(view){
+            applySettings(view);
+            // Formulir ubah yang sedang terbuka untuk tujuan ini
+            // mengikuti keadaan baru, supaya Simpan tidak menimpanya.
+            if($("#dest-id").value === id){
+              $("#dest-enabled").value = next ? "true" : "false";
+            }
+            toast(d.name + (next
+              ? " ikut disiarkan."
+              : " dilewati saat siaran dimulai."));
+          })
+          .catch(function(e){ el.classList.remove("busy"); toast(String(e)); });
+      }
+      el.addEventListener("click", flip);
+      el.addEventListener("keydown", function(e){ if(e.key === "Enter" || e.key === " "){ e.preventDefault(); flip(); } });
+    });
     $$("[data-dest-start]").forEach(function(btn){
       btn.addEventListener("click", function(){ startDestination(btn.getAttribute("data-dest-start")); });
     });
@@ -3968,6 +4012,10 @@
     "Ya — disiarkan":"نعم — تُبثّ","Tidak — dilewati":"لا — تُتخطّى",
     "Ya: ikut menyala saat siaran dimulai. Tidak: tersimpan, tetapi dilewati.":"نعم: تعمل عند بدء البثّ. لا: تبقى محفوظة لكن تُتخطّى.",
     "Ikut disiarkan:":"تُبثّ مع البثّ:","tidak — dilewati":"لا — تُتخطّى",
+    "Ikut menyala saat siaran dimulai.":"تعمل عند بدء البثّ.",
+    "Tersimpan, tetapi dilewati saat siaran dimulai.":"تبقى محفوظة، لكن تُتخطّى عند بدء البثّ.",
+    "ikut disiarkan.":"تُبثّ مع البثّ.","dilewati saat siaran dimulai.":"تُتخطّى عند بدء البثّ.",
+    "Buka lewat aplikasi Kalam untuk mengubah tujuan.":"افتح عبر تطبيق كلام لتعديل الوجهة.",
     "Simpan Tujuan":"حفظ الوجهة","Belum dimulai":"لم يبدأ بعد","Belum aktif":"غير مفعّل",
     "Menyambung ulang…":"جارٍ إعادة الاتصال…","Gagal":"فشل","Mulai Siaran":"ابدأ البثّ",
     "Ubah":"تعديل","Hapus":"حذف","Rahasia:":"السر:","tersimpan di brankas sistem":"محفوظ في خزنة النظام",
