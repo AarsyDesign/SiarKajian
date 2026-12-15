@@ -536,6 +536,9 @@
   .rec-row.playing .rec-play{background:linear-gradient(160deg,#c9e69b,#a5cb74);color:#17220f}
   .bottom-progress{cursor:pointer}
   .form-field[hidden]{display:none !important}
+  /* panel formulir tujuan: tersembunyi sampai Tambah Tujuan / Ubah ditekan */
+  #dest-form-wrap{margin-top:18px;border-top:1px solid rgba(238,246,238,.09);padding-top:16px}
+  #dest-form-wrap[hidden]{display:none !important}
   .proto-note{grid-column:1/-1;border:1px solid rgba(226,168,92,.45);border-radius:12px;
     background:rgba(226,168,92,.10);color:#f3d9b4;font-size:14.5px;line-height:1.65;padding:12px 15px}
   .proto-note[hidden]{display:none}
@@ -1016,12 +1019,12 @@
         <div class="glass settings-card">
           <div class="dest-head-row">
             <div class="tag">[ <b>Tujuan Siaran</b> ]</div>
-            <button class="btn lime" id="btn-add-dest">+ Tambah Tujuan</button>
+            <button class="btn lime" id="btn-add-dest" aria-expanded="false" aria-controls="dest-form-wrap">+ Tambah Tujuan</button>
           </div>
           <p class="settings-intro">Nama tujuan kamu isi sendiri, misalnya Radio Pondok atau Channel Kajian. Protokol mengikuti server yang dicolok: Icecast untuk AzuraCast dan server Icecast lain, RTMP untuk Telegram dan server RTMP lain. Shoutcast dan SRT belum aktif; pengaturannya bisa disimpan sebagai struktur.</p>
           <div class="dest-list" id="dest-list"><div class="empty-note">Belum ada tujuan siaran. Tekan Tambah Tujuan, beri nama bebas, pilih protokol server yang kamu colok.</div></div>
 
-          <div id="dest-form-wrap" style="display:none;margin-top:18px;border-top:1px solid rgba(238,246,238,.09);padding-top:16px">
+          <div id="dest-form-wrap" hidden>
             <div class="tag">[ <b id="dest-form-title">Tujuan Baru</b> ]</div>
             <input type="hidden" id="dest-id">
             <div class="form-grid">
@@ -2326,7 +2329,11 @@
         if(!d) return;
         if(!window.confirm("Hapus tujuan " + d.name + " beserta rahasia tersimpannya?")) return;
         invoke("delete_destination", { id: d.id })
-          .then(function(view){ applySettings(view); toast("Tujuan " + d.name + " dihapus."); })
+          .then(function(view){
+            applySettings(view);
+            if($("#dest-id").value === d.id) closeDestForm();
+            toast("Tujuan " + d.name + " dihapus.");
+          })
           .catch(function(e){ toast(String(e)); });
       });
     });
@@ -2525,8 +2532,13 @@
           "Berkas poster tersimpan tidak ditemukan. Pilih poster lagi, atau hapus poster ini.", true);
       });
   }
+  function closeDestForm(){
+    $("#dest-form-wrap").hidden = true;
+    $("#btn-add-dest").setAttribute("aria-expanded", "false");
+  }
   function openDestForm(d){
-    $("#dest-form-wrap").style.display = "";
+    $("#dest-form-wrap").hidden = false;
+    $("#btn-add-dest").setAttribute("aria-expanded", "true");
     $("#dest-form-title").textContent = d ? "Ubah Tujuan" : "Tujuan Baru";
     $("#dest-id").value = d ? d.id : "";
     $("#dest-name").value = d ? d.name : "";
@@ -2545,11 +2557,17 @@
       ? "Rahasia sudah tersimpan di brankas sistem. Kosongkan bila tidak mengganti."
       : "Diisi di sini, disimpan brankas sistem. Jangan pernah kirim lewat chat.";
     paintDestFormFields();
-    $("#dest-name").focus();
+    $("#dest-form-wrap").scrollIntoView({ behavior:"smooth", block:"nearest" });
+    $("#dest-name").focus({ preventScroll:true });
   }
   $("#dest-protocol").addEventListener("change", paintDestFormFields);
   $("#btn-add-dest").addEventListener("click", function(){ openDestForm(null); });
-  $("#btn-cancel-dest").addEventListener("click", function(){ $("#dest-form-wrap").style.display = "none"; });
+  $("#btn-cancel-dest").addEventListener("click", closeDestForm);
+  /* pindah halaman menutup formulir: panel hanya muncul setelah
+     Tambah Tujuan / Ubah ditekan di halaman Pengaturan */
+  $$(".nav-item[data-page], [data-goto]").forEach(function(el){
+    el.addEventListener("click", closeDestForm);
+  });
   $("#dest-poster-btn").addEventListener("click", function(){
     $("#dest-poster-file").click();
   });
@@ -2610,7 +2628,7 @@
     invoke("save_destination", { destination: destination, secret: $("#dest-secret").value })
       .then(function(view){
         applySettings(view);
-        $("#dest-form-wrap").style.display = "none";
+        closeDestForm();
         toast("Tujuan " + destination.name + " disimpan.");
       })
       .catch(function(e){ toast(String(e)); });
