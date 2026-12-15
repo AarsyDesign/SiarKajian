@@ -441,10 +441,10 @@
 
 
   /* ---------- tujuan siaran generik + pengaturan ---------- */
-  .session{overflow-y:auto;scrollbar-width:thin}
+  .session{overflow-y:auto}
   .start-wrap{position:sticky;bottom:0;z-index:5;padding:10px 0 2px;
     background:linear-gradient(180deg,transparent,rgba(10,16,12,.55) 35%)}
-  #page-pengaturan{overflow-y:auto;scrollbar-width:thin;padding-inline-end:2px}
+  #page-pengaturan{overflow-y:auto;padding-inline-end:8px}
   .settings-grid{display:grid;grid-template-columns:1fr 1.25fr;gap:14px;align-items:start}
   .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
   .form-grid .full{grid-column:1/-1}
@@ -566,21 +566,21 @@
   .always-pill svg{flex:none}
   /* 2+3. panel kanan & halaman bisa digulir; teks tidak tenggelam/terpotong */
   .app{gap:18px;grid-template-columns:92px 1fr 304px}
-  .rail{overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;min-height:0;padding-inline-end:3px}
+  .rail{overflow-y:auto;overflow-x:hidden;min-height:0;padding-inline-end:3px}
   .rail-page{height:auto;min-height:100%;gap:16px}
   .rail-page>.rail-card{flex:none}
   .rail-page>.rail-card:last-child{flex:none}
   .rail-page>.rail-card:last-child:not(.log){display:block}
   #rail-live .log{flex:1;min-height:190px}
-  .log-list{overflow-y:auto;scrollbar-width:thin;min-height:0;padding-inline-end:2px}
-  .page{overflow-y:auto;scrollbar-width:thin;padding-inline-end:3px;padding-bottom:2px}
+  .log-list{overflow-y:auto;min-height:0;padding-inline-end:2px}
+  .page{overflow-y:auto;padding-inline-end:3px;padding-bottom:2px}
   .empty-state{flex:1 0 auto}
-  #rec-list{min-height:230px;overflow-y:auto !important;scrollbar-width:thin}
+  #rec-list{min-height:230px;overflow-y:auto !important}
   /* 4. jadwal: proporsi seimbang, panel seukuran isi, jarak lega */
   .sched-grid{display:grid;grid-template-columns:1.12fr .88fr;gap:18px;align-items:start;flex:none}
   .sched-grid .empty-state{justify-content:flex-start;padding:26px 30px 30px}
   /* 5. tiga titik status di dock: berlabel dan tepat di tengah */
-  .sidebar{overflow-y:auto;scrollbar-width:none}
+  .sidebar{overflow-y:auto;}
   .sidebar::-webkit-scrollbar{display:none}
   .side-status{width:100%;text-align:center}
   .side-status .tag{display:flex;justify-content:center;font-size:10px;letter-spacing:.06em;margin-bottom:8px;text-transform:uppercase}
@@ -588,9 +588,6 @@
   .side-status .row{justify-content:center;font-size:11px;font-weight:650;color:var(--muted);padding:5px 0;gap:7px;width:100%}
   .side-status .row .dot{width:9px;height:9px}
   .side-status .row b{display:none}
-  .page::-webkit-scrollbar,.rail::-webkit-scrollbar,.session::-webkit-scrollbar,#rec-list::-webkit-scrollbar{width:8px}
-  .page::-webkit-scrollbar-thumb,.rail::-webkit-scrollbar-thumb,.session::-webkit-scrollbar-thumb,#rec-list::-webkit-scrollbar-thumb{background:rgba(181,217,126,.35);border-radius:99px}
-  .page::-webkit-scrollbar-track,.rail::-webkit-scrollbar-track,.session::-webkit-scrollbar-track,#rec-list::-webkit-scrollbar-track{background:transparent}
   /* 6. pengaturan rapi: dua kolom seimbang, kartu seukuran isi */
   .settings-grid{grid-template-columns:minmax(290px,.92fr) minmax(360px,1.08fr);gap:16px;align-items:start}
   .settings-col{display:flex;flex-direction:column;gap:16px;min-width:0}
@@ -636,6 +633,60 @@
     .gain-val{min-width:44px}
     .session{gap:16px}
   }
+
+  /* ---------- ux4: scrollbar kustom, tombol lega, kontrol gelap ---------- */
+  :root{color-scheme:dark}
+  /* scrollbar tipis menyatu tema kaca gelap, tanpa panah bawaan Windows */
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:rgba(181,217,126,.30);border-radius:99px;
+    border:2px solid transparent;background-clip:padding-box}
+  ::-webkit-scrollbar-thumb:hover{background:rgba(181,217,126,.48);background-clip:padding-box}
+  ::-webkit-scrollbar-thumb:active{background:rgba(181,217,126,.60);background-clip:padding-box}
+  ::-webkit-scrollbar-button{display:none;width:0;height:0}
+  ::-webkit-scrollbar-corner{background:transparent}
+  .sidebar::-webkit-scrollbar{width:0;height:0;display:none}
+  /* tidak ada scrollbar mendatar: isi menyusut, bukan meluber */
+  .page,.rail,.session,.log-list,#rec-list{overflow-x:hidden}
+  .page{padding-inline-end:8px}
+  .rail{padding-inline-end:8px}
+  .settings-grid>*,.settings-col,.form-grid>*,.sched-grid>*,.branch-row>*{min-width:0}
+  .modal-card{max-height:calc(100vh - 48px);overflow-y:auto;overflow-x:hidden}
+  /* kontrol formulir gelap menyatu panel, bukan putih bawaan Windows */
+  .field input,.form-field input,.form-field select,#speaker-input,#search,
+  .settings-card select{background-color:#0d1610 !important;color:var(--ink)}
+  .form-field select,.settings-card select{appearance:none;-webkit-appearance:none;min-width:0;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23b5d97e' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+    background-repeat:no-repeat !important;background-position:right 12px center !important;
+    padding-inline-end:34px !important;text-overflow:ellipsis}
+  html[dir="rtl"] .form-field select,html[dir="rtl"] .settings-card select{background-position:left 12px center !important}
+  .form-field select option,.settings-card select option{background:#101a13;color:var(--ink)}
+  input:-webkit-autofill{-webkit-box-shadow:0 0 0 60px #0d1610 inset;
+    -webkit-text-fill-color:var(--ink);caret-color:var(--ink)}
+  input::placeholder{color:var(--faint);opacity:1}
+  /* jarak napas tombol dan elemen: tidak mepet tepi panel maupun tetangganya */
+  .btn{padding:11px 18px}
+  .head-actions{gap:10px}
+  .empty-tools{gap:10px;margin-top:24px}
+  .settings-grid{gap:18px}
+  .settings-col{gap:18px}
+  .settings-card{padding:20px 22px}
+  .settings-card .kv{padding:9px 0}
+  .settings-intro{font-size:14px;color:var(--muted);line-height:1.65;margin-top:12px}
+  .dest-head-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .dest-head-row .btn{margin-inline-start:auto;padding:10px 16px}
+  .dest-list{gap:12px;margin-top:16px}
+  .dest-card{padding:15px 17px}
+  .dest-actions{gap:10px;margin-top:14px}
+  .dest-actions .btn{padding:9px 15px}
+  .empty-note{padding:16px 18px;margin-top:16px}
+  .form-grid{gap:14px 16px;margin-top:16px}
+  .form-field label{margin-bottom:8px}
+  .form-field input,.form-field select{padding:12px 14px;min-width:0}
+  .form-actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+  .field label{margin-bottom:10px}
+  #speaker-input{margin-top:10px !important;padding:12px 15px !important}
+  .file-picker{gap:12px}
 </style>
 </head>
 <body>
@@ -929,11 +980,11 @@
 
         <div class="settings-col">
         <div class="glass settings-card">
-          <div style="display:flex;align-items:center;gap:12px">
+          <div class="dest-head-row">
             <div class="tag">[ <b>Tujuan Siaran</b> ]</div>
-            <button class="btn lime" id="btn-add-dest" style="margin-inline-start:auto;padding:9px 14px">+ Tambah Tujuan</button>
+            <button class="btn lime" id="btn-add-dest">+ Tambah Tujuan</button>
           </div>
-          <p style="font-size:14px;color:var(--muted);line-height:1.6;margin-top:9px">Nama tujuan kamu isi sendiri, misalnya Radio Pondok atau Channel Kajian. Protokol mengikuti server yang dicolok: Icecast untuk AzuraCast dan server Icecast lain, RTMP untuk Telegram dan server RTMP lain. Shoutcast dan SRT belum aktif; pengaturannya bisa disimpan sebagai struktur.</p>
+          <p class="settings-intro">Nama tujuan kamu isi sendiri, misalnya Radio Pondok atau Channel Kajian. Protokol mengikuti server yang dicolok: Icecast untuk AzuraCast dan server Icecast lain, RTMP untuk Telegram dan server RTMP lain. Shoutcast dan SRT belum aktif; pengaturannya bisa disimpan sebagai struktur.</p>
           <div class="dest-list" id="dest-list"><div class="empty-note">Belum ada tujuan siaran. Tekan Tambah Tujuan, beri nama bebas, pilih protokol server yang kamu colok.</div></div>
 
           <div id="dest-form-wrap" style="display:none;margin-top:18px;border-top:1px solid rgba(238,246,238,.09);padding-top:16px">
@@ -1009,7 +1060,7 @@
                 </select>
               </div>
             </div>
-            <div style="display:flex;gap:9px;margin-top:16px;flex-wrap:wrap">
+            <div class="form-actions">
               <button class="btn lime" id="btn-save-dest">Simpan Tujuan</button>
               <button class="btn" id="btn-cancel-dest">Batal</button>
             </div>
@@ -1022,7 +1073,7 @@
               <div class="kv"><span>Manifest rilis</span><b>GitHub Releases · latest.json</b></div>
             </div>
             <p style="font-size:14px;color:var(--muted);line-height:1.6;margin-top:10px" id="update-detail">Pemeriksaan hanya membaca manifest. Tidak ada yang diunduh atau dipasang tanpa klik kamu.</p>
-            <div style="display:flex;gap:9px;margin-top:14px;flex-wrap:wrap">
+            <div class="form-actions">
               <button class="btn lime" id="btn-check-update">Periksa Update</button>
               <button class="btn" id="btn-download-update" style="display:none">Unduh Versi Baru</button>
             </div>
@@ -2168,7 +2219,7 @@
     $("#ffmpeg-title").textContent = ff.found ? "FFmpeg siap" : "FFmpeg belum ditemukan";
     $("#ffmpeg-detail").textContent = ff.found
       ? ((ff.version || "FFmpeg") + " · " + (ff.path || ""))
-      : ff.detail;
+      : "Encoder MP3 Icecast dan RTMP memakai FFmpeg terpisah agar Kalam tetap ringan.";
     renderDestinations();
     renderBranchSummaries();
   }
