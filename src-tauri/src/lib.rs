@@ -7,6 +7,8 @@
 //! operator di aplikasi dan disimpan brankas kredensial sistem;
 //! tidak pernah dikembalikan ke UI.
 
+use std::io::{Read, Seek, SeekFrom};
+use std::path::{Component, Path};
 use std::sync::Mutex;
 
 use app_core::broadcast::{
@@ -207,6 +209,237 @@ fn recordings() -> Vec<RecordingFile> {
     list_recordings(&default_recordings_dir())
 }
 
+// ------------------------------------------------------------ pemutaran rekaman
+//
+// Protokol khusus `kalam-audio` menyajikan berkas rekaman ke elemen
+// <audio> di UI. Hanya nama berkas (tanpa jalur) berekstensi .wav/.mp3
+// di dalam folder rekaman yang dilayani; permintaan Range didukung
+// agar durasi terbaca dan posisi bisa dilompat. Berkas tidak pernah
+// diubah. Di Windows WebView2 URL-nya http://kalam-audio.localhost/…,
+// di platform lain kalam-audio://localhost/…
+
+fn percent_decode(input: &str) -> Option<String> {
+    let bytes = input.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' {
+            if i + 2 >= bytes.len() {
+                return None;
+            }
+            let hex = std::str::from_utf8(&bytes[i + 1..i + 3]).ok()?;
+            out.push(u8::from_str_radix(hex, 16).ok()?);
+            i += 3;
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8(out).ok()
+}
+
+/// Nama berkas rekaman yang aman: satu komponen nama, .wav/.mp3 saja.
+fn safe_recording_name(raw_path: &str) -> Option<String> {
+    let decoded = percent_decode(raw_path.trim_start_matches('/'))?;
+    let path = Path::new(&decoded);
+    let mut components = path.components();
+    let name = match (components.next(), components.next()) {
+        (Some(Component::Normal(name)), None) => name.to_str()?.to_string(),
+        _ => return None,
+    };
+    if name.contains(['/', '\\']) || name.starts_with('.') {
+        return None;
+    }
+    let ext = Path::new(&name)
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    if ext != "wav" && ext != "mp3" {
+        return None;
+    }
+    Some(name)
+}
+
+fn audio_response(
+    status: tauri::http::StatusCode,
+    content_type: &str,
+    body: Vec<u8>,
+    extra: &[(&str, String)],
+) -> tauri::http::Response<Vec<u8>> {
+    let mut builder = tauri::http::Response::builder()
+        .status(status)
+        .header(tauri::http::header::CONTENT_TYPE, content_type)
+        .header(tauri::http::header::ACCEPT_RANGES, "bytes")
+        .header(tauri::http::header::CONTENT_LENGTH, body.len().to_string());
+    for (key, value) in extra {
+        builder = builder.header(*key, value);
+    }
+    builder.body(body).unwrap_or_else(|_| {
+        tauri::http::Response::builder()
+            .status(tauri::http::StatusCode::INTERNAL_SERVER_ERROR)
+            .body(Vec::new())
+            .expect("respons kosong selalu valid")
+    })
+}
+
+/// Parse header Range "bytes=start-end" / "bytes=start-" / "bytes=-suffix".
+fn parse_range(header: &str, total: u64) -> Option<(u64, u64)> {
+    let spec = header.trim().strip_prefix("bytes=")?;
+    let (start_s, end_s) = spec.split_once('-')?;
+    if total == 0 {
+        return None;
+    }
+    if start_s.is_empty() {
+        let suffix: u64 = end_s.parse().ok()?;
+        if suffix == 0 {
+            return None;
+        }
+        let start = total.saturating_sub(suffix);
+        return Some((start, total - 1));
+    }
+    let start: u64 = start_s.parse().ok()?;
+    if start >= total {
+        return None;
+    }
+    let end: u64 = if end_s.is_empty() {
+        total - 1
+    } else {
+        end_s.parse::<u64>().ok()?.min(total - 1)
+    };
+    if end < start {
+        return None;
+    }
+    Some((start, end))
+}
+
+fn serve_recording_audio(
+    request: &tauri::http::Request<Vec<u8>>,
+) -> tauri::http::Response<Vec<u8>> {
+    use tauri::http::StatusCode;
+    let Some(name) = safe_recording_name(request.uri().path()) else {
+        return audio_response(
+            StatusCode::BAD_REQUEST,
+            "text/plain",
+            b"nama berkas tidak valid".to_vec(),
+            &[],
+        );
+    };
+    let dir = default_recordings_dir();
+    let path = dir.join(&name);
+    // Pastikan berkas hasil kanonik tetap di dalam folder rekaman.
+    let (Ok(canon_dir), Ok(canon_path)) = (dir.canonicalize(), path.canonicalize()) else {
+        return audio_response(
+            StatusCode::NOT_FOUND,
+            "text/plain",
+            b"rekaman tidak ditemukan".to_vec(),
+            &[],
+        );
+    };
+    if !canon_path.starts_with(&canon_dir) {
+        return audio_response(
+            StatusCode::FORBIDDEN,
+            "text/plain",
+            b"di luar folder rekaman".to_vec(),
+            &[],
+        );
+    }
+    let content_type = if name.to_ascii_lowercase().ends_with(".mp3") {
+        "audio/mpeg"
+    } else {
+        "audio/wav"
+    };
+    let Ok(mut file) = std::fs::File::open(&canon_path) else {
+        return audio_response(
+            StatusCode::NOT_FOUND,
+            "text/plain",
+            b"rekaman tidak ditemukan".to_vec(),
+            &[],
+        );
+    };
+    let total = file.metadata().map(|m| m.len()).unwrap_or(0);
+    let range_header = request
+        .headers()
+        .get(tauri::http::header::RANGE)
+        .and_then(|v| v.to_str().ok())
+        .map(str::to_string);
+    match range_header {
+        Some(header) => match parse_range(&header, total) {
+            Some((start, end)) => {
+                let len = (end - start + 1) as usize;
+                let mut body = vec![0u8; len];
+                if file.seek(SeekFrom::Start(start)).is_err() || file.read_exact(&mut body).is_err()
+                {
+                    return audio_response(
+                        StatusCode::INTERNAL_SERVER_ERROR,
+                        "text/plain",
+                        b"gagal membaca rekaman".to_vec(),
+                        &[],
+                    );
+                }
+                audio_response(
+                    StatusCode::PARTIAL_CONTENT,
+                    content_type,
+                    body,
+                    &[("Content-Range", format!("bytes {start}-{end}/{total}"))],
+                )
+            }
+            None => audio_response(
+                StatusCode::RANGE_NOT_SATISFIABLE,
+                "text/plain",
+                Vec::new(),
+                &[("Content-Range", format!("bytes */{total}"))],
+            ),
+        },
+        None => {
+            let mut body = Vec::with_capacity(total as usize);
+            if file.read_to_end(&mut body).is_err() {
+                return audio_response(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "text/plain",
+                    b"gagal membaca rekaman".to_vec(),
+                    &[],
+                );
+            }
+            audio_response(StatusCode::OK, content_type, body, &[])
+        }
+    }
+}
+
+#[cfg(test)]
+mod audio_protocol_tests {
+    use super::{parse_range, safe_recording_name};
+
+    #[test]
+    fn only_plain_recording_names_are_served() {
+        assert_eq!(
+            safe_recording_name("/2026-12-15_kajian.wav").as_deref(),
+            Some("2026-12-15_kajian.wav")
+        );
+        assert_eq!(
+            safe_recording_name("/nama%20berkas.MP3").as_deref(),
+            Some("nama berkas.MP3")
+        );
+        assert!(safe_recording_name("/../rahasia.wav").is_none());
+        assert!(safe_recording_name("/sub/berkas.wav").is_none());
+        assert!(safe_recording_name("/..%2Frahasia.wav").is_none());
+        assert!(safe_recording_name("/berkas.txt").is_none());
+        assert!(safe_recording_name("/.tersembunyi.wav").is_none());
+        assert!(safe_recording_name("/").is_none());
+    }
+
+    #[test]
+    fn ranges_are_clamped_to_file_size() {
+        assert_eq!(parse_range("bytes=0-99", 1000), Some((0, 99)));
+        assert_eq!(parse_range("bytes=900-", 1000), Some((900, 999)));
+        assert_eq!(parse_range("bytes=-100", 1000), Some((900, 999)));
+        assert_eq!(parse_range("bytes=0-99999", 1000), Some((0, 999)));
+        assert_eq!(parse_range("bytes=1000-", 1000), None);
+        assert_eq!(parse_range("bytes=50-40", 1000), None);
+        assert_eq!(parse_range("items=0-1", 1000), None);
+    }
+}
+
 // ------------------------------------------------------------ tujuan siaran
 
 #[tauri::command]
@@ -312,6 +545,9 @@ async fn check_for_update(state: State<'_, AppState>) -> Result<UpdateCheck, Str
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .register_uri_scheme_protocol("kalam-audio", |_ctx, request| {
+            serve_recording_audio(&request)
+        })
         .manage(AppState::default())
         .invoke_handler(tauri::generate_handler![
             app_info,

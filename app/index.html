@@ -10,7 +10,7 @@
   @font-face{font-family:"Readex Pro";src:url("fonts/readex-pro.woff2") format("woff2");font-weight:160 700;font-display:swap}
   @font-face{font-family:"Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans.woff2") format("woff2");font-weight:200 800;font-display:swap}
   :root{
-    --ink:#eef3ec; --muted:#a7b6a9; --faint:#7e8f80;
+    --ink:#f2f6ef; --muted:#c7d6c6; --faint:#aebfab;
     --lime:#b5d97e; --lime-dim:rgba(181,217,126,.14);
     --amber:#e2a85c; --red:#e05548; --violet:#9d8bd8;
     --glass:rgba(238,246,238,.055);
@@ -49,7 +49,7 @@
 
   /* ---------- panel kaca ---------- */
   .glass{
-    background:linear-gradient(165deg,rgba(238,246,238,.085),rgba(238,246,238,.035) 55%,rgba(238,246,238,.05));
+    background:linear-gradient(165deg,rgba(18,30,22,.66),rgba(18,30,22,.52) 55%,rgba(18,30,22,.58));
     border:1px solid var(--edge);
     border-radius:var(--radius);
     box-shadow:0 14px 34px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.09);
@@ -57,7 +57,7 @@
     -webkit-backdrop-filter:blur(18px) saturate(135%);
   }
   .glass-soft{
-    background:rgba(238,246,238,.04);
+    background:rgba(18,30,22,.46);
     border:1px solid rgba(238,246,238,.08);
     border-radius:12px;
     backdrop-filter:blur(14px) saturate(125%);
@@ -134,7 +134,9 @@
   .page-head{display:flex;align-items:flex-end;gap:16px;padding:4px 4px 0}
   .page-head h2{font-size:27px;font-weight:780;letter-spacing:-.01em;line-height:1.08}
   .page-head p{color:var(--muted);font-size:14.5px;margin-top:5px}
-  .head-actions{margin-left:auto;display:flex;gap:9px;align-items:center}
+  .head-actions{margin-left:auto;display:flex;gap:9px;align-items:center;flex:none}
+  .head-actions .btn{white-space:nowrap}
+  .page-head>div:first-child{flex:1;min-width:0}
 
   .btn{
     cursor:pointer;border:1px solid var(--edge);color:var(--ink);
@@ -156,7 +158,7 @@
     background:rgba(238,246,238,.07);border:1px solid rgba(238,246,238,.10);color:var(--muted);
   }
   .branch h3{font-size:16px;font-weight:720}
-  .branch .b-sub{font-size:13px;color:var(--faint);margin-top:1px}
+  .branch .b-sub{font-size:13.5px;color:var(--muted);margin-top:1px}
   .b-state{margin-top:13px;display:flex;align-items:center;gap:8px;font-size:15.5px;font-weight:700}
   .b-detail{font-size:13.5px;color:var(--muted);margin-top:4px;line-height:1.45}
   .state-ready{color:var(--lime)} .state-wait{color:var(--amber)}
@@ -170,7 +172,7 @@
     background:rgba(238,246,238,.06);border:1px solid rgba(238,246,238,.10);color:var(--muted);
   }
   .flow .node b{font-size:14.5px;font-weight:700;display:block;line-height:1.15}
-  .flow .node small{font-size:12.5px;color:var(--faint)}
+  .flow .node small{font-size:13px;color:var(--muted)}
   .flow .wire{flex:1;height:1px;margin:0 12px;position:relative;
     background:linear-gradient(90deg,rgba(181,217,126,.08),rgba(181,217,126,.4),rgba(181,217,126,.08))}
   .flow .wire::after{content:"";position:absolute;right:-1px;top:-2.5px;
@@ -189,7 +191,7 @@
   .file-line b{color:var(--lime);font-weight:600}
   .switches{display:flex;flex-direction:column;gap:9px;margin-top:16px}
   .switch-row{display:flex;align-items:center;gap:11px;font-size:15px;font-weight:600;color:var(--ink)}
-  .switch-row small{color:var(--faint);font-weight:500}
+  .switch-row small{color:var(--muted);font-weight:550}
   .switch{margin-left:auto;width:46px;height:26px;border-radius:99px;cursor:pointer;flex:none;position:relative;
     background:rgba(238,246,238,.13);border:1px solid rgba(238,246,238,.14);transition:background .2s}
   .switch::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;
@@ -211,7 +213,7 @@
   .segments i.lit{background:linear-gradient(180deg,#cfe6a4,#9cc46c)}
   .segments i.lit.warn{background:linear-gradient(180deg,#f0c98c,#dd9c4e)}
   .segments i.lit.hot{background:linear-gradient(180deg,#f0927f,#d94f3f)}
-  .scale{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11.5px;color:var(--faint);margin-top:7px}
+  .scale{display:flex;justify-content:space-between;font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:7px}
   .gain-row{display:flex;align-items:center;gap:14px;margin-top:18px}
   .gain-row input[type=range]{flex:1;accent-color:var(--lime);height:4px;cursor:pointer}
   .gain-val{font-family:var(--mono);font-size:13.5px;color:var(--muted);min-width:52px;text-align:right}
@@ -248,7 +250,7 @@
   .rail-card p{font-size:14px;color:var(--muted);line-height:1.55;margin-top:5px}
   .kv{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:6px 0;border-bottom:1px solid rgba(238,246,238,.06)}
   .kv:last-child{border-bottom:none}
-  .kv span{color:var(--faint)} .kv b{font-weight:650;text-align:right}
+  .kv span{color:var(--muted)} .kv b{font-weight:650;text-align:right}
   .log{flex:1;min-height:0;display:flex;flex-direction:column;padding:16px 18px}
   .log-list{margin-top:12px;overflow:hidden;display:flex;flex-direction:column;gap:10px}
   .log-item{display:flex;gap:10px;font-size:14px;line-height:1.45;color:var(--muted)}
@@ -334,7 +336,6 @@
   .log-item{animation:login .45s ease}
   @keyframes login{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
   /* editor */
-  #wave-wrap{cursor:pointer}
   .trim-handle{position:absolute;top:0;bottom:0;width:16px;margin-left:-8px;cursor:ew-resize;z-index:4;
     display:grid;place-items:center;touch-action:none}
   .trim-handle::before{content:"";width:4px;height:56px;border-radius:4px;background:var(--lime);
@@ -343,8 +344,6 @@
   .trim-shade{position:absolute;top:0;bottom:0;background:rgba(6,10,8,.58);z-index:2;pointer-events:none}
   .trim-line{position:absolute;top:0;bottom:0;width:1px;background:rgba(181,217,126,.7);z-index:3;pointer-events:none}
   #playhead{z-index:5;transition:none}
-  .chapter-btn{transition:transform .2s,background .2s}
-  .chapter-btn:hover{transform:translateY(-2px)}
   /* playlist */
   .rec-row{cursor:pointer;transition:background .2s,transform .2s,border-color .2s;border:1px solid transparent}
   .rec-row:hover{transform:translateX(4px)}
@@ -412,7 +411,7 @@
     .bg{animation:none}
   }
 
-  .mock-label{font-family:var(--mono);font-size:11.5px;letter-spacing:.12em;color:var(--faint);text-transform:uppercase;text-align:right;line-height:1.6}
+  .mock-label{font-family:var(--mono);font-size:12px;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;text-align:right;line-height:1.6}
 
   /* ---------- bahasa Arab: kanan-ke-kiri ---------- */
   .lang-toggle{flex-direction:column;gap:3px !important;font-size:12.5px !important;padding:10px 0 !important}
@@ -454,7 +453,7 @@
     border:1px solid rgba(238,246,238,.13);border-radius:11px;color:var(--ink);
     font:600 15.5px var(--sans);padding:11px 13px;outline:none}
   .form-field input:focus,.form-field select:focus{border-color:rgba(181,217,126,.55)}
-  .form-field small{display:block;color:var(--faint);font-size:13px;line-height:1.5;margin-top:5px}
+  .form-field small{display:block;color:var(--muted);font-size:13.5px;line-height:1.55;margin-top:5px}
   .dest-list{display:flex;flex-direction:column;gap:10px;margin-top:14px}
   .dest-card{border:1px solid rgba(238,246,238,.10);border-radius:14px;padding:13px 15px;
     background:rgba(8,13,10,.30)}
@@ -473,7 +472,7 @@
     direction:ltr;text-align:left;word-break:break-all}
   .branch .b-actions{margin-top:12px}
   .branch .b-actions .btn{padding:8px 13px;font-size:14px}
-  @media (max-height:780px){
+  @media (max-height:940px){
     .page{gap:10px}
     .page-head h2{font-size:23px}
     .branch{padding:12px 15px}
@@ -505,6 +504,58 @@
     .field input{padding:9px 12px}
     #speaker-input{padding:9px 13px !important}
     .file-line{margin-top:6px}
+  }
+
+  /* ---------- ux2: keadaan kosong jujur, tombol nonaktif, pemutar ---------- */
+  .btn:disabled,.t-btn:disabled{opacity:.52;cursor:not-allowed;transform:none !important}
+  .btn:disabled:hover{background:rgba(238,246,238,.06)}
+  .empty-state{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;
+    padding:28px 34px;gap:0}
+  .empty-state .empty-icon{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;
+    background:rgba(181,217,126,.13);border:1px solid rgba(181,217,126,.32);color:var(--lime)}
+  .empty-state h3{font-size:22px;font-weight:780;margin-top:16px;line-height:1.25}
+  .empty-state p{font-size:15.5px;color:var(--muted);line-height:1.7;margin-top:9px;max-width:640px}
+  .empty-state p b{color:var(--ink)}
+  .next-steps{margin-top:18px;display:flex;flex-direction:column;gap:10px;max-width:640px}
+  .next-steps li{list-style:none;display:flex;gap:12px;align-items:flex-start;
+    font-size:15px;color:var(--muted);line-height:1.6}
+  .next-steps .step-no{flex:none;width:25px;height:25px;border-radius:50%;display:grid;place-items:center;
+    font:700 13px var(--mono);color:#17220f;background:var(--lime);margin-top:1px}
+  .next-steps li b{color:var(--ink)}
+  .empty-tools{display:flex;gap:9px;flex-wrap:wrap;margin-top:22px}
+  .rail-page>.rail-card:last-child{flex:1}
+  .rail-page>.rail-card:last-child:not(.log){display:flex;flex-direction:column;justify-content:center}
+  .rail-card ul{margin-top:9px;display:flex;flex-direction:column;gap:8px}
+  .rail-card ul li{list-style:none;font-size:14.5px;color:var(--muted);line-height:1.6;
+    padding-inline-start:16px;position:relative}
+  .rail-card ul li::before{content:"";position:absolute;inset-inline-start:0;top:9px;
+    width:6px;height:6px;border-radius:2px;background:var(--lime)}
+  .rail-card ul li b{color:var(--ink)}
+  .rec-play{flex:none;width:46px;height:46px;border-radius:50%;cursor:pointer;display:grid;place-items:center;
+    border:1px solid rgba(181,217,126,.45);color:#eef7dd;
+    background:linear-gradient(160deg,rgba(181,217,126,.34),rgba(181,217,126,.16))}
+  .rec-play:hover{background:linear-gradient(160deg,rgba(181,217,126,.44),rgba(181,217,126,.22))}
+  .rec-row.playing .rec-play{background:linear-gradient(160deg,#c9e69b,#a5cb74);color:#17220f}
+  .bottom-progress{cursor:pointer}
+  .form-field[hidden]{display:none !important}
+  .proto-note{grid-column:1/-1;border:1px solid rgba(226,168,92,.45);border-radius:12px;
+    background:rgba(226,168,92,.10);color:#f3d9b4;font-size:14.5px;line-height:1.65;padding:12px 15px}
+  .proto-note[hidden]{display:none}
+  .file-picker{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+  .file-picker .file-name{font-size:14px;color:var(--muted);line-height:1.5;word-break:break-all}
+  .visually-hidden-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;
+    clip:rect(0 0 0 0);white-space:nowrap}
+  .dest-card .btn:disabled{opacity:.55}
+  @media (max-height:940px){
+    .branch{padding:11px 15px}
+    .b-detail{font-size:13px;line-height:1.4}
+    .session{gap:14px}
+    .switches{margin-top:10px}
+    .start-wrap{margin-top:12px}
+    .gain-row{margin-top:10px}
+    #live-wave{height:42px !important;margin-top:8px !important}
+    .field input{padding:10px 13px}
+    #speaker-input{padding:9px 13px !important}
   }
   @media (max-width:1180px){
     .settings-grid{grid-template-columns:1fr}
@@ -611,7 +662,7 @@
           </div>
           <div class="b-state state-off" id="state-radio"><span class="dot"></span>Belum ada tujuan</div>
           <div class="b-detail" id="detail-radio">Tambah tujuan Icecast di pengaturan, nama bebas. Cocok untuk server AzuraCast dan Icecast lain.</div>
-          <div class="b-actions"><button class="btn" id="btn-icecast-all">Mulai tujuan aktif</button></div>
+          <div class="b-actions"><button class="btn" id="btn-icecast-all" disabled>Belum ada tujuan aktif</button></div>
         </div>
         <div class="branch glass" id="branch-tele">
           <div class="b-head">
@@ -620,7 +671,7 @@
           </div>
           <div class="b-state state-off" id="state-tele"><span class="dot"></span>Belum ada tujuan</div>
           <div class="b-detail" id="detail-tele">Tambah tujuan RTMP di pengaturan, nama bebas. Cocok untuk Live Stream Telegram dan server RTMP lain, bisa beberapa sekaligus.</div>
-          <div class="b-actions"><button class="btn" id="btn-rtmp-all">Mulai tujuan aktif</button></div>
+          <div class="b-actions"><button class="btn" id="btn-rtmp-all" disabled>Belum ada tujuan aktif</button></div>
         </div>
       </div>
 
@@ -663,7 +714,7 @@
           <div style="margin-top:22px">
             <div class="tag">[ <b>Penanda Sesi</b> ]</div>
             <div id="session-marks" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:11px">
-              <span style="font-size:14px;color:var(--faint)">Belum ada penanda. Tekan Tandai saat kajian berjalan, penanda muncul di sini dan di editor.</span>
+              <span style="font-size:14.5px;color:var(--muted)">Belum ada penanda. Tekan Tandai saat kajian berjalan; penanda tampil di sini selama sesi ini.</span>
             </div>
           </div>
         </div>
@@ -703,53 +754,27 @@
         <div>
           <div class="tag">[ <b>Editor</b> ]</div>
           <h2 style="margin-top:8px">Editor Rekaman</h2>
-          <p>Editor belum berfungsi di tahap ini. Tampilan ini pratinjau arah tahap berikutnya.</p>
+          <p>Editor belum berfungsi di tahap ini. Rekaman WAV tetap tersimpan utuh dan bisa diputar dari halaman Rekaman.</p>
         </div>
         <div class="head-actions">
-          <button class="btn">Simpan Draf</button>
-          <button class="btn lime export-btn">Ekspor MP3</button>
+          <button class="btn" disabled title="Belum berfungsi">Simpan Draf (belum berfungsi)</button>
+          <button class="btn" disabled title="Belum berfungsi">Ekspor MP3 (belum berfungsi)</button>
         </div>
       </div>
-      <div class="glass" style="padding:20px 22px;flex:1;display:flex;flex-direction:column;min-height:0">
-        <div style="display:flex;align-items:baseline;gap:14px">
-          <span class="tag">[ <b>Waveform</b> ]</span>
-          <b style="font-size:16px">Keutamaan Kalimat yang Baik</b>
-          <span style="color:var(--faint);font-size:14px">WAV 48 kHz · 42:18</span>
-          <span class="meter-peak" style="margin-left:auto">−14,2 LUFS</span>
-        </div>
-        <div id="wave-wrap" style="position:relative;margin-top:18px;flex:1;min-height:170px;border-radius:12px;background:rgba(8,12,10,.36);border:1px solid rgba(238,246,238,.08);overflow:hidden">
-          <div id="wave" style="position:absolute;inset:18px 16px;display:flex;align-items:center;gap:2px"></div>
-          <div class="trim-shade" id="shade-l" style="left:0;width:7%"></div>
-          <div class="trim-shade" id="shade-r" style="right:0;width:11%"></div>
-          <div class="trim-line" id="line-l" style="left:7%"></div>
-          <div class="trim-line" id="line-r" style="right:11%"></div>
-          <div class="trim-handle" id="handle-l" style="left:7%" data-tip="Seret titik awal" tabindex="0" aria-label="Titik awal potongan"></div>
-          <div class="trim-handle" id="handle-r" style="left:89%" data-tip="Seret titik akhir" tabindex="0" aria-label="Titik akhir potongan"></div>
-          <div id="playhead" style="position:absolute;top:0;bottom:0;left:7%;width:2px;background:#f2f7ec;box-shadow:0 0 10px rgba(255,255,255,.35)"></div>
-          <span class="clip" id="label-l" style="position:absolute;top:10px;left:calc(7% + 8px);color:var(--lime);border-color:rgba(181,217,126,.4)">AWAL 02:57</span>
-          <span class="clip" id="label-r" style="position:absolute;top:10px;right:calc(11% + 8px);color:var(--lime);border-color:rgba(181,217,126,.4)">AKHIR 37:39</span>
-        </div>
-        <div class="scale" style="margin-top:9px"><span>00:00</span><span>07:00</span><span>14:00</span><span>21:00</span><span>28:00</span><span>35:00</span><span>42:18</span></div>
-        <div style="display:flex;align-items:center;gap:10px;margin-top:16px">
-          <button class="t-btn" aria-label="Mundur"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.971 4.285A2 2 0 0 1 21 6v12a2 2 0 0 1-3.029 1.715l-9.997-5.998a2 2 0 0 1-.003-3.432z" /> <path d="M3 20V4" /></svg></button>
-          <button class="t-btn main" id="editor-play" aria-label="Putar" data-tip="Putar / jeda (Spasi)"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
-          <button class="t-btn" aria-label="Maju"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4v16" /> <path d="M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z" /></svg></button>
-          <span style="font-family:var(--mono);font-size:14px;color:var(--muted)"><b id="editor-time" style="color:var(--ink)">02:57</b> / 42:18</span>
-          <div style="margin-left:auto;display:flex;gap:9px">
-            <button class="btn tool-btn" data-tool="Potong">Potong</button>
-            <button class="btn tool-btn" data-tool="Fade">Fade</button>
-            <button class="btn tool-btn" data-tool="Normalisasi">Normalisasi</button>
-            <button class="btn tool-btn" data-tool="Trim Hening">Trim Hening</button>
-          </div>
-        </div>
-      </div>
-      <div class="glass" style="padding:15px 20px">
-        <div class="tag">[ <b>Penanda Bab</b> ]</div>
-        <div style="display:flex;gap:9px;margin-top:12px;flex-wrap:wrap" id="chapters">
-          <button class="btn chapter-btn" data-seek="177" style="padding:8px 13px"><span style="font-family:var(--mono);color:var(--lime)">02:57</span>&nbsp; Pembukaan</button>
-          <button class="btn chapter-btn" data-seek="684" style="padding:8px 13px"><span style="font-family:var(--mono);color:var(--lime)">11:24</span>&nbsp; Dalil utama</button>
-          <button class="btn chapter-btn" data-seek="1448" style="padding:8px 13px"><span style="font-family:var(--mono);color:var(--lime)">24:08</span>&nbsp; Contoh penerapan</button>
-          <button class="btn chapter-btn" data-seek="2141" style="padding:8px 13px"><span style="font-family:var(--mono);color:var(--lime)">35:41</span>&nbsp; Penutup dan doa</button>
+      <div class="glass empty-state">
+        <div class="empty-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3" /> <path d="M8.12 8.12 12 12" /> <path d="M20 4 8.12 15.88" /> <circle cx="6" cy="18" r="3" /> <path d="M14.8 14.8 20 20" /></svg></div>
+        <h3>Editor belum ada di tahap ini</h3>
+        <p>Tidak ada waveform, penanda, atau angka loudness contoh di halaman ini. <b>Rekaman WAV kamu tersimpan utuh</b> di folder rekaman laptop ini, tidak diubah dan tidak ditimpa.</p>
+        <ol class="next-steps">
+          <li><span class="step-no">1</span><span><b>Putar dan periksa rekaman</b> dari halaman Rekaman atau tombol putar di bar bawah.</span></li>
+          <li><span class="step-no">2</span><span><b>Perlu memotong sekarang?</b> Buka berkas WAV di aplikasi audio lain di laptop ini; berkas aslinya tetap aman.</span></li>
+          <li><span class="step-no">3</span><span><b>Langkah berikutnya</b> di Kalam: waveform asli dari berkas rekaman, potong, fade, normalisasi, lalu ekspor MP3.</span></li>
+        </ol>
+        <div class="empty-tools">
+          <button class="btn" disabled>Potong (belum berfungsi)</button>
+          <button class="btn" disabled>Fade (belum berfungsi)</button>
+          <button class="btn" disabled>Normalisasi (belum berfungsi)</button>
+          <button class="btn lime" data-goto="rekaman">Buka Rekaman untuk Memutar</button>
         </div>
       </div>
     </section>
@@ -769,8 +794,8 @@
       </div>
       <div style="display:flex;gap:9px;align-items:center">
         <button class="btn filter-chip on" data-filter="all" style="padding:8px 15px">Semua</button>
-        <button class="btn filter-chip" data-filter="MP3 SIAP" style="padding:8px 15px">MP3 Siap</button>
-        <button class="btn filter-chip" data-filter="DRAF" style="padding:8px 15px">Draf</button>
+        <button class="btn filter-chip" data-filter="WAV" style="padding:8px 15px">WAV</button>
+        <button class="btn filter-chip" data-filter="MP3" style="padding:8px 15px">MP3</button>
         <span style="margin-left:auto;font-size:14px;color:var(--muted)" id="rec-count"></span>
       </div>
       <div class="glass" style="padding:10px;flex:1;overflow:hidden" id="rec-list"></div>
@@ -782,18 +807,30 @@
         <div>
           <div class="tag">[ <b>Jadwal</b> ]</div>
           <h2 style="margin-top:8px">Terjadwal &amp; Draf</h2>
-          <p>Jadwal belum berfungsi di tahap ini. Siaran tetap dimulai operator.</p>
+          <p>Jadwal belum berfungsi di tahap ini. Siaran dan rekaman tetap dimulai operator sendiri.</p>
         </div>
-        <div class="head-actions"><button class="btn lime">+ Jadwal Kajian</button></div>
+        <div class="head-actions"><button class="btn" disabled title="Belum berfungsi">+ Jadwal Kajian (belum berfungsi)</button></div>
       </div>
       <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:14px;flex:1;min-height:0">
-        <div class="glass" style="padding:18px 20px">
+        <div class="glass empty-state" style="padding-top:26px">
           <div class="tag">[ <b>Kajian Berikutnya</b> ]</div>
-          <div id="sched-list" style="margin-top:8px"></div>
+          <h3>Belum ada jadwal</h3>
+          <p>Fitur jadwal <b>belum berfungsi</b> di tahap ini, jadi tidak ada jadwal contoh yang ditampilkan. Kalam juga tidak akan memulai siaran sendiri.</p>
+          <ol class="next-steps">
+            <li><span class="step-no">1</span><span>Siapkan mic dan judul kajian di halaman <b>Live &amp; Rekam</b>.</span></li>
+            <li><span class="step-no">2</span><span>Tekan <b>Mulai Rekam Lokal</b> saat kajian dimulai.</span></li>
+            <li><span class="step-no">3</span><span><b>Langkah berikutnya</b> di Kalam: pengingat jadwal kajian yang disiapkan operator.</span></li>
+          </ol>
+          <div id="sched-list"></div>
         </div>
-        <div class="glass" style="padding:18px 20px">
+        <div class="glass empty-state" style="padding-top:26px">
           <div class="tag">[ <b>Draf</b> ]</div>
-          <div id="draft-list" style="margin-top:8px"></div>
+          <h3>Belum ada draf</h3>
+          <p>Draf berasal dari editor, dan editor <b>belum berfungsi</b> di tahap ini. Rekaman WAV tersimpan utuh di halaman Rekaman.</p>
+          <div class="empty-tools">
+            <button class="btn lime" data-goto="rekaman">Lihat Rekaman</button>
+          </div>
+          <div id="draft-list"></div>
         </div>
       </div>
     </section>
@@ -852,7 +889,7 @@
             <div class="tag">[ <b>Tujuan Siaran</b> ]</div>
             <button class="btn lime" id="btn-add-dest" style="margin-inline-start:auto;padding:9px 14px">+ Tambah Tujuan</button>
           </div>
-          <p style="font-size:14px;color:var(--muted);line-height:1.6;margin-top:9px">Nama tujuan kamu isi sendiri, misalnya Radio Pondok atau Channel Kajian. Protokol mengikuti server yang dicolok: Icecast untuk AzuraCast dan server Icecast lain, RTMP untuk Telegram dan server RTMP lain. Shoutcast dan SRT strukturnya disiapkan, mesinnya belum diaktifkan.</p>
+          <p style="font-size:14px;color:var(--muted);line-height:1.6;margin-top:9px">Nama tujuan kamu isi sendiri, misalnya Radio Pondok atau Channel Kajian. Protokol mengikuti server yang dicolok: Icecast untuk AzuraCast dan server Icecast lain, RTMP untuk Telegram dan server RTMP lain. Shoutcast dan SRT belum aktif; pengaturannya bisa disimpan sebagai struktur.</p>
           <div class="dest-list" id="dest-list"><div class="empty-note">Belum ada tujuan siaran. Tekan Tambah Tujuan, beri nama bebas, pilih protokol server yang kamu colok.</div></div>
 
           <div id="dest-form-wrap" style="display:none;margin-top:18px;border-top:1px solid rgba(238,246,238,.09);padding-top:16px">
@@ -868,37 +905,47 @@
                 <select id="dest-protocol">
                   <option value="icecast">Icecast (termasuk AzuraCast)</option>
                   <option value="rtmp">RTMP (termasuk Telegram)</option>
-                  <option value="shoutcast">Shoutcast (disiapkan)</option>
-                  <option value="srt">SRT (disiapkan)</option>
+                  <option value="shoutcast">Shoutcast (belum aktif)</option>
+                  <option value="srt">SRT (belum aktif)</option>
                 </select>
               </div>
-              <div class="form-field dest-icecast dest-shoutcast">
+              <div class="proto-note" id="dest-proto-note" hidden></div>
+              <div class="form-field" data-protos="icecast shoutcast">
                 <label>Host server</label>
                 <input id="dest-host" placeholder="radio.contoh.id" autocomplete="off" dir="ltr">
                 <small>Tanpa https://, dari informasi koneksi server stream kamu.</small>
               </div>
-              <div class="form-field dest-icecast dest-shoutcast">
+              <div class="form-field" data-protos="icecast shoutcast">
                 <label>Port</label>
                 <input id="dest-port" type="number" min="1" max="65535" placeholder="8005" dir="ltr">
               </div>
-              <div class="form-field dest-icecast dest-shoutcast">
+              <div class="form-field" data-protos="icecast shoutcast">
                 <label>Mount</label>
                 <input id="dest-mount" placeholder="/" autocomplete="off" dir="ltr">
               </div>
-              <div class="form-field dest-icecast">
-                <label>Nama pengguna source/DJ</label>
+              <div class="form-field" data-protos="icecast">
+                <label>Nama pengguna DJ</label>
                 <input id="dest-username" placeholder="Nama pengguna DJ" autocomplete="off" dir="ltr">
               </div>
-              <div class="form-field full dest-rtmp dest-srt" style="display:none">
-                <label>Alamat server RTMP/SRT</label>
+              <div class="form-field full" data-protos="rtmp srt">
+                <label id="dest-server-label">Alamat server RTMP</label>
                 <input id="dest-server-url" placeholder="rtmps://…/s/" autocomplete="off" dir="ltr">
-                <small>Dari sesi Live Stream channel atau panel server RTMP kamu, tanpa Stream Key.</small>
+                <small id="dest-server-note">Dari sesi Live Stream channel atau panel server RTMP kamu, tanpa Stream Key.</small>
               </div>
-              <div class="form-field dest-rtmp" style="display:none">
+              <div class="form-field full" data-protos="rtmp">
                 <label>Poster channel</label>
-                <input id="dest-poster-file" type="file" accept="image/png,image/jpeg">
-                <small id="dest-poster-note">Kosong memakai poster bawaan Kalam.</small>
+                <div class="file-picker">
+                  <button type="button" class="btn" id="dest-poster-btn">Pilih Berkas Poster</button>
+                  <span class="file-name" id="dest-poster-name">Belum ada berkas dipilih</span>
+                </div>
+                <input id="dest-poster-file" class="visually-hidden-file" type="file" accept="image/png,image/jpeg" tabindex="-1" aria-hidden="true">
+                <small id="dest-poster-note">Kosong memakai poster bawaan Kalam. PNG atau JPG.</small>
                 <input type="hidden" id="dest-poster-path">
+              </div>
+              <div class="form-field full">
+                <label id="dest-secret-label">Kata sandi DJ</label>
+                <input id="dest-secret" type="password" placeholder="Diisi di sini, disimpan brankas sistem" autocomplete="new-password" dir="ltr">
+                <small id="dest-secret-note">Kosongkan bila tidak mengganti rahasia tersimpan. Jangan pernah kirim lewat chat.</small>
               </div>
               <div class="form-field">
                 <label>Bitrate audio</label>
@@ -909,11 +956,6 @@
                   <option value="160">160 kbps</option>
                   <option value="192">192 kbps</option>
                 </select>
-              </div>
-              <div class="form-field full">
-                <label id="dest-secret-label">Kata sandi source / Stream Key</label>
-                <input id="dest-secret" type="password" placeholder="Diisi di sini, disimpan brankas sistem" autocomplete="new-password" dir="ltr">
-                <small id="dest-secret-note">Kosongkan bila tidak mengganti rahasia tersimpan. Jangan pernah kirim lewat chat.</small>
               </div>
               <div class="form-field">
                 <label>Saklar tujuan aktif</label>
@@ -950,25 +992,29 @@
 
     <div class="rail-page" id="rail-editor">
       <div class="rail-card glass">
-        <div class="tag">[ <b>Inspector</b> ]</div>
-        <h3>Potongan terpilih</h3>
+        <div class="tag">[ <b>Status Editor</b> ]</div>
+        <h3>Belum berfungsi</h3>
         <div style="margin-top:8px">
-          <div class="kv"><span>Titik awal</span><b id="insp-start">02:57</b></div>
-          <div class="kv"><span>Titik akhir</span><b id="insp-end">37:39</b></div>
-          <div class="kv"><span>Durasi hasil</span><b id="insp-dur">34:42</b></div>
-          <div class="kv"><span>Fade masuk/keluar</span><b>0,8 / 1,2 dtk</b></div>
-          <div class="kv"><span>Loudness</span><b>−14 LUFS</b></div>
+          <div class="kv"><span>Editor</span><b>Belum berfungsi</b></div>
+          <div class="kv"><span>Rekaman WAV</span><b>Tersimpan utuh</b></div>
+          <div class="kv"><span>Pemutaran</span><b>Di halaman Rekaman</b></div>
+          <div class="kv"><span>Ekspor MP3</span><b>Belum berfungsi</b></div>
         </div>
       </div>
       <div class="rail-card glass">
         <div class="tag">[ <b>Ekspor</b> ]</div>
-        <h3>MP3 192 kbps</h3>
-        <p>Tag judul, pemateri, dan tanggal ikut tertulis. Berkas WAV asli tidak ditimpa.</p>
-        <button class="btn lime export-btn" style="margin-top:14px;width:100%">Ekspor MP3</button>
+        <h3>Ekspor belum berfungsi</h3>
+        <p>Nanti ekspor MP3 menulis tag judul, pemateri, dan tanggal tanpa menimpa berkas WAV asli.</p>
+        <button class="btn" style="margin-top:14px;width:100%" disabled>Ekspor MP3 (belum berfungsi)</button>
       </div>
       <div class="rail-card glass">
-        <div class="tag">[ <b>Catatan</b> ]</div>
-        <p>Trim hening hanya memberi saran titik potong. Operator tetap memeriksa sebelum ekspor.</p>
+        <div class="tag">[ <b>Langkah Berikutnya</b> ]</div>
+        <ul>
+          <li>Waveform <b>asli dari berkas</b> rekaman</li>
+          <li>Potong awal dan akhir, fade, normalisasi</li>
+          <li>Penanda bab tersimpan bersama rekaman</li>
+          <li>Ekspor MP3 siap dibagikan</li>
+        </ul>
       </div>
     </div>
 
@@ -979,10 +1025,20 @@
         <p id="storage-text">Memuat daftar rekaman lokal…</p>
       </div>
       <div class="rail-card glass">
-        <div class="tag">[ <b>Terakhir Diedit</b> ]</div>
+        <div class="tag">[ <b>Pemutaran</b> ]</div>
+        <h3>Putar langsung di Kalam</h3>
+        <p>Tekan tombol putar pada rekaman, atau tombol putar di bar bawah untuk rekaman terpilih. Timer dan garis posisi mengikuti posisi putar sebenarnya.</p>
+        <ul>
+          <li>Klik baris rekaman untuk <b>memilih dan memutar</b></li>
+          <li>Klik garis posisi di bar bawah untuk <b>melompat</b></li>
+          <li>Mengganti berkas <b>menghentikan</b> putaran sebelumnya</li>
+        </ul>
+      </div>
+      <div class="rail-card glass">
+        <div class="tag">[ <b>Editor</b> ]</div>
         <h3>Editor belum berfungsi</h3>
         <p>Rekaman WAV tersimpan utuh dan bisa dibuka di aplikasi lain dulu.</p>
-        <button class="btn" style="margin-top:14px;width:100%" data-goto="editor">Buka di Editor</button>
+        <button class="btn" style="margin-top:14px;width:100%" data-goto="editor">Lihat Status Editor</button>
       </div>
     </div>
 
@@ -995,6 +1051,14 @@
       <div class="rail-card glass">
         <div class="tag">[ <b>Catatan</b> ]</div>
         <p>Jadwal tidak menyiarkan sendiri. Tombol Mulai tetap di tangan operator.</p>
+      </div>
+      <div class="rail-card glass">
+        <div class="tag">[ <b>Yang Bisa Sekarang</b> ]</div>
+        <ul>
+          <li><b>Rekam lokal</b> WAV dari halaman Live &amp; Rekam</li>
+          <li><b>Putar ulang</b> rekaman dari halaman Rekaman</li>
+          <li><b>Siaran</b> ke tujuan Icecast dan RTMP yang aktif</li>
+        </ul>
       </div>
     </div>
 
@@ -1024,7 +1088,7 @@
     <div class="bottom-meta">
       <div><b id="bottom-title">Kajian</b> · <span id="bottom-speaker">—</span></div>
       <div class="mono" id="bottom-file">Belum merekam · <span id="bottom-size">0,0 MB</span></div>
-      <div class="bottom-progress"><i id="bottom-progress-fill"></i></div>
+      <div class="bottom-progress" id="bottom-progress" data-tip="Klik untuk melompat ke posisi putar"><i id="bottom-progress-fill"></i></div>
     </div>
     <div class="transport">
       <span class="mock-label"><span id="app-label">Kalam</span> · <span class="clock" id="clock">--:--:--</span><br><span id="app-sublabel">Tujuan siaran belum dimulai</span></span>
@@ -1032,7 +1096,7 @@
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z" /></svg>
       
       </button>
-      <button class="t-btn main" id="btn-transport" aria-label="Mulai atau berhenti" data-tip="Mulai / Berhenti">
+      <button class="t-btn main" id="btn-transport" aria-label="Putar atau jeda rekaman terpilih" data-tip="Putar / jeda rekaman">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" id="transport-icon"><path d="M8 5v14l11-7z"/></svg>
       </button>
     </div>
@@ -1083,54 +1147,18 @@
   var $ = function(s){ return document.querySelector(s); };
   var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
-  /* ---------- data contoh ---------- */
-  var recordings = [
-    {t:"Keutamaan Kalimat yang Baik", s:"Ust. Contoh Pemateri", d:"14 Des 2026", dur:"42:18", size:"228 MB", st:"DRAF", cls:"draft"},
-    {t:"Adab Menuntut Ilmu", s:"Ust. Contoh Pemateri", d:"7 Des 2026", dur:"51:04", size:"276 MB", st:"MP3 SIAP", cls:""},
-    {t:"Sabar dalam Ujian", s:"Ust. Contoh Kedua", d:"30 Nov 2026", dur:"38:47", size:"209 MB", st:"MP3 SIAP", cls:""},
-    {t:"Menjaga Lisan di Majelis", s:"Ust. Contoh Pemateri", d:"23 Nov 2026", dur:"45:31", size:"246 MB", st:"MP3 SIAP", cls:""},
-    {t:"Keutamaan Shalat Berjamaah", s:"Ust. Contoh Ketiga", d:"16 Nov 2026", dur:"40:12", size:"217 MB", st:"DRAF", cls:"draft"},
-    {t:"Birrul Walidain", s:"Ust. Contoh Kedua", d:"9 Nov 2026", dur:"47:56", size:"259 MB", st:"MP3 SIAP", cls:""}
-  ];
-  function miniWave(seed){
-    var out = "";
-    for(var i=0;i<26;i++){
-      var h = 4 + Math.abs(Math.sin(seed*3.7 + i*1.31)) * 20;
-      out += '<i style="height:' + h.toFixed(0) + 'px"></i>';
-    }
-    return out;
-  }
+  /* ---------- daftar rekaman: diisi jembatan aplikasi nyata ---------- */
+  var recordings = [];
   var recFilter = "all";
-  function renderRecordings(filter){
+  function renderRecordings(){
     var list = $("#rec-list");
-    var shown = recordings.filter(function(r){
-      if(recFilter !== "all" && r.st !== recFilter) return false;
-      if(!filter) return true;
-      return (r.t + " " + r.s).toLowerCase().indexOf(filter.toLowerCase()) >= 0;
-    });
-    var rows = shown.map(function(r, idx){
-      var realIdx = recordings.indexOf(r);
-      return '<div class="rec-row" data-rec="' + realIdx + '" tabindex="0" data-tip="Klik untuk memuat ke pemutar">' +
-        '<div class="rec-cover' + (idx % 3 === 1 ? " violet" : "") + '">' +
-          '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>' +
-        '<div class="rec-main"><b>' + r.t + '</b><small>' + r.s + ' · ' + r.d + '</small></div>' +
-        '<div class="rec-wave">' + miniWave(idx + 2) + '</div>' +
-        '<span class="status-chip ' + r.cls + '">' + r.st + '</span>' +
-        '<div class="rec-meta">' + r.dur + '<br>' + r.size + '</div>' +
-        '<button class="btn" data-goto="editor" style="padding:8px 13px">Editor</button>' +
-      '</div>';
-    }).join("");
-    list.innerHTML = rows || '<p style="padding:22px;color:var(--muted);font-size:15.5px">Tidak ada rekaman yang cocok. </p>';
+    if(list) list.innerHTML = '<p style="padding:22px;color:var(--muted);font-size:15.5px">Belum ada rekaman lokal. Tekan Mulai Rekam Lokal untuk membuat yang pertama.</p>';
     var cnt = $("#rec-count");
-    if(cnt) cnt.textContent = shown.length + " dari " + recordings.length + " rekaman contoh";
-    bindGoto();
-    if(window.__bindRecRows) window.__bindRecRows();
+    if(cnt) cnt.textContent = "0 rekaman lokal";
   }
 
   var schedules = [];
-  $("#sched-list").innerHTML = '<p style="padding:14px 2px;color:var(--muted);font-size:15px">Belum ada jadwal. Fitur jadwal belum berfungsi di tahap ini.</p>';
   var drafts = [];
-  $("#draft-list").innerHTML = '<p style="padding:14px 2px;color:var(--muted);font-size:15px">Belum ada draf editor.</p>';
 
   /* ---------- pindah halaman ---------- */
   function goto(page){
@@ -1272,14 +1300,11 @@
     setTimeout(function(){
       if(!running || !branchOn.radio) return;
       setBranch("radio", "Terhubung", "state-live", "Siaran radio berjalan, 96 kbps.", "Live", "on");
-      $("#rail-radio-title").textContent = "Siaran berjalan";
-      $("#rail-listeners").textContent = "37 contoh";
       addLog("Tujuan Icecast <b>terhubung</b>.");
     }, 1400);
     setTimeout(function(){
       if(!running || !branchOn.tele) return;
       setBranch("tele", "Terhubung", "state-live", "Siaran RTMP berjalan dengan poster.", "Live", "on");
-      $("#rail-tele-title").textContent = "Live di kanal";
       addLog("Tujuan RTMP <b>terhubung</b>, poster tampil.");
     }, 2300);
   }
@@ -1297,9 +1322,6 @@
     setBranch("rec", "Siap merekam", "state-ready", "Rekaman terakhir tersimpan di laptop. ", "Siap", "");
     setBranch("radio", "Siap terhubung", "state-ready", "Preset tersimpan. Pendengar radio mendengar siaran yang sama.", "Siap", "");
     setBranch("tele", "Menunggu Stream Key", "state-ready", "Stream Key ditempel per sesi, tidak disimpan.", "Siap", "");
-    $("#rail-radio-title").textContent = "Preset siap";
-    $("#rail-listeners").textContent = "—";
-    $("#rail-tele-title").textContent = "Poster kajian siap";
     $("#db-val").textContent = "−60";
     addLog("<b>Sesi selesai.</b> Rekaman tersimpan, siap diedit.");
   }
@@ -1321,9 +1343,7 @@
     chip.setAttribute("data-tip", "Klik untuk membuka di editor");
     chip.textContent = f.main + f.sec + " · Bab " + markCount;
     chip.addEventListener("click", function(){
-      goto("editor");
-      seekEditor(Math.min(0.89, 0.07 + markCount * 0.12));
-      toast("Penanda bab " + markCount + " dibuka di editor. ");
+      toast("Editor belum berfungsi; penanda tercatat di sesi ini saja.");
     });
     wrap.appendChild(chip);
     toast("Penanda bab " + markCount + " pada " + f.main + f.sec + ".");
@@ -1331,59 +1351,26 @@
   $("#btn-mark").addEventListener("click", mark);
   $("#btn-mark-2").addEventListener("click", mark);
 
-  /* ---------- waveform editor ---------- */
-  var wave = $("#wave"), bars = [];
-  for(var j=0;j<110;j++){
-    var b = document.createElement("i");
-    var h = 12 + Math.abs(Math.sin(j * 0.55) * 0.6 + Math.sin(j * 0.13) * 0.4) * 78;
-    b.style.cssText = "flex:1;border-radius:2px;background:rgba(181,217,126,.5);height:" + h.toFixed(0) + "%";
-    wave.appendChild(b); bars.push(b);
-  }
-  var playing = false, playPos = 177/2538, playId = null;
-  var trimL = 177/2538, trimR = 2259/2538, EDITOR_TOTAL = 42 * 60 + 18;
-  function setPlayhead(){
-    $("#playhead").style.left = (playPos * 100) + "%";
-    var total = 42 * 60 + 18, cur = Math.floor(playPos * total);
-    $("#editor-time").textContent = ("0" + Math.floor(cur / 60)).slice(-2) + ":" + ("0" + cur % 60).slice(-2);
-    bars.forEach(function(bar, idx){
-      bar.style.background = (idx / bars.length) < playPos ? "rgba(207,230,164,.95)" : "rgba(181,217,126,.5)";
-    });
-  }
-  setPlayhead();
-  function seekEditor(pos){
-    playPos = Math.max(trimL, Math.min(trimR, pos));
-    setPlayhead();
-  }
-  function toggleEditorPlay(){
-    playing = !playing;
-    $("#editor-play").innerHTML = playing
-      ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>'
-      : '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
-    if(playing){
-      playId = setInterval(function(){
-        playPos += 0.0016;
-        if(playPos >= trimR){ playPos = trimL; }
-        setPlayhead();
-      }, 90);
-    } else {
-      clearInterval(playId);
-    }
-  }
-  $("#editor-play").addEventListener("click", toggleEditorPlay);
-
+  /* editor belum berfungsi: tidak ada waveform contoh */
+  function toggleEditorPlay(){}
+  function seekEditor(){}
 
   /* ================= lapisan interaktif ================= */
   var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var branchOn = { rec:true, radio:true, tele:true };
   var playerRec = null, playerPlaying = false, playerPos = 0, playerId = null;
 
+  var lastToastMsg = "", lastToastAt = 0;
   function toast(msg){
+    var now = Date.now();
+    if(msg === lastToastMsg && now - lastToastAt < 2500) return;
+    lastToastMsg = msg; lastToastAt = now;
     var wrap = $("#toast-wrap");
     var el = document.createElement("div");
     el.className = "toast";
     el.textContent = msg;
     wrap.appendChild(el);
-    while(wrap.children.length > 3) wrap.removeChild(wrap.firstChild);
+    while(wrap.children.length > 2) wrap.removeChild(wrap.firstChild);
     setTimeout(function(){ el.classList.add("out"); }, 3200);
     setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 3650);
   }
@@ -1432,21 +1419,10 @@
     if(node) node.classList.toggle("dim", !on);
     if(!on){
       setBranch(key, "Dimatikan operator", "state-off", "Cabang ini tidak ikut sesi. Sakelar bisa dinyalakan lagi.", "Mati", "");
-      if(key === "radio"){ $("#rail-radio-title").textContent = "Radio dimatikan"; $("#rail-listeners").textContent = "—"; }
-      if(key === "tele"){ $("#rail-tele-title").textContent = "Telegram dimatikan"; }
-    } else if(running && key !== "rec"){
-      setBranch(key, "Menghubungkan…", "state-wait", "Menyambung kembali…", "Sambung…", "wait");
-      setTimeout(function(){
-        if(!running || !branchOn[key]) return;
-        setBranch(key, "Terhubung", "state-live", key === "radio" ? "Siaran radio berjalan, 96 kbps." : "Siaran RTMP berjalan dengan poster.", "Live", "on");
-        if(key === "radio"){ $("#rail-radio-title").textContent = "Siaran berjalan"; $("#rail-listeners").textContent = "37 contoh"; }
-        if(key === "tele"){ $("#rail-tele-title").textContent = "Live di kanal"; }
-        addLog(branchNames[key] + " <b>terhubung kembali</b>.");
-      }, 1100);
     } else if(!running){
-      if(key === "rec") setBranch(key, "Siap merekam", "state-ready", "Tidak tergantung internet. Ruang disk cukup untuk ±14 jam.", "Siap", "");
-      if(key === "radio"){ setBranch(key, "Siap terhubung", "state-ready", "Preset tersimpan. Pendengar radio mendengar siaran yang sama.", "Siap", ""); $("#rail-radio-title").textContent = "Preset siap"; }
-      if(key === "tele"){ setBranch(key, "Menunggu Stream Key", "state-ready", "Stream Key ditempel per sesi, tidak disimpan.", "Siap", ""); $("#rail-tele-title").textContent = "Poster kajian siap"; }
+      if(key === "rec") setBranch(key, "Siap merekam", "state-ready", "Tidak tergantung internet. Tersimpan di folder rekaman laptop ini.", "Siap", "");
+      if(key === "radio") setBranch(key, "Siap dimulai", "state-ready", "Tujuan Icecast mengikuti pengaturanmu.", "Siap", "");
+      if(key === "tele") setBranch(key, "Siap dimulai", "state-ready", "Tujuan RTMP mengikuti pengaturanmu.", "Siap", "");
     }
   }
   $$("[data-sw]").forEach(function(el){
@@ -1499,119 +1475,17 @@
       modalMode = "summary";
       openModal("Ringkasan Sesi", "Sesi selesai",
         "Durasi <b style='color:var(--ink)'>" + dur.main + dur.sec + "</b> · " + marks + " penanda bab · " +
-        "rekaman tersimpan di laptop dan siap diedit. Contoh data, belum terhubung perangkat sungguhan.",
-        "Buka Editor", false);
+        "rekaman tersimpan di laptop. Buka halaman Rekaman untuk memutarnya.",
+        "Lihat Rekaman", false);
       $("#modal-cancel").textContent = "Tutup";
     } else if(modalMode === "summary"){
       closeModal();
       $("#modal-cancel").textContent = "Batal";
-      goto("editor");
+      goto("rekaman");
     }
   });
   var origCancel = $("#modal-cancel");
   origCancel.addEventListener("click", function(){ origCancel.textContent = "Batal"; });
-
-  /* editor: klik waveform, seret trim, bab, alat, ekspor */
-  function fmtMS(sec){
-    sec = Math.max(0, Math.round(sec));
-    return ("0" + Math.floor(sec / 60)).slice(-2) + ":" + ("0" + sec % 60).slice(-2);
-  }
-  function renderTrim(){
-    $("#shade-l").style.width = (trimL * 100) + "%";
-    $("#shade-r").style.width = ((1 - trimR) * 100) + "%";
-    $("#line-l").style.left = (trimL * 100) + "%";
-    $("#line-r").style.right = ((1 - trimR) * 100) + "%";
-    $("#handle-l").style.left = (trimL * 100) + "%";
-    $("#handle-r").style.left = (trimR * 100) + "%";
-    var l = $("#label-l"), r = $("#label-r");
-    l.style.left = "calc(" + (trimL * 100) + "% + 8px)";
-    r.style.right = "calc(" + ((1 - trimR) * 100) + "% + 8px)";
-    l.textContent = "AWAL " + fmtMS(trimL * EDITOR_TOTAL);
-    r.textContent = "AKHIR " + fmtMS(trimR * EDITOR_TOTAL);
-    $("#insp-start").textContent = fmtMS(trimL * EDITOR_TOTAL);
-    $("#insp-end").textContent = fmtMS(trimR * EDITOR_TOTAL);
-    $("#insp-dur").textContent = fmtMS((trimR - trimL) * EDITOR_TOTAL);
-    if(playPos < trimL || playPos > trimR) playPos = trimL;
-    setPlayhead();
-  }
-  var waveWrap = $("#wave-wrap");
-  waveWrap.addEventListener("pointerdown", function(e){
-    if(e.target.classList.contains("trim-handle")) return;
-    var r = waveWrap.getBoundingClientRect();
-    seekEditor((e.clientX - r.left) / r.width);
-  });
-  function dragHandle(el, isLeft){
-    el.addEventListener("pointerdown", function(e){
-      e.preventDefault(); e.stopPropagation();
-      el.classList.add("drag");
-      el.setPointerCapture(e.pointerId);
-      function move(ev){
-        var r = waveWrap.getBoundingClientRect();
-        var pos = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
-        if(isLeft) trimL = Math.min(pos, trimR - 0.04);
-        else trimR = Math.max(pos, trimL + 0.04);
-        renderTrim();
-      }
-      function up(){
-        el.classList.remove("drag");
-        el.removeEventListener("pointermove", move);
-        el.removeEventListener("pointerup", up);
-        toast("Durasi hasil " + fmtMS((trimR - trimL) * EDITOR_TOTAL) + ". ");
-      }
-      el.addEventListener("pointermove", move);
-      el.addEventListener("pointerup", up);
-    });
-    el.addEventListener("keydown", function(e){
-      var step = e.shiftKey ? 0.02 : 0.005;
-      if(e.key === "ArrowLeft"){ if(isLeft) trimL = Math.max(0, trimL - step); else trimR = Math.max(trimL + 0.04, trimR - step); renderTrim(); }
-      if(e.key === "ArrowRight"){ if(isLeft) trimL = Math.min(trimR - 0.04, trimL + step); else trimR = Math.min(1, trimR + step); renderTrim(); }
-    });
-  }
-  dragHandle($("#handle-l"), true);
-  dragHandle($("#handle-r"), false);
-  renderTrim();
-  $$(".chapter-btn").forEach(function(btn){
-    btn.addEventListener("click", function(){
-      seekEditor(parseInt(btn.getAttribute("data-seek"), 10) / EDITOR_TOTAL);
-      toast("Melompat ke " + btn.textContent.trim().replace(/\s+/g, " ") + ".");
-    });
-  });
-  $$(".tool-btn").forEach(function(btn){
-    btn.addEventListener("click", function(){
-      $$(".tool-btn").forEach(function(b){ b.classList.remove("tool-on"); });
-      btn.classList.add("tool-on");
-      var tool = btn.getAttribute("data-tool");
-      var msg = {
-        "Potong":"Titik potong ditandai pada posisi playhead. ",
-        "Fade":"Fade masuk 0,8 dtk dan keluar 1,2 dtk diterapkan. ",
-        "Normalisasi":"Loudness diarahkan ke −14 LUFS. ",
-        "Trim Hening":"Saran trim hening ditampilkan, operator memeriksa dulu. "
-      }[tool];
-      toast(msg);
-    });
-  });
-  $$(".export-btn").forEach(function(btn){
-    btn.addEventListener("click", function(){
-      modalMode = "export";
-      openModal("Ekspor", "Mengekspor MP3…",
-        "MP3 192 kbps dengan tag judul, pemateri, dan tanggal. Berkas WAV asli tidak ditimpa. ",
-        "", true);
-      var bar = $("#modal-bar"), pct = 0;
-      bar.style.width = "0%";
-      var iv = setInterval(function(){
-        pct += 4 + Math.random() * 9;
-        if(pct >= 100){
-          pct = 100; clearInterval(iv);
-          setTimeout(function(){
-            closeModal();
-            toast("Ekspor MP3 selesai. Contoh, tidak ada berkas sungguhan.");
-            bumpBadge("#badge-rekaman");
-          }, 350);
-        }
-        bar.style.width = pct.toFixed(0) + "%";
-      }, 130);
-    });
-  });
 
   /* playlist rekaman: filter, muat ke pemutar bawah, play/pause */
   $$(".filter-chip").forEach(function(chip){
@@ -1622,54 +1496,13 @@
       renderRecordings($("#search").value);
     });
   });
-  function durToSec(d){ var p = d.split(":"); return parseInt(p[0],10) * 60 + parseInt(p[1],10); }
   function setTransportIcon(playingNow){
     $("#transport-icon").innerHTML = playingNow
       ? '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>'
       : '<path d="M8 5v14l11-7z"/>';
   }
-  function togglePlayer(){
-    if(!playerRec) return;
-    playerPlaying = !playerPlaying;
-    setTransportIcon(playerPlaying);
-    if(playerPlaying){
-      var total = durToSec(playerRec.dur);
-      playerId = setInterval(function(){
-        playerPos += 1;
-        if(playerPos >= total){ playerPos = 0; togglePlayer(); }
-        $("#bottom-progress-fill").style.width = (playerPos / total * 100).toFixed(1) + "%";
-        var f = fmt(playerPos);
-        $("#timer").textContent = f.main;
-        $("#timer-sec").textContent = f.sec;
-      }, 300);
-    } else {
-      clearInterval(playerId);
-    }
-  }
-  window.__bindRecRows = function(){
-    $$(".rec-row").forEach(function(row){
-      function load(){
-        var r = recordings[parseInt(row.getAttribute("data-rec"), 10)];
-        playerRec = r; playerPos = 0;
-        if(playerPlaying) togglePlayer();
-        $$(".rec-row").forEach(function(x){ x.classList.remove("playing"); });
-        row.classList.add("playing");
-        $("#bottom-title").textContent = r.t;
-        $("#bottom-file").firstChild.textContent = r.d + " · " + r.s + " · ";
-        $("#bottom-size").textContent = r.size + " · " + r.dur;
-        $("#bottom-progress-fill").style.width = "0%";
-        $("#timer").textContent = "00:00"; $("#timer-sec").textContent = ":00";
-        setTransportIcon(false);
-        toast("Dimuat ke pemutar: " + r.t + ". Tekan play di bar bawah.");
-      }
-      row.addEventListener("click", function(e){
-        if(e.target.closest("[data-goto]")) return;
-        load();
-      });
-      row.addEventListener("keydown", function(e){ if(e.key === "Enter") load(); });
-    });
-  };
-  window.__bindRecRows();
+  function togglePlayer(){}
+  window.__bindRecRows = function(){};
 
   /* jam bar bawah + pintasan keyboard */
   function tickClock(){
@@ -1718,12 +1551,16 @@
     el.parentNode.replaceChild(c, el);
     return c;
   }
+  var lastToastMsg = "", lastToastAt = 0;
   function toast(msg){
+    var now = Date.now();
+    if(msg === lastToastMsg && now - lastToastAt < 2500) return;
+    lastToastMsg = msg; lastToastAt = now;
     var wrap = $("#toast-wrap");
     var el = document.createElement("div");
     el.className = "toast"; el.textContent = msg;
     wrap.appendChild(el);
-    while(wrap.children.length > 3) wrap.removeChild(wrap.firstChild);
+    while(wrap.children.length > 2) wrap.removeChild(wrap.firstChild);
     setTimeout(function(){ el.classList.add("out"); }, 3400);
     setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 3850);
   }
@@ -1858,25 +1695,157 @@
   }
   setSide("rec", "Siap", "");
 
-  /* editor/ekspor belum berfungsi: jujur, bukan pura-pura */
-  $$(".export-btn, .tool-btn, .chapter-btn").forEach(function(el){
-    var c = clone(el);
-    c.addEventListener("click", function(){
-      toast("Editor belum berfungsi di tahap ini. Rekaman WAV tetap tersimpan utuh.");
-    });
-  });
-  var editorPlay = clone($("#editor-play"));
-  if(editorPlay) editorPlay.addEventListener("click", function(){
-    toast("Pemutaran editor belum berfungsi di tahap ini.");
-  });
+  /* editor/ekspor belum berfungsi: tombolnya nonaktif berlabel jelas */
 
-  /* daftar rekaman nyata */
+  /* daftar rekaman nyata + pemutaran berkas lokal */
   var recordings = [], recFilter = "all";
+  var audio = document.createElement("audio");
+  audio.preload = "metadata";
+  var playerRec = null, playerPlaying = false, playerError = false;
+  function audioUrl(fileName){
+    var enc = encodeURIComponent(fileName);
+    return /Windows/i.test(navigator.userAgent || "")
+      ? "http://kalam-audio.localhost/" + enc
+      : "kalam-audio://localhost/" + enc;
+  }
+  function playerDuration(){
+    if(isFinite(audio.duration) && audio.duration > 0) return audio.duration;
+    if(playerRec && playerRec.duration_seconds) return playerRec.duration_seconds;
+    return 0;
+  }
+  function paintTransport(){
+    var btn = $("#btn-transport");
+    $("#transport-icon").innerHTML = (recording || playerPlaying)
+      ? (recording ? '<path d="M7 7h10v10H7z"/>' : '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>')
+      : '<path d="M8 5v14l11-7z"/>';
+    if(btn){
+      btn.setAttribute("aria-label", recording ? "Berhenti merekam"
+        : playerPlaying ? "Jeda rekaman" : "Putar atau jeda rekaman terpilih");
+      btn.setAttribute("data-tip", recording ? "Berhenti merekam"
+        : playerPlaying ? "Jeda" : "Putar / jeda rekaman");
+    }
+    $$(".rec-row").forEach(function(row){
+      var r = recordings[Number(row.getAttribute("data-rec"))];
+      var current = !!(r && playerRec && r.file_name === playerRec.file_name);
+      row.classList.toggle("playing", current);
+      var playBtn = row.querySelector(".rec-play");
+      if(playBtn){
+        playBtn.innerHTML = current && playerPlaying
+          ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>'
+          : '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+        playBtn.setAttribute("aria-label", (current && playerPlaying ? "Jeda " : "Putar ") + (r ? r.title : ""));
+      }
+    });
+  }
+  function paintPlayerPosition(){
+    if(recording) return;
+    var pos = audio.currentTime || 0;
+    var dur = playerDuration();
+    var f = fmtClock(pos);
+    $("#timer").textContent = f.main;
+    $("#timer-sec").textContent = f.sec;
+    $("#bottom-progress-fill").style.width =
+      (dur > 0 ? Math.min(100, pos / dur * 100) : 0).toFixed(1) + "%";
+    if(playerRec){
+      $("#bottom-size").textContent = fmtDur(pos) + " / " +
+        (dur > 0 ? fmtDur(dur) : "durasi belum terbaca") + " · " + fmtMB(playerRec.size_bytes);
+    }
+  }
+  function stopPlayback(clearSelection){
+    audio.pause();
+    playerPlaying = false;
+    if(clearSelection){
+      playerRec = null;
+      audio.removeAttribute("src");
+      audio.load();
+    }
+    paintTransport();
+  }
+  function loadRecording(r, autoplay){
+    if(!r) return;
+    if(recording){ toast("Berhenti merekam dulu sebelum memutar rekaman."); return; }
+    if(playerRec && playerRec.file_name === r.file_name && !playerError){
+      togglePlayback();
+      return;
+    }
+    stopPlayback(false);
+    playerRec = r; playerError = false;
+    $("#bottom-title").textContent = r.title;
+    $("#bottom-speaker").textContent = r.kind;
+    $("#bottom-file").firstChild.textContent = r.file_name + " · ";
+    $("#timer").textContent = "00:00"; $("#timer-sec").textContent = ":00";
+    $("#bottom-progress-fill").style.width = "0%";
+    paintPlayerPosition();
+    if(!invoke){
+      playerError = true;
+      toast("Pemutaran hanya di aplikasi Kalam. Berkas: " + r.file_name);
+      paintTransport();
+      return;
+    }
+    audio.src = audioUrl(r.file_name);
+    audio.load();
+    paintTransport();
+    if(autoplay) playAudio();
+  }
+  function playAudio(){
+    if(!playerRec) return;
+    var promise = audio.play();
+    if(promise && promise.catch) promise.catch(function(){
+      if(!playerError){
+        playerError = true;
+        toast("Berkas tidak bisa diputar di aplikasi. Berkas tetap tersimpan: " + playerRec.file_name);
+      }
+      playerPlaying = false;
+      paintTransport();
+    });
+  }
+  function togglePlayback(){
+    if(recording){ confirmStop(); return; }
+    if(!playerRec){
+      if(recordings.length){ loadRecording(recordings[0], true); }
+      else toast("Belum ada rekaman untuk diputar. Rekam dulu dari halaman Live & Rekam.");
+      return;
+    }
+    if(playerPlaying){ audio.pause(); }
+    else if(playerError){
+      playerError = false;
+      audio.src = audioUrl(playerRec.file_name);
+      audio.load();
+      playAudio();
+    }
+    else playAudio();
+  }
+  audio.addEventListener("play", function(){ playerPlaying = true; paintTransport(); });
+  audio.addEventListener("pause", function(){ playerPlaying = false; paintTransport(); paintPlayerPosition(); });
+  audio.addEventListener("timeupdate", paintPlayerPosition);
+  audio.addEventListener("loadedmetadata", paintPlayerPosition);
+  audio.addEventListener("durationchange", paintPlayerPosition);
+  audio.addEventListener("ended", function(){
+    playerPlaying = false;
+    paintTransport();
+    paintPlayerPosition();
+  });
+  audio.addEventListener("error", function(){
+    if(!playerRec || playerError) return;
+    playerError = true;
+    playerPlaying = false;
+    toast("Berkas tidak bisa diputar di aplikasi. Berkas tetap tersimpan: " + playerRec.file_name);
+    paintTransport();
+  });
+  var progressEl = $("#bottom-progress");
+  if(progressEl) progressEl.addEventListener("click", function(e){
+    if(recording || !playerRec) return;
+    var dur = playerDuration();
+    if(dur <= 0) return;
+    var rect = progressEl.getBoundingClientRect();
+    var ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    audio.currentTime = ratio * dur;
+    paintPlayerPosition();
+  });
   function renderRecordings(){
     var q = ($("#search") && $("#search").value || "").toLowerCase();
     var shown = recordings.filter(function(r){
-      if(recFilter === "MP3 SIAP" && r.kind !== "MP3") return false;
-      if(recFilter === "DRAF" && r.kind !== "WAV") return false;
+      if(recFilter !== "all" && r.kind !== recFilter) return false;
       return !q || (r.title + " " + r.file_name).toLowerCase().indexOf(q) >= 0;
     });
     var list = $("#rec-list");
@@ -1889,21 +1858,29 @@
         var date = new Date(r.modified_unix * 1000);
         var dateText = date.toLocaleDateString("id-ID", { day:"numeric", month:"short", year:"numeric" });
         return '<div class="rec-row" data-rec="' + recordings.indexOf(r) + '" tabindex="0">' +
-          '<div class="rec-cover' + (idx % 3 === 1 ? " violet" : "") + '">' +
-          '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>' +
+          '<button type="button" class="rec-play" data-play="' + recordings.indexOf(r) + '" aria-label="Putar ' + esc(r.title) + '">' +
+          '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>' +
           '<div class="rec-main"><b>' + esc(r.title) + '</b><small>' + esc(r.file_name) + ' · ' + dateText + '</small></div>' +
           '<span class="status-chip' + (r.kind === "WAV" ? " draft" : "") + '">' + esc(r.kind) + '</span>' +
-          '<div class="rec-meta">' + fmtDur(r.duration_seconds) + '<br>' + fmtMB(r.size_bytes) + '</div>' +
+          '<div class="rec-meta">' + (r.duration_seconds ? fmtDur(r.duration_seconds) : "durasi belum terbaca") + '<br>' + fmtMB(r.size_bytes) + '</div>' +
           '</div>';
       }).join("");
       $$(".rec-row").forEach(function(row){
-        row.addEventListener("click", function(){
+        row.addEventListener("click", function(e){
           var r = recordings[Number(row.getAttribute("data-rec"))];
           if(!r) return;
-          $("#bottom-title").textContent = r.title;
-          $("#bottom-file").firstChild.textContent = r.file_name + " · ";
-          $("#bottom-size").textContent = fmtMB(r.size_bytes) + " · " + fmtDur(r.duration_seconds);
-          toast("Pemutaran di aplikasi belum berfungsi. Berkas: " + r.file_name);
+          if(e.target.closest("[data-play]") && playerRec && playerRec.file_name === r.file_name){
+            togglePlayback();
+          } else {
+            loadRecording(r, true);
+          }
+        });
+        row.addEventListener("keydown", function(e){
+          if(e.key !== "Enter" && e.key !== " ") return;
+          if(e.target.closest("[data-play]")) return;
+          e.preventDefault();
+          var r = recordings[Number(row.getAttribute("data-rec"))];
+          if(r) loadRecording(r, true);
         });
       });
     }
@@ -1914,6 +1891,7 @@
     $("#storage-text").textContent = recordings.length
       ? "Terbaru: " + recordings[0].file_name
       : "Belum ada rekaman. Folder dibuat otomatis saat rekaman pertama.";
+    paintTransport();
   }
   var searchEl = clone($("#search"));
   if(searchEl) searchEl.addEventListener("input", renderRecordings);
@@ -1936,13 +1914,22 @@
 
   /* mulai / berhenti rekam nyata */
   var recording = null, statusTimer = null, markCount = 0, lastError = "";
+  var recElapsedBase = 0, recElapsedAt = 0, recTickTimer = null;
+  function recordingElapsed(){
+    if(!recording) return 0;
+    return recElapsedBase + Math.max(0, (Date.now() - recElapsedAt) / 1000);
+  }
+  function paintRecordingTimer(){
+    if(!recording) return;
+    var f = fmtClock(recordingElapsed());
+    $("#timer").textContent = f.main;
+    $("#timer-sec").textContent = f.sec;
+  }
   function setRecordingUi(on, info){
     var btn = $("#btn-start");
     btn.classList.toggle("stop", on);
     $("#btn-start-text").textContent = on ? "Berhenti" : "Mulai Rekam Lokal";
-    $("#transport-icon").innerHTML = on
-      ? '<path d="M7 7h10v10H7z"/>'
-      : '<path d="M8 5v14l11-7z"/>';
+    paintTransport();
     var badge = $("#live-badge");
     badge.textContent = on ? "MEREKAM" : "STANDBY";
     badge.style.color = on ? "#fff" : "";
@@ -1971,23 +1958,29 @@
       }
       if(s && s.recording){
         recording = s.recording;
-        var f = fmtClock(s.recording.elapsed_seconds);
-        $("#timer").textContent = f.main;
-        $("#timer-sec").textContent = f.sec;
+        recElapsedBase = s.recording.elapsed_seconds || 0;
+        recElapsedAt = Date.now();
+        paintRecordingTimer();
         $("#bottom-size").textContent = fmtMB(s.recording.size_bytes) +
           (s.recording.dropped_chunks ? " · " + s.recording.dropped_chunks + " potongan hilang" : "");
-        $("#bottom-progress-fill").style.width = Math.min(100, s.recording.elapsed_seconds / 36) + "%";
+        $("#bottom-progress-fill").style.width = "0%";
       }
     }).catch(function(){});
   }
   function startRecording(){
     if(!invoke){ toast("Buka lewat aplikasi Kalam untuk merekam."); return; }
     if(recording) return;
+    stopPlayback(true);
     invoke("start_recording", {
       title: titleEl.value || "Kajian",
       speaker: speakerEl.value || ""
     }).then(function(info){
       recording = info; markCount = 0; peakHold = -Infinity;
+      recElapsedBase = info.elapsed_seconds || 0; recElapsedAt = Date.now();
+      $("#timer").textContent = "00:00"; $("#timer-sec").textContent = ":00";
+      $("#bottom-progress-fill").style.width = "0%";
+      clearInterval(recTickTimer);
+      recTickTimer = setInterval(paintRecordingTimer, 200);
       $("#session-marks").innerHTML = '<span style="font-size:14px;color:var(--faint)">Belum ada penanda. Tekan Tandai saat kajian berjalan.</span>';
       setRecordingUi(true, info);
       addLog("<b>Rekaman lokal dimulai:</b> " + esc(info.file_name));
@@ -2016,7 +2009,7 @@
   function confirmStop(){
     if(!recording) return;
     modalMode = "stop";
-    var f = fmtClock(recording.elapsed_seconds || 0);
+    var f = fmtClock(recordingElapsed());
     openModal("Konfirmasi", "Berhenti merekam?",
       "Rekaman sudah berjalan <b style='color:var(--ink)'>" + f.main + f.sec + "</b> dengan " +
       markCount + " penanda. Berkas WAV difinalisasi dan tersimpan di laptop ini.",
@@ -2029,11 +2022,15 @@
         pendingSummary = sum;
         recording = null;
         clearInterval(statusTimer);
+        clearInterval(recTickTimer);
         setRecordingUi(false, null);
         $("#bottom-size").textContent = fmtMB(sum.size_bytes);
         addLog("<b>Rekaman selesai:</b> " + esc(sum.file_name) + " · " + fmtDur(sum.duration_seconds) +
           (sum.dropped_chunks ? " · " + sum.dropped_chunks + " potongan hilang" : ""));
-        refreshRecordings();
+        refreshRecordings().then(function(){
+          var fresh = recordings.filter(function(r){ return r.file_name === sum.file_name; })[0];
+          if(fresh) loadRecording(fresh, false);
+        });
         modalMode = "summary";
         openModal("Ringkasan Sesi", "Rekaman tersimpan",
           "Berkas <b style='color:var(--ink)'>" + esc(sum.file_name) + "</b><br>Durasi " +
@@ -2050,11 +2047,12 @@
   var btnStart = clone($("#btn-start"));
   btnStart.addEventListener("click", function(){ recording ? confirmStop() : startRecording(); });
   var btnTransport = clone($("#btn-transport"));
-  btnTransport.addEventListener("click", function(){ recording ? confirmStop() : startRecording(); });
+  btnTransport.addEventListener("click", function(){ togglePlayback(); });
+  paintTransport();
   function mark(){
     if(!recording){ toast("Tandai hanya saat rekaman berjalan."); return; }
     markCount++;
-    var f = fmtClock(recording.elapsed_seconds || 0);
+    var f = fmtClock(recordingElapsed());
     var wrap = $("#session-marks");
     if(markCount === 1) wrap.innerHTML = "";
     var chip = document.createElement("button");
@@ -2074,9 +2072,9 @@
     if(tag === "input" || tag === "textarea" || tag === "select") return;
     if(e.key === "m" || e.key === "M"){ e.stopPropagation(); mark(); }
     if(e.key === "Escape"){ e.stopPropagation(); closeModal(); }
-    if(e.code === "Space" && $("#page-editor").classList.contains("on")){
+    if(e.code === "Space" && playerRec && !recording && !(e.target.closest && e.target.closest("button"))){
       e.preventDefault(); e.stopPropagation();
-      toast("Pemutaran editor belum berfungsi di tahap ini.");
+      togglePlayback();
     }
   }, true);
 
@@ -2130,13 +2128,15 @@
         var soon = d.protocol === "shoutcast" || d.protocol === "srt";
         return '<div class="dest-card" data-dest-card="' + esc(d.id) + '">' +
           '<div class="dest-head"><span class="dot ' + (st.state === "live" ? "on" : st.state === "connecting" || st.state === "reconnecting" ? "wait" : "") + '"></span>' +
-          '<b>' + esc(d.name) + '</b><span class="proto-chip' + (soon ? " soon" : "") + '">' + protoLabel[d.protocol] + (soon ? " · disiapkan" : "") + '</span>' +
+          '<b>' + esc(d.name) + '</b><span class="proto-chip' + (soon ? " soon" : "") + '">' + protoLabel[d.protocol] + (soon ? " · belum aktif" : "") + '</span>' +
           '<span style="margin-inline-start:auto;font-size:13.5px;color:var(--muted)">' + stateText(st.state) + '</span></div>' +
           '<div class="dest-meta">' + destMeta(d) + '<br>' + esc(st.detail || "") +
           '<br>Rahasia: ' + (d.has_secret ? "tersimpan di brankas sistem" : "belum disimpan") +
           ' · Saklar aktif: ' + (d.enabled ? "ya" : "tidak") + '</div>' +
           '<div class="dest-actions">' +
-          (d.running
+          (soon
+            ? '<button class="btn" disabled>Belum aktif</button>'
+            : d.running
             ? '<button class="btn" data-dest-stop="' + esc(d.id) + '">Berhenti</button>'
             : '<button class="btn lime" data-dest-start="' + esc(d.id) + '">Mulai Siaran</button>') +
           '<button class="btn" data-dest-edit="' + esc(d.id) + '">Ubah</button>' +
@@ -2180,7 +2180,8 @@
       dests.map(function(d){
         var st = statusOf(d.id) || { state:"off" };
         var on = d.running || st.state === "live" || st.state === "connecting" || st.state === "reconnecting";
-        return '<div class="switch-row">' + esc(d.name) + ' <small>' + protoLabel[d.protocol] + ' · ' + stateText(st.state) + '</small>' +
+        var soon = d.protocol === "shoutcast" || d.protocol === "srt";
+        return '<div class="switch-row">' + esc(d.name) + ' <small>' + protoLabel[d.protocol] + ' · ' + (soon ? "Belum aktif" : stateText(st.state)) + '</small>' +
           '<span class="switch' + (on ? " on" : "") + '" data-dest-switch="' + esc(d.id) + '" tabindex="0" role="switch" aria-checked="' + on + '"></span></div>';
       }).join("");
     var rec = wrap.querySelector('[data-sw="rec"]');
@@ -2190,6 +2191,10 @@
         var id = el.getAttribute("data-dest-switch");
         var d = dests.filter(function(x){ return x.id === id; })[0];
         if(!d) return;
+        if(d.protocol === "shoutcast" || d.protocol === "srt"){
+          toast(protoLabel[d.protocol] + " belum aktif di tahap ini.");
+          return;
+        }
         if(d.running){
           invoke("stop_destination", { id:id }).then(applySettings).catch(function(e){ toast(String(e)); });
         } else {
@@ -2219,6 +2224,11 @@
       var title = $("#branch-" + key + "-title");
       var state = $("#state-" + key);
       var detail = $("#detail-" + key);
+      var allBtn = $("#btn-" + (proto === "icecast" ? "icecast" : "rtmp") + "-all");
+      if(allBtn){
+        allBtn.disabled = !group.length;
+        allBtn.textContent = group.length ? "Mulai tujuan aktif" : "Belum ada tujuan aktif";
+      }
       if(!group.length){
         title.textContent = proto === "icecast" ? "Tujuan Icecast" : "Tujuan RTMP";
         state.className = "b-state state-off";
@@ -2282,12 +2292,30 @@
 
   function paintDestFormFields(){
     var proto = $("#dest-protocol").value;
-    $$(".dest-icecast, .dest-shoutcast, .dest-rtmp, .dest-srt").forEach(function(el){
-      el.style.display = el.classList.contains("dest-" + proto) ? "" : "none";
+    $$("[data-protos]").forEach(function(el){
+      el.hidden = el.getAttribute("data-protos").split(" ").indexOf(proto) < 0;
     });
+    var note = $("#dest-proto-note");
+    if(proto === "shoutcast" || proto === "srt"){
+      note.hidden = false;
+      note.textContent = protoLabel[proto] + " belum aktif di tahap ini. Pengaturan di bawah bisa disimpan sebagai struktur, tetapi tujuan ini belum bisa memulai siaran.";
+    } else {
+      note.hidden = true;
+      note.textContent = "";
+    }
+    $("#dest-server-label").textContent =
+      proto === "srt" ? "Alamat server SRT" : "Alamat server RTMP";
+    $("#dest-server-note").textContent =
+      proto === "srt"
+        ? "Alamat server SRT dari panel server kamu."
+        : "Dari sesi Live Stream channel atau panel server RTMP kamu, tanpa Stream Key.";
     $("#dest-secret-label").textContent =
       proto === "rtmp" ? "Stream Key" :
-      proto === "srt" ? "Passphrase SRT (disiapkan)" : "Kata sandi source/DJ";
+      proto === "srt" ? "Passphrase SRT" :
+      proto === "shoutcast" ? "Kata sandi source" : "Kata sandi DJ";
+    $("#btn-save-dest").textContent =
+      (proto === "shoutcast" || proto === "srt")
+        ? "Simpan Struktur (belum aktif)" : "Simpan Tujuan";
   }
   function openDestForm(d){
     $("#dest-form-wrap").style.display = "";
@@ -2301,9 +2329,12 @@
     $("#dest-username").value = d ? (d.username || "") : "";
     $("#dest-server-url").value = d ? (d.server_url || "") : "";
     $("#dest-poster-path").value = d ? (d.poster_path || "") : "";
+    $("#dest-poster-name").textContent = d && d.poster_path
+      ? d.poster_path.split(/[\\/]/).pop()
+      : "Belum ada berkas dipilih";
     $("#dest-poster-note").textContent = d && d.poster_path
-      ? "Poster tersimpan: " + d.poster_path
-      : "Kosong memakai poster bawaan Kalam.";
+      ? "Poster tersimpan. Pilih berkas lain untuk mengganti."
+      : "Kosong memakai poster bawaan Kalam. PNG atau JPG.";
     $("#dest-bitrate").value = String(d ? d.bitrate_kbps : 96);
     $("#dest-enabled").value = d && !d.enabled ? "false" : "true";
     $("#dest-secret").value = "";
@@ -2316,9 +2347,13 @@
   $("#dest-protocol").addEventListener("change", paintDestFormFields);
   $("#btn-add-dest").addEventListener("click", function(){ openDestForm(null); });
   $("#btn-cancel-dest").addEventListener("click", function(){ $("#dest-form-wrap").style.display = "none"; });
+  $("#dest-poster-btn").addEventListener("click", function(){
+    $("#dest-poster-file").click();
+  });
   $("#dest-poster-file").addEventListener("change", function(e){
     var file = e.target.files && e.target.files[0];
     if(!file) return;
+    $("#dest-poster-name").textContent = file.name;
     if(!invoke){ toast("Buka lewat aplikasi Kalam untuk menyimpan poster."); return; }
     var reader = new FileReader();
     reader.onload = function(){
@@ -2327,7 +2362,7 @@
       invoke("save_poster_image", { fileName: file.name, base64Data: base64 })
         .then(function(path){
           $("#dest-poster-path").value = path;
-          $("#dest-poster-note").textContent = "Poster tersimpan: " + path;
+          $("#dest-poster-note").textContent = "Poster tersimpan. Pilih berkas lain untuk mengganti.";
           toast("Poster disimpan.");
         })
         .catch(function(err){ toast(String(err)); });
@@ -2593,7 +2628,6 @@
     "MP3 192 kbps dengan tag judul, pemateri, dan tanggal. Berkas WAV asli tidak ditimpa.":"MP3 بسرعة 192 kbps مع وسوم العنوان والمحاضر والتاريخ. لا يُستبدَل ملف WAV الأصلي.",
     "Titik potong ditandai pada posisi playhead.":"عُلِّمت نقطة القصّ عند موضع التشغيل.",
     "Fade masuk 0,8 dtk dan keluar 1,2 dtk diterapkan.":"طُبِّق تلاشي دخول ٠٫٨ ثانية وخروج ١٫٢ ثانية.",
-    "Loudness diarahkan ke −14 LUFS.":"وُجِّهت الجهارة إلى −14 LUFS.",
     "Saran trim hening ditampilkan, operator memeriksa dulu.":"تُعرَض مقترحات قصّ الصمت، ويتحقق المشغِّل أولًا.",
     "Status rekaman lokal":"حالة التسجيل المحلي","Status radio AzuraCast":"حالة راديو AzuraCast",
     "Status Telegram":"حالة تيليغرام",
@@ -2656,7 +2690,7 @@
     "Simpan Alamat Manifest":"حفظ عنوان البيان","Alamat manifest disimpan.":"حُفِظ عنوان البيان.",
     "Memeriksa manifest rilis…":"جارٍ فحص بيان الإصدار…",
     "+ Tambah Tujuan":"+ إضافة وجهة",
-    "Nama tujuan kamu isi sendiri, misalnya Radio Pondok atau Channel Kajian. Protokol mengikuti server yang dicolok: Icecast untuk AzuraCast dan server Icecast lain, RTMP untuk Telegram dan server RTMP lain. Shoutcast dan SRT strukturnya disiapkan, mesinnya belum diaktifkan.":"اكتب اسم الوجهة بنفسك، مثل راديو المعهد أو قناة الدرس. يتبع البروتوكول الخادم الموصول: Icecast لـAzuraCast وخوادم Icecast الأخرى، وRTMP لتيليغرام وخوادم RTMP الأخرى. بنية Shoutcast وSRT جاهزة ومحركهما غير مفعّل بعد.",
+    "Nama tujuan kamu isi sendiri, misalnya Radio Pondok atau Channel Kajian. Protokol mengikuti server yang dicolok: Icecast untuk AzuraCast dan server Icecast lain, RTMP untuk Telegram dan server RTMP lain. Shoutcast dan SRT belum aktif; pengaturannya bisa disimpan sebagai struktur.":"اكتب اسم الوجهة بنفسك، مثل راديو المعهد أو قناة الدرس. يتبع البروتوكول الخادم الموصول: Icecast لـAzuraCast وخوادم Icecast الأخرى، وRTMP لتيليغرام وخوادم RTMP الأخرى. Shoutcast وSRT غير مفعّلين بعد؛ يمكن حفظ إعداداتهما كبنية.",
     "Tujuan Baru":"وجهة جديدة","Ubah Tujuan":"تعديل الوجهة","Nama tujuan":"اسم الوجهة",
     "Mis. Radio Pondok":"مثال: راديو المعهد","Jenis protokol":"نوع البروتوكول",
     "Icecast (termasuk AzuraCast)":"Icecast (يشمل AzuraCast)",
@@ -2683,7 +2717,83 @@
     "Rekaman + tujuan Icecast/RTMP":"التسجيل + وجهات Icecast/RTMP",
     "Aplikasi dibuka. Rekaman lokal siap; tujuan siaran mengikuti pengaturanmu.":"فُتح التطبيق. التسجيل المحلي جاهز؛ وجهات البثّ تتبع إعداداتك.",
     "Pengaturan gagal dimuat:":"فشل تحميل الإعدادات:",
-    "Mic tidak bisa dibuka:":"تعذّر فتح الميكروفون:","Mic gagal dibuka:":"فشل فتح الميكروفون:"
+    "Mic tidak bisa dibuka:":"تعذّر فتح الميكروفون:",
+    "Editor belum berfungsi di tahap ini. Rekaman WAV tetap tersimpan utuh dan bisa diputar dari halaman Rekaman.":"المحرِّر لا يعمل في هذه المرحلة. يبقى تسجيل WAV محفوظًا كاملًا ويمكن تشغيله من صفحة التسجيلات.",
+    "Simpan Draf (belum berfungsi)":"حفظ المسودة (لا يعمل بعد)",
+    "Ekspor MP3 (belum berfungsi)":"تصدير MP3 (لا يعمل بعد)",
+    "Editor belum ada di tahap ini":"لا محرِّر في هذه المرحلة بعد",
+    "Tidak ada waveform, penanda, atau angka loudness contoh di halaman ini.":"لا موجة صوتية ولا علامات ولا أرقام جهارة مثال في هذه الصفحة.",
+    "Rekaman WAV kamu tersimpan utuh":"تسجيل WAV لديك محفوظ كاملًا",
+    "di folder rekaman laptop ini, tidak diubah dan tidak ditimpa.":"في مجلد التسجيلات على هذا الحاسوب، دون تغيير أو استبدال.",
+    "Putar dan periksa rekaman":"شغِّل التسجيل وتحقّق منه",
+    "dari halaman Rekaman atau tombol putar di bar bawah.":"من صفحة التسجيلات أو زرّ التشغيل في الشريط السفلي.",
+    "Perlu memotong sekarang?":"تحتاج القصّ الآن؟",
+    "Buka berkas WAV di aplikasi audio lain di laptop ini; berkas aslinya tetap aman.":"افتح ملف WAV في تطبيق صوت آخر على هذا الحاسوب؛ يبقى الملف الأصلي آمنًا.",
+    "Langkah berikutnya":"الخطوة التالية","Langkah Berikutnya":"الخطوة التالية",
+    "di Kalam: waveform asli dari berkas rekaman, potong, fade, normalisasi, lalu ekspor MP3.":"في كلام: موجة صوتية حقيقية من ملف التسجيل، قصّ، تلاشي، تطبيع، ثم تصدير MP3.",
+    "Potong (belum berfungsi)":"قصّ (لا يعمل بعد)",
+    "Fade (belum berfungsi)":"تلاشي (لا يعمل بعد)",
+    "Normalisasi (belum berfungsi)":"تطبيع الصوت (لا يعمل بعد)",
+    "Buka Rekaman untuk Memutar":"افتح التسجيلات للتشغيل",
+    "Status Editor":"حالة المحرِّر","Tersimpan utuh":"محفوظ كاملًا",
+    "Di halaman Rekaman":"في صفحة التسجيلات",
+    "Ekspor belum berfungsi":"التصدير لا يعمل بعد",
+    "Nanti ekspor MP3 menulis tag judul, pemateri, dan tanggal tanpa menimpa berkas WAV asli.":"لاحقًا سيكتب تصدير MP3 وسوم العنوان والمحاضر والتاريخ دون استبدال ملف WAV الأصلي.",
+    "Waveform":"الموجة الصوتية","asli dari berkas":"الحقيقية من ملف","rekaman":"التسجيل",
+    "Potong awal dan akhir, fade, normalisasi":"قصّ البداية والنهاية، تلاشي، تطبيع",
+    "Penanda bab tersimpan bersama rekaman":"علامات فصول محفوظة مع التسجيل",
+    "Ekspor MP3 siap dibagikan":"تصدير MP3 جاهز للمشاركة",
+    "Jadwal belum berfungsi di tahap ini. Siaran dan rekaman tetap dimulai operator sendiri.":"المواعيد لا تعمل في هذه المرحلة. يبدأ المشغِّل البثّ والتسجيل بنفسه.",
+    "+ Jadwal Kajian (belum berfungsi)":"+ موعد درس (لا يعمل بعد)",
+    "Belum ada jadwal":"لا مواعيد بعد",
+    "Fitur jadwal":"ميزة المواعيد","belum berfungsi":"لا تعمل بعد",
+    "di tahap ini, jadi tidak ada jadwal contoh yang ditampilkan. Kalam juga tidak akan memulai siaran sendiri.":"في هذه المرحلة، فلا تُعرَض مواعيد مثال. ولن يبدأ كلام البثّ وحده.",
+    "Siapkan mic dan judul kajian di halaman":"جهِّز الميكروفون وعنوان الدرس في صفحة",
+    "saat kajian dimulai.":"عند بدء الدرس.",
+    "di Kalam: pengingat jadwal kajian yang disiapkan operator.":"في كلام: تذكير بمواعيد الدروس يجهّزه المشغِّل.",
+    "Belum ada draf":"لا مسودات بعد",
+    "Draf berasal dari editor, dan editor":"المسودات تأتي من المحرِّر، والمحرِّر",
+    "di tahap ini. Rekaman WAV tersimpan utuh di halaman Rekaman.":"في هذه المرحلة. تسجيل WAV محفوظ كاملًا في صفحة التسجيلات.",
+    "Lihat Rekaman":"عرض التسجيلات",
+    "Yang Bisa Sekarang":"ما يمكن الآن",
+    "Rekam lokal":"التسجيل المحلي","WAV dari halaman Live & Rekam":"WAV من صفحة البثّ والتسجيل",
+    "Putar ulang":"إعادة التشغيل","rekaman dari halaman Rekaman":"التسجيل من صفحة التسجيلات",
+    "Siaran":"البثّ","ke tujuan Icecast dan RTMP yang aktif":"إلى وجهات Icecast وRTMP النشطة",
+    "Pemutaran":"التشغيل","Putar langsung di Kalam":"التشغيل مباشرة في كلام",
+    "Tekan tombol putar pada rekaman, atau tombol putar di bar bawah untuk rekaman terpilih. Timer dan garis posisi mengikuti posisi putar sebenarnya.":"اضغط زرّ التشغيل على التسجيل، أو زرّ التشغيل في الشريط السفلي للتسجيل المحدد. يتبع المؤقِّت وخطّ الموضع موضع التشغيل الحقيقي.",
+    "Klik baris rekaman untuk":"انقر صفّ التسجيل من أجل","memilih dan memutar":"التحديد والتشغيل",
+    "Klik garis posisi di bar bawah untuk":"انقر خطّ الموضع في الشريط السفلي من أجل","melompat":"الانتقال",
+    "Mengganti berkas":"تغيير الملف","menghentikan":"يوقف","putaran sebelumnya":"التشغيل السابق",
+    "Lihat Status Editor":"عرض حالة المحرِّر",
+    "Belum ada tujuan aktif":"لا وجهات نشطة بعد",
+    "Klik untuk melompat ke posisi putar":"انقر للانتقال إلى موضع التشغيل",
+    "Putar atau jeda rekaman terpilih":"تشغيل التسجيل المحدد أو إيقافه مؤقتًا",
+    "Putar / jeda rekaman":"تشغيل التسجيل / إيقافه مؤقتًا",
+    "Jeda rekaman":"إيقاف التسجيل مؤقتًا","Jeda":"إيقاف مؤقت",
+    "Berhenti merekam":"إيقاف التسجيل",
+    "Putar":"تشغيل",
+    "durasi belum terbaca":"المدة غير مقروءة بعد",
+    "Berhenti merekam dulu sebelum memutar rekaman.":"أوقف التسجيل قبل تشغيل تسجيل.",
+    "Pemutaran hanya di aplikasi Kalam. Berkas:":"التشغيل في تطبيق كلام فقط. الملف:",
+    "Berkas tidak bisa diputar di aplikasi. Berkas tetap tersimpan:":"لا يمكن تشغيل الملف في التطبيق. يبقى الملف محفوظًا:",
+    "Belum ada rekaman untuk diputar. Rekam dulu dari halaman Live & Rekam.":"لا تسجيلات للتشغيل. سجِّل أولًا من صفحة البثّ والتسجيل.",
+    "Belum ada penanda. Tekan Tandai saat kajian berjalan; penanda tampil di sini selama sesi ini.":"لا علامات بعد. اضغط «علامة» أثناء الدرس؛ تظهر العلامة هنا خلال هذه الجلسة.",
+    "Shoutcast (belum aktif)":"Shoutcast (غير مفعّل بعد)",
+    "SRT (belum aktif)":"SRT (غير مفعّل بعد)",
+    "Nama pengguna DJ":"اسم مستخدم DJ",
+    "Alamat server RTMP":"عنوان خادم RTMP","Alamat server SRT":"عنوان خادم SRT",
+    "Alamat server SRT dari panel server kamu.":"عنوان خادم SRT من لوحة الخادم لديك.",
+    "Pilih Berkas Poster":"اختر ملف الملصق",
+    "Belum ada berkas dipilih":"لم يُختَر ملف بعد",
+    "Kosong memakai poster bawaan Kalam. PNG atau JPG.":"الفارغ يستخدم ملصق كلام الافتراضي. PNG أو JPG.",
+    "Poster tersimpan. Pilih berkas lain untuk mengganti.":"حُفِظ الملصق. اختر ملفًا آخر للاستبدال.",
+    "Kata sandi DJ":"كلمة مرور DJ","Kata sandi source":"كلمة مرور المصدر",
+    "Passphrase SRT":"عبارة مرور SRT",
+    "Simpan Struktur (belum aktif)":"حفظ البنية (غير مفعّلة بعد)",
+    "Belum aktif":"غير مفعّل بعد",
+    "belum aktif di tahap ini. Pengaturan di bawah bisa disimpan sebagai struktur, tetapi tujuan ini belum bisa memulai siaran.":"غير مفعّل في هذه المرحلة. يمكن حفظ الإعدادات أدناه كبنية، لكن هذه الوجهة لا تستطيع بدء البثّ بعد.",
+    "belum aktif di tahap ini.":"غير مفعّل في هذه المرحلة."
+
   };
   var lang = "id";
   try{
