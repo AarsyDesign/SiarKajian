@@ -231,6 +231,11 @@ struct LegacyRtmpTarget {
 pub struct AppSettings {
     #[serde(default)]
     pub destinations: Vec<Destination>,
+    /// Folder rekaman pilihan operator. `None` = folder bawaan
+    /// Documents/Kalam/rekaman. Rekaman lama tidak pernah
+    /// dipindah otomatis saat pilihan ini berubah.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recordings_dir: Option<String>,
     // Pengaturan lama `update_manifest_url` sengaja tidak ada lagi:
     // serde mengabaikan kolom tak dikenal, jadi settings.json lama
     // tetap terbaca dan pemeriksa update selalu memakai alamat
@@ -495,6 +500,15 @@ impl SettingsStore {
         }
         self.persist(&settings)?;
         Ok(destination)
+    }
+
+    /// Simpan pilihan folder rekaman operator. `None` kembali ke
+    /// folder bawaan. Validasi folder (ada dan bisa ditulis)
+    /// dilakukan pemanggil sebelum menyimpan pilihan baru.
+    pub fn set_recordings_dir(&self, choice: Option<String>) -> Result<(), String> {
+        let mut settings = self.settings();
+        settings.recordings_dir = choice.filter(|c| !c.trim().is_empty());
+        self.persist(&settings)
     }
 
     pub fn delete_destination(&self, id: &str) -> Result<(), String> {
@@ -1972,6 +1986,28 @@ mod tests {
         store.delete_destination(&channel.id).unwrap();
         assert!(store.destination_secret(&channel.id).unwrap().is_none());
         assert_eq!(store.settings().destinations.len(), 1);
+    }
+
+    #[test]
+    fn pilihan_folder_rekaman_tersimpan_dan_bisa_kembali_bawaan() {
+        let store = temp_store("folder-rekaman");
+        assert_eq!(store.settings().recordings_dir, None);
+        store
+            .set_recordings_dir(Some("D:\\Arsip Kajian".to_string()))
+            .unwrap();
+        let text = fs::read_to_string(&store.path).unwrap();
+        assert!(text.contains("recordings_dir"));
+        // Dibaca ulang dari berkas yang sama: pilihan tetap ada.
+        let reopened =
+            SettingsStore::new(store.path.clone(), Arc::new(MemorySecretStore::default()));
+        assert_eq!(
+            reopened.settings().recordings_dir.as_deref(),
+            Some("D:\\Arsip Kajian")
+        );
+        reopened.set_recordings_dir(None).unwrap();
+        assert_eq!(reopened.settings().recordings_dir, None);
+        let text = fs::read_to_string(&store.path).unwrap();
+        assert!(!text.contains("recordings_dir"));
     }
 
     #[test]
