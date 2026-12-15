@@ -637,6 +637,15 @@
   .about-badge{margin-inline-start:auto;flex:none;font-size:11.5px;font-weight:700;letter-spacing:.05em;color:var(--lime);border:1px solid rgba(181,217,126,.35);border-radius:999px;padding:5px 11px;background:var(--lime-dim);white-space:nowrap}
   .about-desc{font-size:14px;color:var(--muted);line-height:1.6;margin-top:12px}
   .about-license{font-size:12.5px;color:var(--muted);line-height:1.65;margin-top:14px;padding-top:12px;border-top:1px solid rgba(238,246,238,.07)}
+  /* panel Tentang di kolom kanan, di bawah Keamanan */
+  .about-card .about-head{flex-wrap:wrap;gap:10px 12px}
+  .about-card .about-mark{font-size:30px}
+  .about-card .about-badge{margin-inline-start:auto}
+  .about-card .kv{align-items:center;gap:12px}
+  .about-card .kv>span{flex:none}
+  .about-card .kv b{text-align:end;word-break:break-word}
+  .about-card .form-actions{margin-top:16px}
+  .about-card .form-actions .btn{flex:1;padding-inline:10px}
   #page-pengaturan{padding-bottom:6px}
   @media (max-width:1180px){
     .app{grid-template-columns:92px 1fr 264px;gap:14px}
@@ -1571,30 +1580,6 @@
               <button class="btn" id="btn-download-update" style="display:none">Unduh Versi Baru</button>
             </div>
           </div>
-          <div class="glass settings-card">
-            <div class="tag">[ <b>Tentang</b> ]</div>
-            <div class="about-head">
-              <div class="about-mark" lang="ar" dir="rtl" aria-hidden="true">كلام</div>
-              <div>
-                <div class="about-name" data-no-translate>Kalam</div>
-                <div class="about-sub">Operator kajian pondok</div>
-              </div>
-              <span class="about-badge" data-no-translate>Written in Rust</span>
-            </div>
-            <div class="about-tagline">Rekaman aman, siaran tenang.</div>
-            <p class="about-desc">Aplikasi operator kajian untuk Windows: rekaman lokal selalu jalan, siaran Icecast dan RTMP berjalan sebagai cabang terpisah.</p>
-            <div style="margin-top:10px">
-              <div class="kv"><span>Versi Kalam</span><b id="about-version" dir="ltr">—</b></div>
-              <div class="kv"><span>Pengembang</span><b data-no-translate>Aarsy Digital Media</b></div>
-              <div class="kv"><span>Platform</span><b data-no-translate>Windows · Tauri 2 + Rust</b></div>
-              <div class="kv"><span>Lisensi</span><b data-no-translate>MIT</b></div>
-            </div>
-            <div class="form-actions">
-              <button class="btn" id="btn-about-repo">Repo GitHub</button>
-              <button class="btn" id="btn-about-releases">Rilis Terbaru</button>
-            </div>
-            <p class="about-license">Font Hayyakum, Readex Pro, dan Plus Jakarta Sans berlisensi SIL Open Font License 1.1. Ikon Lucide (ISC/MIT), foto latar dari Unsplash. Atribusi lengkap ada di docs/ATRIBUSI.md pada repo.</p>
-          </div>
         </div>
       </div>
     </section>
@@ -1691,6 +1676,30 @@
         <div class="tag">[ <b>Keamanan</b> ]</div>
         <h3>Rahasia tetap di laptop</h3>
         <p>Kata sandi dan Stream Key tersimpan di brankas sistem laptop ini dan tidak ditampilkan lagi.</p>
+      </div>
+      <div class="rail-card glass about-card">
+        <div class="tag">[ <b>Tentang</b> ]</div>
+        <div class="about-head">
+          <div class="about-mark" lang="ar" dir="rtl" aria-hidden="true">كلام</div>
+          <div>
+            <div class="about-name" data-no-translate>Kalam</div>
+            <div class="about-sub">Operator kajian pondok</div>
+          </div>
+          <span class="about-badge" data-no-translate>Written in Rust</span>
+        </div>
+        <div class="about-tagline">Rekaman aman, siaran tenang.</div>
+        <p class="about-desc">Aplikasi operator kajian untuk Windows: rekaman lokal selalu jalan, siaran Icecast dan RTMP berjalan sebagai cabang terpisah.</p>
+        <div style="margin-top:10px">
+          <div class="kv"><span>Versi Kalam</span><b id="about-version" dir="ltr">—</b></div>
+          <div class="kv"><span>Pengembang</span><b data-no-translate>Aarsy Digital Media</b></div>
+          <div class="kv"><span>Platform</span><b data-no-translate>Windows · Tauri 2 + Rust</b></div>
+          <div class="kv"><span>Lisensi</span><b data-no-translate>MIT</b></div>
+        </div>
+        <div class="form-actions">
+          <button class="btn" id="btn-about-repo">Repo GitHub</button>
+          <button class="btn" id="btn-about-releases">Rilis Terbaru</button>
+        </div>
+        <p class="about-license">Font Hayyakum, Readex Pro, dan Plus Jakarta Sans berlisensi SIL Open Font License 1.1. Ikon Lucide (ISC/MIT), foto latar dari Unsplash. Atribusi lengkap ada di docs/ATRIBUSI.md pada repo.</p>
       </div>
     </div>
   </aside>

@@ -58,6 +58,8 @@ tanggalnya, dan catatan rilis GitHub diambil dari bagian tersebut.
 - Scrollbar kustom tipis menyatu tema kaca gelap, panel Live utama
   tanpa scrollbar, tombol dan formulir diberi jarak napas yang rapi
   dan classy, kontrol tidak lagi putih.
+- Panel **Tentang** dipindah ke kolom kanan halaman Pengaturan, di
+  bawah panel Keamanan, supaya kolom pengaturan lebih seimbang.
 - Copywriting semua panel dirapikan: kalimat ringkas tanpa jargon,
   panel Update Aplikasi satu kalimat jelas, catatan rilis tidak
   mengulang nomor versi.
