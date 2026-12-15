@@ -55,17 +55,17 @@ tanggalnya, dan catatan rilis GitHub diambil dari bagian tersebut.
 - Bitrate audio tujuan siaran sekarang mulai 32 kbps (pilihan 32, 48,
   64, 96, 128, 160, 192 kbps), cocok untuk suara kajian dan koneksi
   sempit.
-- Saklar tujuan diperjelas labelnya menjadi **Ikut disiarkan?** dengan
-  pilihan Ya — disiarkan atau Tidak — dilewati.
 - Kartu tujuan siaran di halaman Live sekarang terpisah jelas per
   tujuan: nama besar, chip protokol, status terbaca, saklar berlabel.
   Tujuan banyak digulir tipis di area tujuan saja, penanda sesi
   terpisah dari kartu tujuan.
 - Kartu tujuan di Pengaturan sekarang punya saklar **Ikut disiarkan**
-  sendiri: menyalakan atau mematikan tujuan tanpa membuka formulir
-  ubah, keadaannya tersimpan dan konsisten dengan kartu Live dan
-  formulir. Mematikan tujuan yang sedang siaran ikut
-  menghentikannya.
+  sendiri, dan saklar di kartu itu satu-satunya pengaturnya:
+  pilihan Ikut disiarkan di formulir tambah/ubah tujuan dibuang.
+  Tujuan baru bawaan ikut disiarkan, mengubah tujuan lewat formulir
+  tidak mengubah keadaan saklar, dan keadaannya tersimpan serta
+  konsisten dengan kartu Live. Mematikan tujuan yang sedang siaran
+  ikut menghentikannya.
 - Panel formulir Tujuan Baru tersembunyi secara bawaan, hanya muncul
   setelah tombol Tambah Tujuan atau Ubah ditekan.
 - Pilihan bahasa antarmuka hanya ada di Pengaturan; tombol bahasa di

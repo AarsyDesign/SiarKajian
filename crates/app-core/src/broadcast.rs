@@ -138,6 +138,10 @@ impl Protocol {
     }
 }
 
+fn bawaan_ikut_disiarkan() -> bool {
+    true
+}
+
 /// Satu tujuan siaran generik. Nama diisi operator sendiri;
 /// kolom yang dipakai bergantung protokol:
 /// - Icecast/Shoutcast: host, port, mount, username, bitrate
@@ -147,6 +151,10 @@ pub struct Destination {
     pub id: String,
     pub name: String,
     pub protocol: Protocol,
+    /// Ikut disiarkan saat siaran dimulai. Hanya diatur saklar
+    /// di kartu tujuan; formulir tambah/ubah tidak mengirimnya,
+    /// jadi bawaannya ikut disiarkan.
+    #[serde(default = "bawaan_ikut_disiarkan")]
     pub enabled: bool,
     #[serde(default)]
     pub host: String,
@@ -510,8 +518,18 @@ impl SettingsStore {
             .iter_mut()
             .find(|d| d.id == destination.id)
         {
-            Some(existing) => *existing = destination.clone(),
-            None => settings.destinations.push(destination.clone()),
+            // Saklar di kartu tujuan satu-satunya pengatur
+            // "ikut disiarkan": mengubah tujuan lewat formulir
+            // tidak mengubah keadaan saklarnya.
+            Some(existing) => {
+                destination.enabled = existing.enabled;
+                *existing = destination.clone();
+            }
+            // Tujuan baru bawaan ikut disiarkan.
+            None => {
+                destination.enabled = true;
+                settings.destinations.push(destination.clone());
+            }
         }
         self.persist(&settings)?;
         Ok(destination)
@@ -528,7 +546,7 @@ impl SettingsStore {
 
     /// Nyalakan/matikan "ikut disiarkan" satu tujuan tanpa
     /// membuka formulir ubah. Keadaan tersimpan di berkas
-    /// pengaturan, jadi konsisten di kartu Live dan formulir.
+    /// pengaturan, jadi konsisten di kartu Pengaturan dan Live.
     pub fn set_destination_enabled(&self, id: &str, enabled: bool) -> Result<Destination, String> {
         let mut settings = self.settings();
         let dest = settings
@@ -2106,6 +2124,36 @@ mod tests {
         let on = reopened.set_destination_enabled(&radio.id, true).unwrap();
         assert!(on.enabled);
         assert!(reopened.set_destination_enabled("tidak-ada", true).is_err());
+    }
+
+    #[test]
+    fn formulir_tidak_mengatur_ikut_disiarkan() {
+        let store = temp_store("formulir-saklar");
+        // Tujuan baru bawaan ikut disiarkan, apa pun nilai yang
+        // kebetulan terkirim dari formulir.
+        let mut baru = dest_icecast();
+        baru.enabled = false;
+        let radio = store.save_destination(baru, None).unwrap();
+        assert!(radio.enabled);
+        // Operator mematikan lewat saklar kartu, lalu mengubah
+        // tujuan lewat formulir: keadaan saklar tidak berubah.
+        store.set_destination_enabled(&radio.id, false).unwrap();
+        let mut ubah = radio.clone();
+        ubah.name = "Radio Pondok Baru".into();
+        ubah.enabled = true;
+        let saved = store.save_destination(ubah, None).unwrap();
+        assert!(!saved.enabled);
+        assert_eq!(saved.name, "Radio Pondok Baru");
+        let reopened =
+            SettingsStore::new(store.path.clone(), Arc::new(MemorySecretStore::default()));
+        assert!(!reopened.settings().destinations[0].enabled);
+        // Formulir tidak mengirim enabled sama sekali: bawaannya
+        // ikut disiarkan.
+        let tanpa_enabled: Destination = serde_json::from_str(
+            r#"{"id":"","name":"Radio","protocol":"icecast","host":"radio.contoh.id","port":8005,"mount":"/","username":"dj","bitrate_kbps":96}"#,
+        )
+        .unwrap();
+        assert!(tanpa_enabled.enabled);
     }
 
     #[test]

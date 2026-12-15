@@ -1555,7 +1555,7 @@
                 <input id="dest-secret" type="password" placeholder="Tulis di sini, tersimpan aman di sistem" autocomplete="new-password" dir="ltr">
                 <small id="dest-secret-note">Kosongkan bila tidak ingin mengganti yang tersimpan. Jangan kirim lewat chat.</small>
               </div>
-              <div class="form-field">
+              <div class="form-field full">
                 <label>Bitrate audio</label>
                 <select id="dest-bitrate">
                   <option value="32">32 kbps</option>
@@ -1567,14 +1567,6 @@
                   <option value="192">192 kbps</option>
                 </select>
                 <small>32 kbps cukup untuk suara dan hemat kuota.</small>
-              </div>
-              <div class="form-field">
-                <label>Ikut disiarkan?</label>
-                <select id="dest-enabled">
-                  <option value="true">Ya — disiarkan</option>
-                  <option value="false">Tidak — dilewati</option>
-                </select>
-                <small>Ya: ikut menyala saat siaran dimulai. Tidak: tersimpan, tetapi dilewati.</small>
               </div>
             </div>
             <div class="form-actions">
@@ -3181,11 +3173,6 @@
         invoke("set_destination_enabled", { id:id, enabled:next })
           .then(function(view){
             applySettings(view);
-            // Formulir ubah yang sedang terbuka untuk tujuan ini
-            // mengikuti keadaan baru, supaya Simpan tidak menimpanya.
-            if($("#dest-id").value === id){
-              $("#dest-enabled").value = next ? "true" : "false";
-            }
             toast(d.name + (next
               ? " ikut disiarkan."
               : " dilewati saat siaran dimulai."));
@@ -3472,7 +3459,6 @@
     $("#dest-poster-path").value = d ? (d.poster_path || "") : "";
     showSavedPoster(d ? (d.poster_path || "") : "");
     $("#dest-bitrate").value = String(d ? d.bitrate_kbps : 96);
-    $("#dest-enabled").value = d && !d.enabled ? "false" : "true";
     $("#dest-secret").value = "";
     $("#dest-secret-note").textContent = d && d.has_secret
       ? "Rahasia sudah tersimpan di brankas sistem. Kosongkan bila tidak mengganti."
@@ -3537,7 +3523,6 @@
       id: $("#dest-id").value,
       name: $("#dest-name").value.trim(),
       protocol: $("#dest-protocol").value,
-      enabled: $("#dest-enabled").value === "true",
       host: $("#dest-host").value.trim(),
       port: Number($("#dest-port").value || 0),
       mount: $("#dest-mount").value.trim() || "/",
@@ -4027,9 +4012,6 @@
     "Diisi di sini, disimpan brankas sistem":"يُدخَل هنا ويُحفَظ في خزنة النظام",
     "Saklar tujuan aktif":"مفتاح تفعيل الوجهة","Aktif":"نشط","Tidak aktif":"غير نشط",
     "32 kbps cukup untuk suara dan hemat kuota.":"32 kbps تكفي للصوت وتوفّر البيانات.",
-    "Ikut disiarkan?":"هل تُبثّ مع البثّ؟",
-    "Ya — disiarkan":"نعم — تُبثّ","Tidak — dilewati":"لا — تُتخطّى",
-    "Ya: ikut menyala saat siaran dimulai. Tidak: tersimpan, tetapi dilewati.":"نعم: تعمل عند بدء البثّ. لا: تبقى محفوظة لكن تُتخطّى.",
     "Ikut disiarkan:":"تُبثّ مع البثّ:","tidak — dilewati":"لا — تُتخطّى",
     "Ikut menyala saat siaran dimulai.":"تعمل عند بدء البثّ.",
     "Tersimpan, tetapi dilewati saat siaran dimulai.":"تبقى محفوظة، لكن تُتخطّى عند بدء البثّ.",
