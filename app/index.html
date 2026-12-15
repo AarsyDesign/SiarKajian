@@ -468,6 +468,24 @@
   .mono-box{font-family:var(--mono);font-size:13.5px;background:rgba(8,13,10,.5);
     border:1px solid rgba(238,246,238,.12);border-radius:10px;padding:10px 12px;
     direction:ltr;text-align:left;word-break:break-all}
+  /* panel FFmpeg pendamping */
+  .ffmpeg-title{font-size:17px;font-weight:760;margin-top:11px;line-height:1.3}
+  .ffmpeg-detail{font-size:14px;color:var(--muted);line-height:1.6;margin-top:6px}
+  .ffmpeg-path{margin-top:12px;font-size:12.5px;line-height:1.55;word-break:break-all}
+  .ffmpeg-install{margin-top:16px}
+  .ffmpeg-install .btn{padding:11px 20px;font-size:15px}
+  .ffmpeg-note{font-size:13.5px;color:var(--muted);line-height:1.6;margin-top:10px}
+  .ffmpeg-status{font-size:14px;color:var(--ink);line-height:1.6;margin-top:12px;
+    border-inline-start:3px solid var(--lime);padding-inline-start:11px}
+  .ffmpeg-log{margin-top:11px;max-height:150px;overflow:auto;white-space:pre-wrap;
+    word-break:break-word;font-size:12.5px;line-height:1.55}
+  .ffmpeg-manual{margin-top:18px;padding-top:15px;border-top:1px solid rgba(238,246,238,.09)}
+  .ffmpeg-manual-label{font-size:12px;font-weight:750;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--muted)}
+  .ffmpeg-manual p{font-size:13.5px;color:var(--muted);line-height:1.6;margin-top:7px}
+  .ffmpeg-manual .mono-box{margin-top:10px}
+  #ffmpeg-install-wrap[hidden],#ffmpeg-manual-wrap[hidden],#ffmpeg-path[hidden],
+  #ffmpeg-install-status[hidden],#ffmpeg-install-log[hidden]{display:none !important}
   .branch .b-actions{margin-top:12px}
   .branch .b-actions .btn{padding:8px 13px;font-size:14px}
   @media (max-height:940px){
@@ -1002,16 +1020,20 @@
           </div>
           <div class="glass settings-card">
             <div class="tag">[ <b>FFmpeg Pendamping</b> ]</div>
-            <h3 style="font-size:16px;margin-top:10px" id="ffmpeg-title">Memeriksa FFmpeg…</h3>
-            <p style="font-size:14px;color:var(--muted);line-height:1.6;margin-top:6px" id="ffmpeg-detail">Encoder MP3 Icecast dan RTMP memakai FFmpeg terpisah agar Kalam tetap ringan.</p>
-            <div id="ffmpeg-install-wrap" style="margin-top:14px">
+            <h3 class="ffmpeg-title" id="ffmpeg-title">Memeriksa FFmpeg…</h3>
+            <p class="ffmpeg-detail" id="ffmpeg-detail">Encoder MP3 Icecast dan RTMP memakai FFmpeg terpisah agar Kalam tetap ringan.</p>
+            <div class="mono-box ffmpeg-path" id="ffmpeg-path" dir="ltr" data-no-translate hidden></div>
+            <div class="ffmpeg-install" id="ffmpeg-install-wrap">
               <button class="btn lime" id="btn-install-ffmpeg">Pasang FFmpeg</button>
-              <p style="font-size:13.5px;color:var(--muted);line-height:1.6;margin-top:9px">Satu klik memasang FFmpeg resmi lewat winget Windows (paket Gyan.FFmpeg). Perlu internet dan bisa beberapa menit; tidak ada yang dipasang sebelum kamu menyetujui.</p>
-              <p style="font-size:14px;color:var(--ink);line-height:1.6;margin-top:10px;display:none" id="ffmpeg-install-status"></p>
-              <div class="mono-box" id="ffmpeg-install-log" style="margin-top:9px;display:none;max-height:150px;overflow:auto;white-space:pre-wrap;word-break:break-word;font-size:12.5px;line-height:1.55"></div>
+              <p class="ffmpeg-note">Satu klik memasang FFmpeg resmi lewat winget Windows (paket Gyan.FFmpeg). Perlu internet dan bisa beberapa menit; tidak ada yang dipasang sebelum kamu menyetujui.</p>
+              <p class="ffmpeg-status" id="ffmpeg-install-status" hidden></p>
+              <div class="mono-box ffmpeg-log" id="ffmpeg-install-log" dir="ltr" data-no-translate hidden></div>
             </div>
-            <p style="font-size:14px;color:var(--muted);line-height:1.6;margin-top:14px">Atau pasang manual sekali di Windows lewat PowerShell, atau letakkan ffmpeg.exe di samping kalam.exe:</p>
-            <div class="mono-box" style="margin-top:9px">winget install --id Gyan.FFmpeg -e</div>
+            <div class="ffmpeg-manual" id="ffmpeg-manual-wrap">
+              <div class="ffmpeg-manual-label">Cara manual</div>
+              <p>Atau pasang manual sekali di Windows lewat PowerShell, atau letakkan ffmpeg.exe di samping kalam.exe:</p>
+              <div class="mono-box" data-no-translate>winget install --id Gyan.FFmpeg -e</div>
+            </div>
           </div>
         </div>
 
@@ -2259,11 +2281,13 @@
     $("#app-version").textContent = view.app_version;
     var ff = view.ffmpeg || {};
     $("#ffmpeg-title").textContent = ff.found ? "FFmpeg siap" : "FFmpeg belum ditemukan";
-    $("#ffmpeg-detail").textContent = ff.found
-      ? ((ff.version || "FFmpeg") + " · " + (ff.path || ""))
-      : "Encoder MP3 Icecast dan RTMP memakai FFmpeg terpisah agar Kalam tetap ringan.";
+    $("#ffmpeg-detail").textContent = "Encoder MP3 Icecast dan RTMP memakai FFmpeg terpisah agar Kalam tetap ringan.";
+    var ffPath = $("#ffmpeg-path");
+    ffPath.textContent = ff.found ? ((ff.version || "FFmpeg") + (ff.path ? " · " + ff.path : "")) : "";
+    ffPath.hidden = !ff.found;
     if(!ffmpegInstalling){
-      $("#ffmpeg-install-wrap").style.display = ff.found ? "none" : "";
+      $("#ffmpeg-install-wrap").hidden = !!ff.found;
+      $("#ffmpeg-manual-wrap").hidden = !!ff.found;
     }
     renderDestinations();
     renderBranchSummaries();
@@ -2636,8 +2660,10 @@
 
   /* ---------- pasang FFmpeg satu klik ---------- */
   function ffmpegLog(line){
+    line = String(line == null ? "" : line).replace(/\s+$/, "");
+    if(!line.trim()) return;
     var log = $("#ffmpeg-install-log");
-    log.style.display = "";
+    log.hidden = false;
     log.textContent += (log.textContent ? "\n" : "") + line;
     log.scrollTop = log.scrollHeight;
   }
@@ -2649,10 +2675,10 @@
     btn.disabled = true;
     btn.textContent = "Memasang FFmpeg…";
     var status = $("#ffmpeg-install-status");
-    status.style.display = "";
+    status.hidden = false;
     status.textContent = "Memasang FFmpeg lewat winget resmi Windows. Jangan tutup Kalam sampai selesai.";
     $("#ffmpeg-install-log").textContent = "";
-    $("#ffmpeg-install-log").style.display = "none";
+    $("#ffmpeg-install-log").hidden = true;
     invoke("install_ffmpeg_one_click")
       .then(function(result){
         status.textContent = result.detail;
@@ -2674,7 +2700,8 @@
         btn.disabled = false;
         btn.textContent = "Pasang FFmpeg";
         if(settingsView && settingsView.ffmpeg && settingsView.ffmpeg.found){
-          $("#ffmpeg-install-wrap").style.display = "none";
+          $("#ffmpeg-install-wrap").hidden = true;
+          $("#ffmpeg-manual-wrap").hidden = true;
         }
       });
   }
@@ -2972,7 +2999,7 @@
     "Encoder MP3 Icecast dan RTMP memakai FFmpeg terpisah agar Kalam tetap ringan.":"يستخدم مُرمِّز MP3 لـIcecast وRTMP برنامج FFmpeg منفصلًا ليبقى كلام خفيفًا.",
     "Pasang sekali di Windows lewat PowerShell, atau letakkan ffmpeg.exe di samping kalam.exe:":"ثبِّته مرة واحدة في Windows عبر PowerShell، أو ضع ffmpeg.exe بجانب kalam.exe:",
     "FFmpeg siap":"FFmpeg جاهز","FFmpeg belum ditemukan":"لم يُعثر على FFmpeg",
-    "Pasang FFmpeg":"تثبيت FFmpeg","Memasang FFmpeg…":"جارٍ تثبيت FFmpeg…",
+    "Cara manual":"الطريقة اليدوية","Pasang FFmpeg":"تثبيت FFmpeg","Memasang FFmpeg…":"جارٍ تثبيت FFmpeg…",
     "Satu klik memasang FFmpeg resmi lewat winget Windows (paket Gyan.FFmpeg). Perlu internet dan bisa beberapa menit; tidak ada yang dipasang sebelum kamu menyetujui.":"نقرة واحدة تثبِّت FFmpeg الرسمي عبر winget في Windows (حزمة Gyan.FFmpeg). يلزم إنترنت وقد يستغرق بضع دقائق؛ لا يُثبَّت شيء قبل موافقتك.",
     "Atau pasang manual sekali di Windows lewat PowerShell, atau letakkan ffmpeg.exe di samping kalam.exe:":"أو ثبِّته يدويًا مرة واحدة في Windows عبر PowerShell، أو ضع ffmpeg.exe بجانب kalam.exe:",
     "Pasang FFmpeg sekarang?":"تثبيت FFmpeg الآن؟","Ya, pasang FFmpeg":"نعم، ثبِّت FFmpeg",
