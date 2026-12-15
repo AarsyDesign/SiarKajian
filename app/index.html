@@ -980,9 +980,125 @@
     #page-live .b-state{margin-top:5px}
     #page-live .b-actions{margin-top:7px}
   }
+
+  /* judul + pemateri sejajar: ruang vertikal untuk daftar tujuan */
+  .session-fields{display:grid;grid-template-columns:1.15fr .85fr;gap:8px 14px}
+  .session-fields .field{min-width:0}
+  .session-fields .file-line{grid-column:1/-1;margin-top:0}
+  .session-marks-block #session-marks span{font-size:13.5px !important;line-height:1.5}
+  @media (max-height:940px){
+    #page-live .session>div:first-child{gap:12px}
+    .live-dest-card{padding:10px 13px}
+  }
+
+  /* penanda sesi: strip penuh terpisah di bawah kolom, bukan menyatu tujuan */
+  #page-live .session{grid-template-rows:minmax(0,1fr) auto auto}
+  .session-marks-block{grid-column:1/-1;display:flex;align-items:center;gap:18px;
+    padding:10px 15px}
+  .session-marks-block .tag{flex:none}
+  .session-marks-block #session-marks{flex:1;min-width:0;margin-top:0 !important;max-height:42px}
+  .session-fields input{font-size:15px;padding-inline:13px}
+  @media (max-width:1180px){
+    .live-dest-card.is-rec .always-pill{font-size:0;gap:0;padding:7px 9px}
+  }
+
+  .session-fields{grid-template-columns:1fr 1fr}
+  .session-fields input{font-size:14.5px;padding-inline:11px}
+  @media (max-width:1180px){
+    .live-dest-count{display:none}
+  }
+
+  .live-dest-meta{flex-wrap:nowrap}
+  .live-dest-status,.live-dest-enabled{white-space:nowrap}
+  @media (max-height:940px){
+    .live-dest-card{padding:9px 13px}
+    .live-dest-name{line-height:1.2}
+    .live-dest-meta{margin-top:4px}
+    .live-dest-switch{gap:4px}
+    .live-dest-switch small{font-size:10.5px}
+    .session-marks-block{padding:8px 14px}
+  }
+  @media (max-width:1180px){
+    .live-dest-meta{flex-wrap:wrap}
+  }
+
+  @media (max-height:940px){
+    #page-live .session .switches{gap:8px}
+    .live-dest-card{padding:8px 13px}
+    .live-dest-block{gap:8px}
+    #page-live .session>div:first-child{gap:10px}
+  }
+
+  @media (max-height:940px){
+    #page-live .session{padding:13px 18px;gap:10px 22px}
+  }
+
+  .live-dest-switch small.yes{color:#cfe6a4}
   @media (max-width:1180px){
     #page-live .btn-start{font-size:15px;padding-inline:12px}
     #page-live .btn-mark{padding:0 16px}
+  }
+
+  /* ---------- ux13: kartu tujuan Live terpisah jelas ---------- */
+  /* Tiap tujuan kartu sendiri; daftar digulir tipis di area tujuan saja,
+     panel Live utama tetap tanpa scrollbar (ux12). Penanda sesi panel
+     terpisah di bawahnya, tidak lagi menyatu dengan baris tujuan. */
+  #page-live .session>div:first-child{min-height:0}
+  .live-dest-block{display:flex;flex-direction:column;gap:11px;flex:1;min-height:0}
+  .live-dest-head{display:flex;align-items:center;gap:12px}
+  .live-dest-count{margin-inline-start:auto;font-size:13px;font-weight:650;color:var(--muted);
+    white-space:nowrap}
+  #page-live .session .switches{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;
+    gap:10px;padding-inline-end:5px;margin-top:0}
+  .live-dest-card{display:flex;align-items:center;gap:14px;flex:none;
+    padding:13px 15px;border-radius:15px;
+    border:1px solid rgba(238,246,238,.13);
+    background:linear-gradient(165deg,rgba(10,17,12,.52),rgba(10,17,12,.34));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+  .live-dest-card.is-live{border-color:rgba(181,217,126,.48);
+    background:linear-gradient(165deg,rgba(181,217,126,.14),rgba(10,17,12,.36))}
+  .live-dest-card.is-wait{border-color:rgba(226,168,92,.45)}
+  .live-dest-card.is-skipped{opacity:.78}
+  .live-dest-card.is-rec{border-color:rgba(181,217,126,.30)}
+  .live-dest-main{flex:1;min-width:0}
+  .live-dest-name{font-size:16.5px;font-weight:760;line-height:1.25;color:var(--ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .live-dest-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:7px}
+  .live-dest-status{display:inline-flex;align-items:center;gap:7px;
+    font-size:13.5px;font-weight:700;color:var(--muted)}
+  .live-dest-status .dot{flex:none}
+  .live-dest-status.st-live{color:var(--lime)}
+  .live-dest-status.st-wait{color:var(--amber)}
+  .live-dest-status.st-error{color:#f08a7e}
+  .live-dest-enabled{font-size:13px;font-weight:650;color:var(--muted)}
+  .live-dest-enabled.yes{color:#cfe6a4}
+  .live-dest-switch{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}
+  .live-dest-switch .switch{margin-left:0}
+  .live-dest-switch small{font-size:11.5px;font-weight:700;letter-spacing:.02em;
+    color:var(--muted);white-space:nowrap;line-height:1}
+  .live-dest-empty{flex:none;padding:15px;border-radius:15px;text-align:center;
+    border:1px dashed rgba(238,246,238,.20);color:var(--muted);
+    font-size:14px;line-height:1.55;background:rgba(10,17,12,.28)}
+  .session-marks-block{flex:none;padding:13px 15px;border-radius:15px;
+    border:1px solid rgba(238,246,238,.10);background:rgba(238,246,238,.045)}
+  #page-live .session>div:first-child>.session-marks-block{flex:none;overflow:hidden}
+  .session-marks-block #session-marks{max-height:56px;margin-top:9px !important}
+  /* nama tujuan banyak di kartu cabang atas: potong rapi, tidak meluber */
+  #page-live .branch h3,#page-live .b-state{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media (max-height:940px){
+    .live-dest-block{gap:9px}
+    .live-dest-card{padding:11px 13px}
+    .live-dest-name{font-size:15.5px}
+    .live-dest-meta{margin-top:5px}
+    .session-marks-block{padding:11px 13px}
+  }
+  @media (max-height:760px){
+    .live-dest-card{padding:9px 12px;border-radius:13px}
+    .live-dest-name{font-size:15px}
+    .live-dest-status{font-size:12.5px}
+    .live-dest-enabled{font-size:12px}
+    .session-marks-block{padding:9px 12px}
+    .session-marks-block #session-marks{max-height:40px}
   }
 </style>
 </head>
@@ -1106,23 +1222,23 @@
 
       <div class="session glass">
         <div>
-          <div class="field">
-            <label class="tag" for="title-input">[ <b>Judul Kajian</b> ]</label>
-            <input id="title-input" placeholder="Judul kajian" autocomplete="off">
-          </div>
-          <div class="field">
-            <label class="tag" for="speaker-input">[ <b>Pemateri</b> ]</label>
-            <input id="speaker-input" placeholder="Nama pemateri" autocomplete="off">
+          <div class="session-fields">
+            <div class="field">
+              <label class="tag" for="title-input">[ <b>Judul Kajian</b> ]</label>
+              <input id="title-input" placeholder="Judul kajian" autocomplete="off">
+            </div>
+            <div class="field">
+              <label class="tag" for="speaker-input">[ <b>Pemateri</b> ]</label>
+              <input id="speaker-input" placeholder="Nama pemateri" autocomplete="off">
+            </div>
             <div class="file-line">Berkas: <b id="file-name">—</b></div>
           </div>
-          <div class="switches" id="dest-switches">
-            <div class="switch-row">Rekaman lokal<span class="always-pill" data-tip="Tidak bisa dimatikan" role="img" aria-label="Rekaman lokal selalu jalan, tidak bisa dimatikan"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Selalu jalan</span></div>
-          </div>
-          <div style="margin-top:22px">
-            <div class="tag">[ <b>Penanda Sesi</b> ]</div>
-            <div id="session-marks" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:11px">
-              <span style="font-size:14.5px;color:var(--muted)">Belum ada penanda. Tekan Tandai (M) saat kajian berjalan.</span>
+          <div class="live-dest-block">
+            <div class="live-dest-head">
+              <div class="tag">[ <b>Tujuan Siaran</b> ]</div>
+              <span class="live-dest-count" id="live-dest-count"></span>
             </div>
+            <div class="switches" id="dest-switches"></div>
           </div>
         </div>
         <div>
@@ -1147,6 +1263,12 @@
             Rekaman lokal tetap jalan meski internet putus atau satu tujuan siaran terputus.
           </p>
         </div>
+        <div class="session-marks-block">
+            <div class="tag">[ <b>Penanda Sesi</b> ]</div>
+            <div id="session-marks" style="display:flex;gap:8px;flex-wrap:wrap">
+              <span style="font-size:14.5px;color:var(--muted)">Belum ada penanda. Tekan Tandai (M) saat kajian berjalan.</span>
+            </div>
+          </div>
         <div style="grid-column:1/-1;margin-top:4px">
           <div class="tag">[ <b>Gelombang Langsung</b> ]</div>
           <div id="live-wave" style="display:flex;align-items:center;gap:2.5px;height:74px;margin-top:12px;padding:10px 14px;border-radius:12px;background:rgba(8,13,10,.34);border:1px solid rgba(238,246,238,.08)"></div>
@@ -2969,7 +3091,7 @@
     renderBranchSummaries();
   }
   function refreshSettings(){
-    if(!invoke) return Promise.resolve();
+    if(!invoke){ renderDestSwitches([]); return Promise.resolve(); }
     return invoke("get_settings").then(applySettings)
       .catch(function(e){ toast("Pengaturan gagal dimuat: " + e); });
   }
@@ -3042,13 +3164,46 @@
   }
   function renderDestSwitches(dests){
     var wrap = $("#dest-switches");
-    wrap.innerHTML = '<div class="switch-row">Rekaman lokal<span class="always-pill" data-tip="Tidak bisa dimatikan" role="img" aria-label="Rekaman lokal selalu jalan, tidak bisa dimatikan"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Selalu jalan</span></div>' +
-      dests.map(function(d){
+    var count = $("#live-dest-count");
+    if(count){
+      var ikut = dests.filter(function(d){ return d.enabled; }).length;
+      count.innerHTML = dests.length
+        ? dests.length + '&nbsp;<span>tujuan</span>&nbsp;·&nbsp;' + ikut + '&nbsp;<span>ikut disiarkan</span>'
+        : "";
+    }
+    if(!dests.length){
+      wrap.innerHTML =
+        '<div class="live-dest-empty">Belum ada tujuan siaran. Tambahkan di Pengaturan.</div>';
+      return;
+    }
+    wrap.innerHTML = dests.map(function(d){
         var st = statusOf(d.id) || { state:"off" };
         var on = d.running || st.state === "live" || st.state === "connecting" || st.state === "reconnecting";
         var soon = d.protocol === "shoutcast" || d.protocol === "srt";
-        return '<div class="switch-row">' + esc(d.name) + ' <small>' + protoLabel[d.protocol] + ' · ' + (soon ? "Belum aktif" : stateText(st.state)) + '</small>' +
-          '<span class="switch' + (on ? " on" : "") + '" data-dest-switch="' + esc(d.id) + '" tabindex="0" role="switch" aria-checked="' + on + '"></span></div>';
+        var stClass = st.state === "live" ? " st-live"
+          : (st.state === "connecting" || st.state === "reconnecting") ? " st-wait"
+          : st.state === "error" ? " st-error" : "";
+        var dotClass = st.state === "live" ? " on"
+          : (st.state === "connecting" || st.state === "reconnecting") ? " wait" : "";
+        var cardClass = "live-dest-card" +
+          (st.state === "live" ? " is-live"
+            : (st.state === "connecting" || st.state === "reconnecting") ? " is-wait" : "") +
+          (!d.enabled && !on ? " is-skipped" : "");
+        return '<div class="' + cardClass + '">' +
+          '<div class="live-dest-main">' +
+            '<div class="live-dest-name" data-no-translate title="' + esc(d.name) + '">' + esc(d.name) + '</div>' +
+            '<div class="live-dest-meta">' +
+              '<span class="proto-chip' + (soon ? " soon" : "") + '">' + protoLabel[d.protocol] + (soon ? " · belum aktif" : "") + '</span>' +
+              '<span class="live-dest-status' + stClass + '"><span class="dot' + dotClass + '"></span>' +
+                (soon ? "Belum aktif" : stateText(st.state)) + '</span>' +
+            '</div></div>' +
+          '<div class="live-dest-switch">' +
+            '<span class="switch' + (on ? " on" : "") + '" data-dest-switch="' + esc(d.id) +
+              '" tabindex="0" role="switch" aria-checked="' + on +
+              '" aria-label="' + (on ? "Hentikan siaran " : "Mulai siaran ") + esc(d.name) + '"></span>' +
+            '<small class="' + (d.enabled ? "yes" : "") + '">' +
+              (d.enabled ? "Ikut disiarkan" : "Dilewati") + '</small>' +
+          '</div></div>';
       }).join("");
     $$("[data-dest-switch]").forEach(function(el){
       function flip(){
@@ -3505,6 +3660,7 @@
       sel.innerHTML = '<option value="">Buka lewat aplikasi Kalam</option>';
       sel.disabled = true;
       addLog("Mode pratinjau browser. Mic dan rekaman hanya di aplikasi.");
+      renderDestSwitches([]);
       renderRecordings();
       var formProto = new URLSearchParams(location.search).get("form");
       if(formProto){ openDestForm(null); $("#dest-protocol").value = formProto; paintDestFormFields(); }
@@ -3743,6 +3899,7 @@
     "Daftar perangkat gagal dimuat:":"فشل تحميل قائمة الأجهزة:",
 
     "Tujuan Icecast":"وجهات Icecast","Tujuan RTMP":"وجهات RTMP","Tujuan Siaran":"وجهات البثّ",
+    "Ikut disiarkan":"يُبثّ مع الجلسة","ikut disiarkan":"يُبثّ مع الجلسة","Dilewati":"يُتخطّى","tujuan":"وجهة","Belum ada tujuan siaran. Tambahkan di Pengaturan.":"لا وجهات بثّ بعد. أضفها في الإعدادات.",
     "Status tujuan Icecast":"حالة وجهات Icecast","Status tujuan RTMP":"حالة وجهات RTMP",
     "Rekam lokal dengan satu tombol, lalu siarkan ke tujuan Icecast atau RTMP yang kamu beri nama sendiri.":"سجِّل محليًا بزرّ واحد، ثم بثّ إلى وجهات Icecast أو RTMP تسمّيها بنفسك.",
     "Server stream pilihanmu":"خادم البثّ الذي تختاره","Multi-stream beberapa channel":"بثّ متزامن لعدة قنوات",
