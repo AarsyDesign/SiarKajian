@@ -1038,7 +1038,7 @@
         <div>
           <div class="tag">[ <b>Session</b> ]</div>
           <h2 style="margin-top:8px">Live &amp; Rekam</h2>
-          <p>Satu tombol untuk rekaman lokal. Tujuan siaran bernama bebas: Icecast, RTMP, dan struktur Shoutcast/SRT.</p>
+          <p>Rekam lokal dengan satu tombol, lalu siarkan ke tujuan Icecast atau RTMP yang kamu beri nama sendiri.</p>
         </div>
         <div class="head-actions">
           <span class="clip" id="live-badge" style="padding:6px 12px">STANDBY</span>
@@ -1052,7 +1052,7 @@
             <div><h3>Rekaman Lokal</h3><div class="b-sub">WAV di laptop pondok</div></div>
           </div>
           <div class="b-state state-ready" id="state-rec"><span class="dot"></span>Siap merekam</div>
-          <div class="b-detail" id="detail-rec">Tidak tergantung internet. Tersimpan di folder rekaman laptop ini.</div>
+          <div class="b-detail" id="detail-rec">Tersimpan di folder rekaman laptop ini, tanpa internet.</div>
         </div>
         <div class="branch glass" id="branch-radio">
           <div class="b-head">
@@ -1060,7 +1060,7 @@
             <div><h3 id="branch-radio-title">Tujuan Icecast</h3><div class="b-sub">Server stream pilihanmu</div></div>
           </div>
           <div class="b-state state-off" id="state-radio"><span class="dot"></span>Belum ada tujuan</div>
-          <div class="b-detail" id="detail-radio">Tambah tujuan Icecast di pengaturan, nama bebas. Cocok untuk server AzuraCast dan Icecast lain.</div>
+          <div class="b-detail" id="detail-radio">Tambahkan di Pengaturan, misalnya untuk server AzuraCast.</div>
           <div class="b-actions"><button class="btn" id="btn-icecast-all" disabled>Belum ada tujuan aktif</button></div>
         </div>
         <div class="branch glass" id="branch-tele">
@@ -1069,7 +1069,7 @@
             <div><h3 id="branch-tele-title">Tujuan RTMP</h3><div class="b-sub">Multi-stream beberapa channel</div></div>
           </div>
           <div class="b-state state-off" id="state-tele"><span class="dot"></span>Belum ada tujuan</div>
-          <div class="b-detail" id="detail-tele">Tambah tujuan RTMP di pengaturan, nama bebas. Cocok untuk Live Stream Telegram dan server RTMP lain, bisa beberapa sekaligus.</div>
+          <div class="b-detail" id="detail-tele">Tambahkan di Pengaturan, misalnya untuk Live Stream Telegram. Bisa beberapa sekaligus.</div>
           <div class="b-actions"><button class="btn" id="btn-rtmp-all" disabled>Belum ada tujuan aktif</button></div>
         </div>
       </div>
@@ -1077,7 +1077,7 @@
       <div class="flow glass">
         <div class="node" id="node-0">
           <div class="n-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19v3" /> <path d="M19 10v2a7 7 0 0 1-14 0v-2" /> <rect x="9" y="2" width="6" height="13" rx="3" /></svg></div>
-          <div><b>Mic Wireless</b><small>Receiver USB</small></div>
+          <div><b>Mikrofon</b><small>Perangkat terpilih</small></div>
         </div>
         <div class="wire" id="wire-1"><i></i></div>
         <div class="node" id="node-1">
@@ -1113,7 +1113,7 @@
           <div style="margin-top:22px">
             <div class="tag">[ <b>Penanda Sesi</b> ]</div>
             <div id="session-marks" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:11px">
-              <span style="font-size:14.5px;color:var(--muted)">Belum ada penanda. Tekan Tandai saat kajian berjalan; penanda tampil di sini selama sesi ini.</span>
+              <span style="font-size:14.5px;color:var(--muted)">Belum ada penanda. Tekan Tandai (M) saat kajian berjalan.</span>
             </div>
           </div>
         </div>
@@ -1136,8 +1136,7 @@
             <button class="btn-mark" id="btn-mark" data-tip="Tandai bab (M)">Tandai</button>
           </div>
           <p style="font-size:14px;color:var(--muted);line-height:1.6;margin-top:16px">
-            Rekaman WAV lokal berjalan di laptop ini dan tidak tergantung internet.
-            Tujuan Icecast dan RTMP berjalan sebagai cabang sendiri; satu tujuan putus tidak menghentikan rekaman dan tujuan lain.
+            Rekaman lokal tetap jalan meski internet putus atau satu tujuan siaran terputus.
           </p>
         </div>
         <div style="grid-column:1/-1;margin-top:4px">
@@ -1153,7 +1152,7 @@
         <div>
           <div class="tag">[ <b>Editor</b> ]</div>
           <h2 style="margin-top:8px">Editor Rekaman</h2>
-          <p>Pilih rekaman WAV, seret pada waveform untuk memilih potongan, lalu simpan sebagai berkas baru. Berkas asli tidak pernah ditimpa.</p>
+          <p>Pilih rekaman WAV, seret waveform untuk memilih potongan, lalu simpan hasilnya sebagai berkas baru.</p>
         </div>
         <div class="head-actions">
           <button class="btn" id="btn-editor-wav">Simpan WAV Potongan</button>
@@ -1171,9 +1170,9 @@
         <div class="editor-file" id="editor-file" data-no-translate></div>
         <div class="wave-wrap" id="editor-wave-wrap" dir="ltr">
           <canvas id="editor-wave"></canvas>
-          <div class="wave-empty" id="editor-wave-empty">Pilih rekaman WAV dari daftar di atas, atau tekan Edit pada baris rekaman di arsip. Waveform asli berkas akan tampil di sini.</div>
+          <div class="wave-empty" id="editor-wave-empty">Pilih rekaman WAV di atas, atau tekan Edit pada baris rekaman di arsip.</div>
         </div>
-        <p class="wave-hint">Klik waveform untuk memindah posisi putar. Seret untuk memilih potongan. Seret garis hijau untuk menggeser awal dan akhir potongan.</p>
+        <p class="wave-hint">Klik untuk memindah posisi putar. Seret untuk memilih potongan, seret garis hijau untuk menggeser batasnya.</p>
         <div class="editor-grid">
           <div class="form-field">
             <label for="editor-start">Awal potongan (detik)</label>
@@ -1252,19 +1251,19 @@
         <div>
           <div class="tag">[ <b>Jadwal</b> ]</div>
           <h2 style="margin-top:8px">Terjadwal &amp; Draf</h2>
-          <p>Jadwal belum berfungsi di tahap ini. Siaran dan rekaman tetap dimulai operator sendiri.</p>
+          <p>Jadwal otomatis belum tersedia. Rekaman dan siaran tetap kamu mulai sendiri.</p>
         </div>
-        <div class="head-actions"><button class="btn" disabled title="Belum berfungsi">+ Jadwal Kajian (belum berfungsi)</button></div>
+        <div class="head-actions"><button class="btn" disabled title="Jadwal otomatis belum tersedia">+ Jadwal Kajian</button></div>
       </div>
       <div class="sched-grid">
         <div class="glass empty-state">
           <div class="tag">[ <b>Kajian Berikutnya</b> ]</div>
           <h3>Belum ada jadwal</h3>
-          <p>Fitur jadwal <b>belum berfungsi</b> di tahap ini, jadi tidak ada jadwal contoh yang ditampilkan. Kalam juga tidak akan memulai siaran sendiri.</p>
+          <p>Fitur ini <b>belum tersedia</b>, jadi tidak ada jadwal contoh. Kalam tidak akan memulai siaran sendiri.</p>
           <ol class="next-steps">
             <li><span class="step-no">1</span><span>Siapkan mic dan judul kajian di halaman <b>Live &amp; Rekam</b>.</span></li>
             <li><span class="step-no">2</span><span>Tekan <b>Mulai Rekam Lokal</b> saat kajian dimulai.</span></li>
-            <li><span class="step-no">3</span><span><b>Langkah berikutnya</b> di Kalam: pengingat jadwal kajian yang disiapkan operator.</span></li>
+            <li><span class="step-no">3</span><span><b>Nanti:</b> pengingat jadwal yang kamu siapkan sendiri.</span></li>
           </ol>
           <div id="sched-list"></div>
         </div>
@@ -1286,7 +1285,7 @@
         <div>
           <div class="tag">[ <b>Settings</b> ]</div>
           <h2 style="margin-top:8px">Pengaturan</h2>
-          <p>Perangkat, tujuan siaran generik, FFmpeg pendamping, dan update. Rahasia disimpan brankas kredensial sistem, tidak ditampilkan lagi.</p>
+          <p>Perangkat, tujuan siaran, FFmpeg, dan update. Kata sandi dan Stream Key tersimpan aman di sistem dan tidak ditampilkan lagi.</p>
         </div>
       </div>
       <div class="settings-grid">
@@ -1295,10 +1294,10 @@
             <div class="tag">[ <b>Perangkat</b> ]</div>
             <div class="device-rows">
               <div class="device-row">
-                <label for="device-select">Input mic</label>
+                <label for="device-select">Mikrofon</label>
                 <select id="device-select" data-no-translate><option value="">Memuat perangkat…</option></select>
               </div>
-              <div class="device-row device-row-inline"><span>Format capture</span><b id="device-format" dir="ltr" data-no-translate>—</b></div>
+              <div class="device-row device-row-inline"><span>Format audio</span><b id="device-format" dir="ltr" data-no-translate>—</b></div>
               <div class="device-row">
                 <span>Folder rekaman</span>
                 <b id="settings-folder" dir="ltr" data-no-translate>—</b>
@@ -1306,7 +1305,7 @@
                   <button class="btn lime" id="btn-pick-folder">Pilih Folder</button>
                   <button class="btn" id="btn-reset-folder" disabled>Folder Bawaan</button>
                 </div>
-                <p class="folder-note">Rekaman berikutnya tersimpan di folder ini. Rekaman lama tidak dipindah otomatis; daftar Rekaman hanya menampilkan berkas di folder ini.</p>
+                <p class="folder-note">Rekaman berikutnya tersimpan di sini. Rekaman lama tidak dipindah, dan daftar Rekaman hanya menampilkan berkas di folder ini.</p>
                 <p class="folder-error" id="settings-folder-error" hidden></p>
               </div>
               <div class="device-row device-row-inline">
@@ -1318,17 +1317,17 @@
           <div class="glass settings-card">
             <div class="tag">[ <b>FFmpeg Pendamping</b> ]</div>
             <h3 class="ffmpeg-title" id="ffmpeg-title">Memeriksa FFmpeg…</h3>
-            <p class="ffmpeg-detail" id="ffmpeg-detail">Encoder MP3 Icecast dan RTMP memakai FFmpeg terpisah agar Kalam tetap ringan.</p>
+            <p class="ffmpeg-detail" id="ffmpeg-detail">Dibutuhkan untuk siaran Icecast/RTMP dan ekspor MP3. Rekaman lokal tidak membutuhkannya.</p>
             <div class="mono-box ffmpeg-path" id="ffmpeg-path" dir="ltr" data-no-translate hidden></div>
             <div class="ffmpeg-install" id="ffmpeg-install-wrap">
               <button class="btn lime" id="btn-install-ffmpeg">Pasang FFmpeg</button>
-              <p class="ffmpeg-note">Satu klik memasang FFmpeg resmi lewat winget Windows (paket Gyan.FFmpeg). Perlu internet dan bisa beberapa menit; tidak ada yang dipasang sebelum kamu menyetujui.</p>
+              <p class="ffmpeg-note">Satu klik lewat winget resmi Windows. Perlu internet dan bisa beberapa menit. Tidak ada yang dipasang sebelum kamu menyetujui.</p>
               <p class="ffmpeg-status" id="ffmpeg-install-status" hidden></p>
               <div class="mono-box ffmpeg-log" id="ffmpeg-install-log" dir="ltr" data-no-translate hidden></div>
             </div>
             <div class="ffmpeg-manual" id="ffmpeg-manual-wrap">
               <div class="ffmpeg-manual-label">Cara manual</div>
-              <p>Atau pasang manual sekali di Windows lewat PowerShell, atau letakkan ffmpeg.exe di samping kalam.exe:</p>
+              <p>Atau pasang sendiri lewat PowerShell, atau letakkan ffmpeg.exe di samping kalam.exe:</p>
               <div class="mono-box" data-no-translate>winget install --id Gyan.FFmpeg -e</div>
             </div>
           </div>
@@ -1340,8 +1339,8 @@
             <div class="tag">[ <b>Tujuan Siaran</b> ]</div>
             <button class="btn lime" id="btn-add-dest" aria-expanded="false" aria-controls="dest-form-wrap">+ Tambah Tujuan</button>
           </div>
-          <p class="settings-intro">Nama tujuan kamu isi sendiri, misalnya Radio Pondok atau Channel Kajian. Protokol mengikuti server yang dicolok: Icecast untuk AzuraCast dan server Icecast lain, RTMP untuk Telegram dan server RTMP lain. Shoutcast dan SRT belum aktif; pengaturannya bisa disimpan sebagai struktur.</p>
-          <div class="dest-list" id="dest-list"><div class="empty-note">Belum ada tujuan siaran. Tekan Tambah Tujuan, beri nama bebas, pilih protokol server yang kamu colok.</div></div>
+          <p class="settings-intro">Beri nama bebas, misalnya Radio Pondok. Pilih protokol sesuai server: Icecast untuk AzuraCast, RTMP untuk Telegram. Shoutcast dan SRT belum bisa disiarkan, pengaturannya baru bisa disimpan.</p>
+          <div class="dest-list" id="dest-list"><div class="empty-note">Belum ada tujuan. Tekan + Tambah Tujuan untuk mulai.</div></div>
 
           <div id="dest-form-wrap" hidden>
             <div class="tag">[ <b id="dest-form-title">Tujuan Baru</b> ]</div>
@@ -1364,7 +1363,7 @@
               <div class="form-field" data-protos="icecast shoutcast">
                 <label>Host server</label>
                 <input id="dest-host" placeholder="radio.contoh.id" autocomplete="off" dir="ltr">
-                <small>Tanpa https://, dari informasi koneksi server stream kamu.</small>
+                <small>Tanpa https://. Contoh: radio.pondok.id</small>
               </div>
               <div class="form-field" data-protos="icecast shoutcast">
                 <label>Port</label>
@@ -1381,7 +1380,7 @@
               <div class="form-field full" data-protos="rtmp srt">
                 <label id="dest-server-label">Alamat server RTMP</label>
                 <input id="dest-server-url" placeholder="rtmps://…/s/" autocomplete="off" dir="ltr">
-                <small id="dest-server-note">Dari sesi Live Stream channel atau panel server RTMP kamu, tanpa Stream Key.</small>
+                <small id="dest-server-note">Dari sesi Live Stream atau panel server RTMP, tanpa Stream Key.</small>
               </div>
               <div class="form-field full" data-protos="rtmp">
                 <label>Poster channel</label>
@@ -1394,13 +1393,13 @@
                   <span class="file-name" id="dest-poster-name">Belum ada berkas dipilih</span>
                 </div>
                 <input id="dest-poster-file" class="visually-hidden-file" type="file" accept="image/png,image/jpeg" tabindex="-1" aria-hidden="true">
-                <small id="dest-poster-note">Kosong memakai poster bawaan Kalam. PNG atau JPG.</small>
+                <small id="dest-poster-note">Kosong = poster bawaan Kalam. Format PNG atau JPG.</small>
                 <input type="hidden" id="dest-poster-path">
               </div>
               <div class="form-field full">
                 <label id="dest-secret-label">Kata sandi DJ</label>
-                <input id="dest-secret" type="password" placeholder="Diisi di sini, disimpan brankas sistem" autocomplete="new-password" dir="ltr">
-                <small id="dest-secret-note">Kosongkan bila tidak mengganti rahasia tersimpan. Jangan pernah kirim lewat chat.</small>
+                <input id="dest-secret" type="password" placeholder="Tulis di sini, tersimpan aman di sistem" autocomplete="new-password" dir="ltr">
+                <small id="dest-secret-note">Kosongkan bila tidak ingin mengganti yang tersimpan. Jangan kirim lewat chat.</small>
               </div>
               <div class="form-field">
                 <label>Bitrate audio</label>
@@ -1413,7 +1412,7 @@
                   <option value="160">160 kbps</option>
                   <option value="192">192 kbps</option>
                 </select>
-                <small>Minimum 32 kbps untuk koneksi sempit.</small>
+                <small>32 kbps cukup untuk suara dan hemat kuota.</small>
               </div>
               <div class="form-field">
                 <label>Ikut disiarkan?</label>
@@ -1421,7 +1420,7 @@
                   <option value="true">Ya — disiarkan</option>
                   <option value="false">Tidak — dilewati</option>
                 </select>
-                <small>Aktif berarti tujuan ikut disiarkan saat tombol siaran ditekan. Tidak aktif berarti tujuan tetap tersimpan, tetapi dilewati.</small>
+                <small>Ya: ikut menyala saat siaran dimulai. Tidak: tersimpan, tetapi dilewati.</small>
               </div>
             </div>
             <div class="form-actions">
@@ -1434,9 +1433,8 @@
             <div class="tag">[ <b>Update Aplikasi</b> ]</div>
             <div style="margin-top:12px">
               <div class="kv"><span>Versi Kalam</span><b id="app-version">—</b></div>
-              <div class="kv"><span>Manifest rilis</span><b>GitHub Releases · latest.json</b></div>
             </div>
-            <p style="font-size:14px;color:var(--muted);line-height:1.6;margin-top:10px" id="update-detail">Pemeriksaan hanya membaca manifest. Tidak ada yang diunduh atau dipasang tanpa klik kamu.</p>
+            <p style="font-size:14px;color:var(--muted);line-height:1.6;margin-top:10px" id="update-detail">Tekan Periksa Update untuk melihat apakah ada versi yang lebih baru. Tidak ada yang diunduh sebelum kamu menekan Unduh.</p>
             <div class="form-actions">
               <button class="btn lime" id="btn-check-update">Periksa Update</button>
               <button class="btn" id="btn-download-update" style="display:none">Unduh Versi Baru</button>
@@ -1476,7 +1474,7 @@
       <div class="rail-card glass">
         <div class="tag">[ <b>Tujuan Siaran</b> ]</div>
         <div id="rail-dest-list" style="margin-top:8px">
-          <p style="font-size:14px;color:var(--muted);line-height:1.6">Belum ada tujuan. Tambah di pengaturan dengan nama bebas.</p>
+          <p style="font-size:14px;color:var(--muted);line-height:1.6">Belum ada tujuan. Tambahkan di Pengaturan.</p>
         </div>
       </div>
       <div class="log glass">
@@ -1499,7 +1497,7 @@
       <div class="rail-card glass">
         <div class="tag">[ <b>Ekspor</b> ]</div>
         <h3>Asli tetap utuh</h3>
-        <p>Hasil potongan selalu berkas baru. MP3 menulis tag judul, pemateri, tanggal, dan penanda bab tanpa menimpa WAV asli.</p>
+        <p>Hasil potongan selalu berkas baru. Tag MP3 berisi judul, pemateri, tanggal, dan penanda bab.</p>
         <button class="btn lime" id="btn-editor-mp3-rail" style="margin-top:14px;width:100%">Ekspor MP3</button>
       </div>
       <div class="rail-card glass">
@@ -1521,7 +1519,7 @@
       <div class="rail-card glass">
         <div class="tag">[ <b>Pemutaran</b> ]</div>
         <h3>Putar langsung di Kalam</h3>
-        <p>Tekan tombol putar pada rekaman, atau tombol putar di bar bawah untuk rekaman terpilih. Timer dan garis posisi mengikuti posisi putar sebenarnya.</p>
+        <p>Putar dari baris rekaman, atau dari bar bawah untuk rekaman terpilih.</p>
         <ul>
           <li>Klik baris rekaman untuk <b>memilih dan memutar</b></li>
           <li>Klik garis posisi di bar bawah untuk <b>melompat</b></li>
@@ -1531,7 +1529,7 @@
       <div class="rail-card glass">
         <div class="tag">[ <b>Editor</b> ]</div>
         <h3>Edit rekaman WAV</h3>
-        <p>Tekan Edit pada baris rekaman WAV untuk memotong, fade, normalisasi, dan ekspor MP3. Berkas asli tetap utuh.</p>
+        <p>Tekan Edit pada baris rekaman WAV untuk memotong dan ekspor MP3. Berkas asli tetap utuh.</p>
         <button class="btn" style="margin-top:14px;width:100%" data-goto="editor">Buka Editor</button>
       </div>
     </div>
@@ -1540,11 +1538,11 @@
       <div class="rail-card glass">
         <div class="tag">[ <b>Pengingat</b> ]</div>
         <h3>Siapkan 15 menit sebelum kajian</h3>
-        <p>Colok receiver, cek meter, isi judul, lalu tekan Mulai Rekam Lokal.</p>
+        <p>Colok mikrofon, cek meter, isi judul, lalu tekan Mulai Rekam Lokal.</p>
       </div>
       <div class="rail-card glass">
         <div class="tag">[ <b>Catatan</b> ]</div>
-        <p>Jadwal tidak menyiarkan sendiri. Tombol Mulai tetap di tangan operator.</p>
+        <p>Tombol Mulai selalu di tangan operator.</p>
       </div>
       <div class="rail-card glass">
         <div class="tag">[ <b>Yang Bisa Sekarang</b> ]</div>
@@ -1560,7 +1558,7 @@
       <div class="rail-card glass">
         <div class="tag">[ <b>Keamanan</b> ]</div>
         <h3>Rahasia tetap di laptop</h3>
-        <p>Rahasia tujuan disimpan brankas kredensial sistem di laptop ini dan tidak pernah ditampilkan lagi atau dikirim lewat chat.</p>
+        <p>Kata sandi dan Stream Key tersimpan di brankas sistem laptop ini dan tidak ditampilkan lagi.</p>
       </div>
     </div>
   </aside>
@@ -1908,7 +1906,7 @@
     if(!on){
       setBranch(key, "Dimatikan operator", "state-off", "Cabang ini tidak ikut sesi. Sakelar bisa dinyalakan lagi.", "Mati", "");
     } else if(!running){
-      if(key === "rec") setBranch(key, "Siap merekam", "state-ready", "Tidak tergantung internet. Tersimpan di folder rekaman laptop ini.", "Siap", "");
+      if(key === "rec") setBranch(key, "Siap merekam", "state-ready", "Tersimpan di folder rekaman laptop ini, tanpa internet.", "Siap", "");
       if(key === "radio") setBranch(key, "Siap dimulai", "state-ready", "Tujuan Icecast mengikuti pengaturanmu.", "Siap", "");
       if(key === "tele") setBranch(key, "Siap dimulai", "state-ready", "Tujuan RTMP mengikuti pengaturanmu.", "Siap", "");
     }
@@ -2773,7 +2771,7 @@
     st.innerHTML = '<span class="dot' + (on ? " rec" : "") + '"></span>' + (on ? "Merekam" : "Siap merekam");
     $("#detail-rec").textContent = on
       ? "WAV lokal berjalan: " + (info && info.file_name || "")
-      : "Tidak tergantung internet. Tersimpan di folder rekaman laptop ini.";
+      : "Tersimpan di folder rekaman laptop ini, tanpa internet.";
     setSide("rec", on ? "Merekam" : "Siap", on ? "rec" : "");
     if(on && info){
       $("#file-name").textContent = info.file_name;
@@ -2949,7 +2947,7 @@
     $("#about-version").textContent = view.app_version;
     var ff = view.ffmpeg || {};
     $("#ffmpeg-title").textContent = ff.found ? "FFmpeg siap" : "FFmpeg belum ditemukan";
-    $("#ffmpeg-detail").textContent = "Encoder MP3 Icecast dan RTMP memakai FFmpeg terpisah agar Kalam tetap ringan.";
+    $("#ffmpeg-detail").textContent = "Dibutuhkan untuk siaran Icecast/RTMP dan ekspor MP3. Rekaman lokal tidak membutuhkannya.";
     var ffPath = $("#ffmpeg-path");
     ffPath.textContent = ff.found ? ((ff.version || "FFmpeg") + (ff.path ? " · " + ff.path : "")) : "";
     ffPath.hidden = !ff.found;
@@ -2976,7 +2974,7 @@
     var list = $("#dest-list");
     var dests = settingsView ? settingsView.destinations : [];
     if(!dests.length){
-      list.innerHTML = '<div class="empty-note">Belum ada tujuan siaran. Tekan Tambah Tujuan, beri nama bebas, pilih protokol server yang kamu colok.</div>';
+      list.innerHTML = '<div class="empty-note">Belum ada tujuan. Tekan + Tambah Tujuan untuk mulai.</div>';
     } else {
       list.innerHTML = dests.map(function(d){
         var st = statusOf(d.id) || { state:"off", detail:"Belum dimulai." };
@@ -3064,7 +3062,7 @@
   function renderRailDestinations(dests){
     var wrap = $("#rail-dest-list");
     if(!dests.length){
-      wrap.innerHTML = '<p style="font-size:14px;color:var(--muted);line-height:1.6">Belum ada tujuan. Tambah di pengaturan dengan nama bebas.</p>';
+      wrap.innerHTML = '<p style="font-size:14px;color:var(--muted);line-height:1.6">Belum ada tujuan. Tambahkan di Pengaturan.</p>';
       return;
     }
     wrap.innerHTML = dests.map(function(d){
@@ -3090,8 +3088,8 @@
         state.className = "b-state state-off";
         state.innerHTML = '<span class="dot"></span>Belum ada tujuan';
         detail.textContent = proto === "icecast"
-          ? "Tambah tujuan Icecast di pengaturan, nama bebas. Cocok untuk server AzuraCast dan Icecast lain."
-          : "Tambah tujuan RTMP di pengaturan, nama bebas. Cocok untuk Live Stream Telegram dan server RTMP lain, bisa beberapa sekaligus.";
+          ? "Tambahkan di Pengaturan, misalnya untuk server AzuraCast."
+          : "Tambahkan di Pengaturan, misalnya untuk Live Stream Telegram. Bisa beberapa sekaligus.";
         setSide(key, "—", "");
         return;
       }
@@ -3164,7 +3162,7 @@
     $("#dest-server-note").textContent =
       proto === "srt"
         ? "Alamat server SRT dari panel server kamu."
-        : "Dari sesi Live Stream channel atau panel server RTMP kamu, tanpa Stream Key.";
+        : "Dari sesi Live Stream atau panel server RTMP, tanpa Stream Key.";
     $("#dest-secret-label").textContent =
       proto === "rtmp" ? "Stream Key" :
       proto === "srt" ? "Passphrase SRT" :
@@ -3197,7 +3195,7 @@
     var token = ++posterPreviewToken;
     $("#dest-poster-file").value = "";
     if(!path){
-      paintPoster("", "", "Kosong memakai poster bawaan Kalam. PNG atau JPG.", false);
+      paintPoster("", "", "Kosong = poster bawaan Kalam. Format PNG atau JPG.", false);
       return;
     }
     var name = posterFileName(path);
@@ -3412,14 +3410,17 @@
   var updateDownloadUrl = null;
   $("#btn-check-update").addEventListener("click", function(){
     if(!invoke){ toast("Buka lewat aplikasi Kalam untuk memeriksa update."); return; }
-    $("#update-detail").textContent = "Memeriksa manifest rilis…";
+    $("#update-detail").textContent = "Memeriksa versi terbaru…";
     $("#btn-download-update").style.display = "none";
     invoke("check_for_update")
       .then(function(check){
-        $("#update-detail").textContent = check.detail +
-          (check.notes ? " Catatan: " + check.notes : "") +
-          (check.state === "available" && !check.has_signature
-            ? " Manifest belum membawa tanda tangan paket, jadi unduhan dibuka manual dan belum dipasang otomatis."
+        var notes = "";
+        if(check.state === "available" && check.notes){
+          notes = " Yang baru di versi ini: " + check.notes.replace(/^Kalam\s+v?[0-9]+(\.[0-9]+)*\s*:\s*/i, "");
+        }
+        $("#update-detail").textContent = check.detail + notes +
+          (check.state === "available"
+            ? " Unduhan dibuka di browser, lalu pasang seperti biasa."
             : "");
         updateDownloadUrl = check.download_url;
         $("#btn-download-update").style.display =
@@ -3546,7 +3547,6 @@
     "Satu tombol untuk rekaman lokal. Radio dan Telegram masih terkunci.":"زرّ واحد للتسجيل المحلي. الراديو وتيليغرام ما يزالان مقفلين.",
     "STANDBY":"الاستعداد","Rekaman Lokal":"التسجيل المحلي","WAV di laptop pondok":"WAV على حاسوب المعهد",
     "Siap merekam":"جاهز للتسجيل",
-    "Tidak tergantung internet. Tersimpan di folder rekaman laptop ini.":"لا يعتمد على الإنترنت. يُحفَظ في مجلد التسجيلات على هذا الحاسوب.",
     "Terkunci":"مقفل","Belum terhubung — terkunci":"غير متصل — مقفل",
     "Encoder MP3 live dan reconnect belum selesai. Cabang ini tidak menyiarkan apa pun.":"لم يكتمل مُرمِّز MP3 المباشر وإعادة الاتصال بعد. هذا الفرع لا يبثّ شيئًا.",
     "Pipe FFmpeg RTMP belum selesai. Cabang ini tidak menyiarkan apa pun.":"لم يكتمل أنبوب FFmpeg RTMP بعد. هذا الفرع لا يبثّ شيئًا.",
@@ -3563,10 +3563,7 @@
     "Rekaman WAV lokal berjalan di laptop ini dan tidak tergantung internet. Radio AzuraCast dan Telegram masih terkunci sampai encoder dan pipe siaran selesai.":"التسجيل المحلي WAV يعمل على هذا الحاسوب ولا يعتمد على الإنترنت. راديو AzuraCast وتيليغرام مقفلان حتى يكتمل المُرمِّز وأنبوب البثّ.",
     "Gelombang Langsung":"الموجة المباشرة",
     "Editor Rekaman":"محرِّر التسجيلات",
-    "Pilih rekaman WAV, seret pada waveform untuk memilih potongan, lalu simpan sebagai berkas baru. Berkas asli tidak pernah ditimpa.":"اختر تسجيل WAV، واسحب على الموجة الصوتية لتحديد المقطع، ثم احفظه ملفًا جديدًا. لا يُستبدَل الملف الأصلي أبدًا.",
     "Simpan WAV Potongan":"حفظ مقطع WAV","Rekaman WAV":"تسجيل WAV","Buka Arsip Rekaman":"فتح أرشيف التسجيلات",
-    "Pilih rekaman WAV dari daftar di atas, atau tekan Edit pada baris rekaman di arsip. Waveform asli berkas akan tampil di sini.":"اختر تسجيل WAV من القائمة أعلاه، أو اضغط «تحرير» على صفّ التسجيل في الأرشيف. ستظهر هنا الموجة الصوتية الحقيقية للملف.",
-    "Klik waveform untuk memindah posisi putar. Seret untuk memilih potongan. Seret garis hijau untuk menggeser awal dan akhir potongan.":"انقر الموجة الصوتية لنقل موضع التشغيل. اسحب لتحديد المقطع. اسحب الخطّين الأخضرين لتحريك بداية المقطع ونهايته.",
     "Awal potongan (detik)":"بداية المقطع (ثانية)","Akhir potongan (detik)":"نهاية المقطع (ثانية)",
     "Fade masuk (detik)":"التلاشي عند البداية (ثانية)","Fade keluar (detik)":"التلاشي عند النهاية (ثانية)",
     "Judul":"العنوان","Judul kajian":"عنوان الدرس","Tanggal":"التاريخ","Normalisasi volume":"تطبيع مستوى الصوت",
@@ -3577,12 +3574,10 @@
     "Durasi":"المدة","Potongan":"المقطع","Puncak suara":"ذروة الصوت",
     "FFmpeg siap":"FFmpeg جاهز","FFmpeg belum terpasang":"FFmpeg غير مثبّت بعد",
     "Asli tetap utuh":"الأصلي يبقى كاملًا",
-    "Hasil potongan selalu berkas baru. MP3 menulis tag judul, pemateri, tanggal, dan penanda bab tanpa menimpa WAV asli.":"نتيجة القصّ دائمًا ملف جديد. يكتب MP3 وسوم العنوان والمحاضر والتاريخ وعلامات الفصول دون استبدال WAV الأصلي.",
     "Cara Memakai":"طريقة الاستعمال","Pilih rekaman, lalu":"اختر التسجيل، ثم","seret waveform":"اسحب الموجة الصوتية",
     "untuk memilih potongan":"لتحديد المقطع","Atur fade dan normalisasi bila perlu":"اضبط التلاشي والتطبيع عند الحاجة",
     "Simpan WAV potongan, atau ekspor MP3 siap dibagikan":"احفظ مقطع WAV، أو صدِّر MP3 جاهزًا للمشاركة",
     "Edit rekaman WAV":"تحرير تسجيل WAV",
-    "Tekan Edit pada baris rekaman WAV untuk memotong, fade, normalisasi, dan ekspor MP3. Berkas asli tetap utuh.":"اضغط «تحرير» على صفّ تسجيل WAV للقصّ والتلاشي والتطبيع وتصدير MP3. يبقى الملف الأصلي كاملًا.",
     "Buka Editor":"فتح المحرِّر","Edit":"تحرير","Hapus":"حذف","Nama bab":"اسم الفصل",
     "Belum ada rekaman WAV":"لا تسجيلات WAV بعد",
     "Belum ada penanda bab. Putar rekaman, lalu tekan Tandai Bab di Posisi Putar.":"لا علامات فصول بعد. شغِّل التسجيل ثم اضغط «علامة فصل عند موضع التشغيل».",
@@ -3622,10 +3617,9 @@
     "Belum ada draf editor.":"لا مسودات محرِّر بعد.",
     "Settings":"الإعدادات",
     "Preset perangkat dan siaran. Rahasia tidak ditampilkan dan tidak disimpan di sini.":"إعدادات الجهاز والبثّ. الأسرار لا تُعرَض ولا تُحفَظ هنا.",
-    "Perangkat":"الجهاز","Input mic":"مدخل الميكروفون","Memuat perangkat…":"جارٍ تحميل الأجهزة…",
-    "Format capture":"صيغة الالتقاط","Folder rekaman":"مجلد التسجيلات",
+    "Perangkat":"الجهاز","Mikrofon":"الميكروفون","Memuat perangkat…":"جارٍ تحميل الأجهزة…",
+    "Format audio":"صيغة الصوت","Folder rekaman":"مجلد التسجيلات",
     "Pilih Folder":"اختيار مجلد","Folder Bawaan":"المجلد الافتراضي",
-    "Rekaman berikutnya tersimpan di folder ini. Rekaman lama tidak dipindah otomatis; daftar Rekaman hanya menampilkan berkas di folder ini.":"تُحفَظ التسجيلات التالية في هذا المجلد. لا تُنقَل التسجيلات القديمة تلقائيًا؛ تعرض قائمة التسجيلات الملفات الموجودة في هذا المجلد فقط.",
     "Folder ini tidak ditemukan. Rekaman tidak akan dimulai sampai folder dipilih lagi atau kembali ke folder bawaan.":"هذا المجلد غير موجود. لن يبدأ التسجيل حتى تختار مجلدًا آخر أو تعود إلى المجلد الافتراضي.",
     "Jalur ini bukan folder. Rekaman tidak akan dimulai sampai folder dipilih lagi atau kembali ke folder bawaan.":"هذا المسار ليس مجلدًا. لن يبدأ التسجيل حتى تختار مجلدًا آخر أو تعود إلى المجلد الافتراضي.",
     "Buka lewat aplikasi Kalam untuk memilih folder rekaman.":"افتح تطبيق كلام لاختيار مجلد التسجيلات.",
@@ -3652,8 +3646,6 @@
     "Rekaman WAV tersimpan utuh dan bisa dibuka di aplikasi lain dulu.":"تسجيل WAV محفوظ كاملًا ويمكن فتحه في تطبيق آخر مؤقتًا.",
     "Buka di Editor":"افتح في المحرِّر","Pengingat":"تذكير",
     "Siapkan 15 menit sebelum kajian":"جهِّز قبل الدرس بـ١٥ دقيقة",
-    "Colok receiver, cek meter, isi judul, lalu tekan Mulai Rekam Lokal.":"وصِّل المستقبِل، تحقق من العدّاد، أدخِل العنوان، ثم اضغط «ابدأ التسجيل المحلي».",
-    "Jadwal tidak menyiarkan sendiri. Tombol Mulai tetap di tangan operator.":"المواعيد لا تبثّ وحدها. زرّ البدء بيد المشغِّل.",
     "Keamanan":"الأمان","Rahasia tetap di laptop":"الأسرار تبقى على الحاسوب",
     "Aplikasi tidak meminta atau menyimpan kata sandi AzuraCast maupun Stream Key Telegram di tahap ini.":"لا يطلب التطبيق ولا يحفظ كلمة مرور AzuraCast ولا مفتاح بثّ تيليغرام في هذه المرحلة.",
     "Tentang":"حول التطبيق","Aplikasi":"التطبيق","Platform":"المنصة",
@@ -3736,22 +3728,21 @@
 
     "Tujuan Icecast":"وجهات Icecast","Tujuan RTMP":"وجهات RTMP","Tujuan Siaran":"وجهات البثّ",
     "Status tujuan Icecast":"حالة وجهات Icecast","Status tujuan RTMP":"حالة وجهات RTMP",
-    "Satu tombol untuk rekaman lokal. Tujuan siaran bernama bebas: Icecast, RTMP, dan struktur Shoutcast/SRT.":"زرّ واحد للتسجيل المحلي. وجهات بثّ بأسماء حرة: Icecast وRTMP وبنية Shoutcast/SRT.",
+    "Rekam lokal dengan satu tombol, lalu siarkan ke tujuan Icecast atau RTMP yang kamu beri nama sendiri.":"سجِّل محليًا بزرّ واحد، ثم بثّ إلى وجهات Icecast أو RTMP تسمّيها بنفسك.",
     "Server stream pilihanmu":"خادم البثّ الذي تختاره","Multi-stream beberapa channel":"بثّ متزامن لعدة قنوات",
     "Belum ada tujuan":"لا وجهات بعد","Mulai tujuan aktif":"ابدأ الوجهات النشطة",
-    "Tambah tujuan Icecast di pengaturan, nama bebas. Cocok untuk server AzuraCast dan Icecast lain.":"أضف وجهة Icecast في الإعدادات باسم حر. تناسب خوادم AzuraCast وغيرها من Icecast.",
-    "Tambah tujuan RTMP di pengaturan, nama bebas. Cocok untuk Live Stream Telegram dan server RTMP lain, bisa beberapa sekaligus.":"أضف وجهة RTMP في الإعدادات باسم حر. تناسب بثّ تيليغرام المباشر وخوادم RTMP أخرى، ويمكن تشغيل عدة وجهات معًا.",
+    "Tambahkan di Pengaturan, misalnya untuk server AzuraCast.":"أضفها في الإعدادات، لخادم AzuraCast مثلًا.",
+    "Tambahkan di Pengaturan, misalnya untuk Live Stream Telegram. Bisa beberapa sekaligus.":"أضفها في الإعدادات، لبثّ تيليغرام المباشر مثلًا. ويمكن تشغيل عدة وجهات معًا.",
     "Tujuan server stream":"وجهة خادم البثّ","Tujuan channel":"وجهة القناة",
-    "Rekaman WAV lokal berjalan di laptop ini dan tidak tergantung internet. Tujuan Icecast dan RTMP berjalan sebagai cabang sendiri; satu tujuan putus tidak menghentikan rekaman dan tujuan lain.":"التسجيل المحلي WAV يعمل على هذا الحاسوب ولا يعتمد على الإنترنت. وجهات Icecast وRTMP فروع مستقلة؛ انقطاع وجهة لا يوقف التسجيل ولا الوجهات الأخرى.",
+    "Rekaman WAV lokal berjalan di laptop ini dan tidak tergantung internet. Tujuan Icecast dan RTMP berjalan sebagai cabang sendiri; satu tujuan putus tidak menghentikan rekaman dan tujuan lain.":"يبقى التسجيل المحلي جاريًا حتى لو انقطع الإنترنت أو انقطعت وجهة بثّ.",
     "Tujuan siaran belum dimulai":"لم تبدأ وجهات البثّ بعد","Siaran berjalan":"البثّ جارٍ",
-    "Perangkat, tujuan siaran generik, FFmpeg pendamping, dan update. Rahasia disimpan brankas kredensial sistem, tidak ditampilkan lagi.":"الجهاز ووجهات البثّ العامة وFFmpeg المرافق والتحديث. تُحفَظ الأسرار في خزنة بيانات النظام ولا تُعرَض مجددًا.",
+    "Perangkat, tujuan siaran, FFmpeg, dan update. Kata sandi dan Stream Key tersimpan aman di sistem dan tidak ditampilkan lagi.":"الجهاز ووجهات البثّ وFFmpeg والتحديث. تُحفَظ كلمات المرور ومفاتيح البثّ بأمان في النظام ولا تُعرَض مجددًا.",
     "FFmpeg Pendamping":"FFmpeg المرافق","Memeriksa FFmpeg…":"جارٍ فحص FFmpeg…",
-    "Encoder MP3 Icecast dan RTMP memakai FFmpeg terpisah agar Kalam tetap ringan.":"يستخدم مُرمِّز MP3 لـIcecast وRTMP برنامج FFmpeg منفصلًا ليبقى كلام خفيفًا.",
+    "Dibutuhkan untuk siaran Icecast/RTMP dan ekspor MP3. Rekaman lokal tidak membutuhkannya.":"يلزم لبثّ Icecast/RTMP وتصدير MP3. التسجيل المحلي لا يحتاجه.",
     "Pasang sekali di Windows lewat PowerShell, atau letakkan ffmpeg.exe di samping kalam.exe:":"ثبِّته مرة واحدة في Windows عبر PowerShell، أو ضع ffmpeg.exe بجانب kalam.exe:",
     "FFmpeg siap":"FFmpeg جاهز","FFmpeg belum ditemukan":"لم يُعثر على FFmpeg",
     "Cara manual":"الطريقة اليدوية","Pasang FFmpeg":"تثبيت FFmpeg","Memasang FFmpeg…":"جارٍ تثبيت FFmpeg…",
-    "Satu klik memasang FFmpeg resmi lewat winget Windows (paket Gyan.FFmpeg). Perlu internet dan bisa beberapa menit; tidak ada yang dipasang sebelum kamu menyetujui.":"نقرة واحدة تثبِّت FFmpeg الرسمي عبر winget في Windows (حزمة Gyan.FFmpeg). يلزم إنترنت وقد يستغرق بضع دقائق؛ لا يُثبَّت شيء قبل موافقتك.",
-    "Atau pasang manual sekali di Windows lewat PowerShell, atau letakkan ffmpeg.exe di samping kalam.exe:":"أو ثبِّته يدويًا مرة واحدة في Windows عبر PowerShell، أو ضع ffmpeg.exe بجانب kalam.exe:",
+    "Satu klik lewat winget resmi Windows. Perlu internet dan bisa beberapa menit. Tidak ada yang dipasang sebelum kamu menyetujui.":"نقرة واحدة عبر winget الرسمي في Windows. يلزم إنترنت وقد يستغرق بضع دقائق. لا يُثبَّت شيء قبل موافقتك.",
     "Pasang FFmpeg sekarang?":"تثبيت FFmpeg الآن؟","Ya, pasang FFmpeg":"نعم، ثبِّت FFmpeg",
     "Kalam akan menjalankan":"سيشغِّل كلام",
     ", paket FFmpeg resmi dari sumber winget Windows. Perlu internet, unduhannya bisa beberapa menit, dan Windows mungkin meminta persetujuan tambahan. Tidak ada berkas dari sumber lain yang diunduh.":"، حزمة FFmpeg الرسمية من مصدر winget في Windows. يلزم إنترنت، وقد يستغرق التنزيل بضع دقائق، وقد يطلب Windows موافقة إضافية. لا تُنزَّل ملفات من مصدر آخر.",
@@ -3768,45 +3759,41 @@
     "FFmpeg terpasang dan langsung terbaca Kalam. Siaran Icecast dan RTMP siap memakai encoder-nya.":"ثُبِّت FFmpeg وقرأه كلام مباشرة. بثّ Icecast وRTMP جاهز لاستخدام مُرمِّزه.",
     "winget selesai, tetapi FFmpeg belum terbaca Kalam. Tutup lalu buka lagi Kalam, atau pakai jalan manual di bawah.":"انتهى winget، لكن كلام لم يقرأ FFmpeg بعد. أغلق كلام وافتحه مجددًا، أو استخدم الطريقة اليدوية أدناه.",
     "winget gagal memasang FFmpeg. Periksa koneksi internet, lalu coba lagi atau pakai jalan manual di bawah.":"فشل winget في تثبيت FFmpeg. تحقق من اتصال الإنترنت، ثم حاول مجددًا أو استخدم الطريقة اليدوية أدناه.",
-    "Update Aplikasi":"تحديث التطبيق","Versi Kalam":"إصدار كلام","Manifest rilis":"بيان الإصدار",
+    "Update Aplikasi":"تحديث التطبيق","Versi Kalam":"إصدار كلام",
     "Pengembang":"المطوِّر","Lisensi":"الترخيص","Repo GitHub":"مستودع GitHub","Rilis Terbaru":"أحدث إصدار",
     "Aplikasi operator kajian untuk Windows: rekaman lokal selalu jalan, siaran Icecast dan RTMP berjalan sebagai cabang terpisah.":"تطبيق مشغِّل دروس لنظام Windows: التسجيل المحلي يعمل دائمًا، وبثّ Icecast وRTMP يعملان كفرعين منفصلين.",
     "Font Hayyakum, Readex Pro, dan Plus Jakarta Sans berlisensi SIL Open Font License 1.1. Ikon Lucide (ISC/MIT), foto latar dari Unsplash. Atribusi lengkap ada di docs/ATRIBUSI.md pada repo.":"خطوط Hayyakum وReadex Pro وPlus Jakarta Sans مرخّصة برخصة SIL Open Font License 1.1. أيقونات Lucide (ISC/MIT)، وصور الخلفية من Unsplash. الإسناد الكامل في docs/ATRIBUSI.md في المستودع.",
-    "GitHub Releases · latest.json":"GitHub Releases · latest.json",
-    "Pemeriksaan hanya membaca manifest. Tidak ada yang diunduh atau dipasang tanpa klik kamu.":"الفحص يقرأ البيان فقط. لا يُنزَّل ولا يُثبَّت شيء دون نقرك.",
+    "Tekan Periksa Update untuk melihat apakah ada versi yang lebih baru. Tidak ada yang diunduh sebelum kamu menekan Unduh.":"اضغط «فحص التحديث» لمعرفة إن كان هناك إصدار أحدث. لا يُنزَّل شيء قبل أن تضغط «تنزيل».",
     "Periksa Update":"فحص التحديث","Unduh Versi Baru":"تنزيل الإصدار الجديد",
-    "Repo privat: aset rilis tidak bisa diunduh tanpa token, dan token tidak boleh ditanam di aplikasi. Jalur ini aktif begitu repo/rilis dibuka publik. Paket resmi ditandatangani kunci aplikasi dan diverifikasi sebelum dipasang.":"المستودع خاص: لا يمكن تنزيل أصول الإصدار دون رمز، ولا يجوز زرع الرمز في التطبيق. يعمل هذا المسار فور فتح المستودع أو الإصدار للعامة. تُوقَّع الحزمة الرسمية بمفتاح التطبيق ويُتحقق منها قبل التثبيت.",
-    "Memeriksa manifest rilis…":"جارٍ فحص بيان الإصدار…",
+    "Memeriksa versi terbaru…":"جارٍ فحص أحدث إصدار…",
     "+ Tambah Tujuan":"+ إضافة وجهة",
-    "Nama tujuan kamu isi sendiri, misalnya Radio Pondok atau Channel Kajian. Protokol mengikuti server yang dicolok: Icecast untuk AzuraCast dan server Icecast lain, RTMP untuk Telegram dan server RTMP lain. Shoutcast dan SRT belum aktif; pengaturannya bisa disimpan sebagai struktur.":"اكتب اسم الوجهة بنفسك، مثل راديو المعهد أو قناة الدرس. يتبع البروتوكول الخادم الموصول: Icecast لـAzuraCast وخوادم Icecast الأخرى، وRTMP لتيليغرام وخوادم RTMP الأخرى. Shoutcast وSRT غير مفعّلين بعد؛ يمكن حفظ إعداداتهما كبنية.",
+    "Beri nama bebas, misalnya Radio Pondok. Pilih protokol sesuai server: Icecast untuk AzuraCast, RTMP untuk Telegram. Shoutcast dan SRT belum bisa disiarkan, pengaturannya baru bisa disimpan.":"سمِّها بحرية، مثل راديو المعهد. اختر البروتوكول حسب الخادم: Icecast لـAzuraCast وRTMP لتيليغرام. Shoutcast وSRT لا يمكن بثّهما بعد، يمكن حفظ إعداداتهما فقط.",
     "Tujuan Baru":"وجهة جديدة","Ubah Tujuan":"تعديل الوجهة","Nama tujuan":"اسم الوجهة",
     "Mis. Radio Pondok":"مثال: راديو المعهد","Jenis protokol":"نوع البروتوكول",
     "Icecast (termasuk AzuraCast)":"Icecast (يشمل AzuraCast)",
     "RTMP (termasuk Telegram)":"RTMP (يشمل تيليغرام)",
     "Shoutcast (disiapkan)":"Shoutcast (مُهيّأ)","SRT (disiapkan)":"SRT (مُهيّأ)",
-    "Host server":"مضيف الخادم","Tanpa https://, dari informasi koneksi server stream kamu.":"دون https://، من معلومات اتصال خادم البثّ لديك.",
+    "Host server":"مضيف الخادم","Tanpa https://. Contoh: radio.pondok.id":"دون https://. مثال: radio.pondok.id",
     "Port":"المنفذ","Mount":"نقطة التركيب","Nama pengguna source/DJ":"اسم مستخدم المصدر/DJ",
     "Nama pengguna DJ":"اسم مستخدم DJ","Alamat server RTMP/SRT":"عنوان خادم RTMP/SRT",
-    "Dari sesi Live Stream channel atau panel server RTMP kamu, tanpa Stream Key.":"من جلسة البثّ المباشر للقناة أو لوحة خادم RTMP لديك، دون مفتاح البثّ.",
     "Poster channel":"ملصق القناة","Kosong memakai poster bawaan Kalam.":"الفارغ يستخدم ملصق كلام الافتراضي.",
     "Bitrate audio":"معدل بت الصوت","Kata sandi source / Stream Key":"كلمة مرور المصدر / مفتاح البثّ",
     "Diisi di sini, disimpan brankas sistem":"يُدخَل هنا ويُحفَظ في خزنة النظام",
-    "Kosongkan bila tidak mengganti rahasia tersimpan. Jangan pernah kirim lewat chat.":"اتركه فارغًا إن لم تغيّر السر المحفوظ. لا ترسله عبر المحادثة أبدًا.",
     "Saklar tujuan aktif":"مفتاح تفعيل الوجهة","Aktif":"نشط","Tidak aktif":"غير نشط",
-    "Minimum 32 kbps untuk koneksi sempit.":"الحدّ الأدنى 32 kbps للاتصال الضيّق.",
+    "32 kbps cukup untuk suara dan hemat kuota.":"32 kbps تكفي للصوت وتوفّر البيانات.",
     "Ikut disiarkan?":"هل تُبثّ مع البثّ؟",
     "Ya — disiarkan":"نعم — تُبثّ","Tidak — dilewati":"لا — تُتخطّى",
-    "Aktif berarti tujuan ikut disiarkan saat tombol siaran ditekan. Tidak aktif berarti tujuan tetap tersimpan, tetapi dilewati.":"نشط يعني أن الوجهة تُبثّ عند ضغط زرّ البثّ. غير نشط يعني أن الوجهة تبقى محفوظة لكن تُتخطّى.",
+    "Ya: ikut menyala saat siaran dimulai. Tidak: tersimpan, tetapi dilewati.":"نعم: تعمل عند بدء البثّ. لا: تبقى محفوظة لكن تُتخطّى.",
     "Ikut disiarkan:":"تُبثّ مع البثّ:","tidak — dilewati":"لا — تُتخطّى",
     "Simpan Tujuan":"حفظ الوجهة","Belum dimulai":"لم يبدأ بعد","Belum aktif":"غير مفعّل",
     "Menyambung ulang…":"جارٍ إعادة الاتصال…","Gagal":"فشل","Mulai Siaran":"ابدأ البثّ",
     "Ubah":"تعديل","Hapus":"حذف","Rahasia:":"السر:","tersimpan di brankas sistem":"محفوظ في خزنة النظام",
     "belum disimpan":"غير محفوظ بعد","Saklar aktif:":"المفتاح النشط:","ya":"نعم","tidak":"لا",
-    "Belum ada tujuan siaran. Tekan Tambah Tujuan, beri nama bebas, pilih protokol server yang kamu colok.":"لا وجهات بثّ بعد. اضغط «إضافة وجهة»، وسمِّها بحرية، واختر بروتوكول الخادم الذي توصله.",
-    "Belum ada tujuan. Tambah di pengaturan dengan nama bebas.":"لا وجهات بعد. أضفها في الإعدادات باسم حر.",
+    "Belum ada tujuan. Tekan + Tambah Tujuan untuk mulai.":"لا وجهات بعد. اضغط «+ إضافة وجهة» للبدء.",
+    "Belum ada tujuan. Tambahkan di Pengaturan.":"لا وجهات بعد. أضفها في الإعدادات.",
     "Siap dimulai":"جاهز للبدء","Tujuan aktif dimulai.":"بدأت الوجهات النشطة.",
     "Tujuan dihentikan.":"أُوقِفت الوجهة.","Poster disimpan.":"حُفِظ الملصق.",
-    "Rahasia tujuan disimpan brankas kredensial sistem di laptop ini dan tidak pernah ditampilkan lagi atau dikirim lewat chat.":"تُحفَظ أسرار الوجهات في خزنة بيانات النظام على هذا الحاسوب ولا تُعرَض مجددًا ولا تُرسَل عبر المحادثة.",
+    "Kata sandi dan Stream Key tersimpan di brankas sistem laptop ini dan tidak ditampilkan lagi.":"تُحفَظ كلمات المرور ومفاتيح البثّ في خزنة نظام هذا الحاسوب ولا تُعرَض مجددًا.",
     "Rekaman + tujuan Icecast/RTMP":"التسجيل + وجهات Icecast/RTMP",
     "Aplikasi dibuka. Rekaman lokal siap; tujuan siaran mengikuti pengaturanmu.":"فُتح التطبيق. التسجيل المحلي جاهز؛ وجهات البثّ تتبع إعداداتك.",
     "Pengaturan gagal dimuat:":"فشل تحميل الإعدادات:",
@@ -3836,7 +3823,6 @@
     "Potong awal dan akhir, fade, normalisasi":"قصّ البداية والنهاية، تلاشي، تطبيع",
     "Penanda bab tersimpan bersama rekaman":"علامات فصول محفوظة مع التسجيل",
     "Ekspor MP3 siap dibagikan":"تصدير MP3 جاهز للمشاركة",
-    "Jadwal belum berfungsi di tahap ini. Siaran dan rekaman tetap dimulai operator sendiri.":"المواعيد لا تعمل في هذه المرحلة. يبدأ المشغِّل البثّ والتسجيل بنفسه.",
     "+ Jadwal Kajian (belum berfungsi)":"+ موعد درس (لا يعمل بعد)",
     "Belum ada jadwal":"لا مواعيد بعد",
     "Fitur jadwal":"ميزة المواعيد","belum berfungsi":"لا تعمل بعد",
@@ -3853,7 +3839,6 @@
     "Putar ulang":"إعادة التشغيل","rekaman dari halaman Rekaman":"التسجيل من صفحة التسجيلات",
     "Siaran":"البثّ","ke tujuan Icecast dan RTMP yang aktif":"إلى وجهات Icecast وRTMP النشطة",
     "Pemutaran":"التشغيل","Putar langsung di Kalam":"التشغيل مباشرة في كلام",
-    "Tekan tombol putar pada rekaman, atau tombol putar di bar bawah untuk rekaman terpilih. Timer dan garis posisi mengikuti posisi putar sebenarnya.":"اضغط زرّ التشغيل على التسجيل، أو زرّ التشغيل في الشريط السفلي للتسجيل المحدد. يتبع المؤقِّت وخطّ الموضع موضع التشغيل الحقيقي.",
     "Klik baris rekaman untuk":"انقر صفّ التسجيل من أجل","memilih dan memutar":"التحديد والتشغيل",
     "Klik garis posisi di bar bawah untuk":"انقر خطّ الموضع في الشريط السفلي من أجل","melompat":"الانتقال",
     "Mengganti berkas":"تغيير الملف","menghentikan":"يوقف","putaran sebelumnya":"التشغيل السابق",
@@ -3870,7 +3855,7 @@
     "Pemutaran hanya di aplikasi Kalam. Berkas:":"التشغيل في تطبيق كلام فقط. الملف:",
     "Berkas tidak bisa diputar di aplikasi. Berkas tetap tersimpan:":"لا يمكن تشغيل الملف في التطبيق. يبقى الملف محفوظًا:",
     "Belum ada rekaman untuk diputar. Rekam dulu dari halaman Live & Rekam.":"لا تسجيلات للتشغيل. سجِّل أولًا من صفحة البثّ والتسجيل.",
-    "Belum ada penanda. Tekan Tandai saat kajian berjalan; penanda tampil di sini selama sesi ini.":"لا علامات بعد. اضغط «علامة» أثناء الدرس؛ تظهر العلامة هنا خلال هذه الجلسة.",
+    "Belum ada penanda. Tekan Tandai (M) saat kajian berjalan.":"لا علامات بعد. اضغط «علامة» (M) أثناء الدرس.",
     "Shoutcast (belum aktif)":"Shoutcast (غير مفعّل بعد)",
     "SRT (belum aktif)":"SRT (غير مفعّل بعد)",
     "Nama pengguna DJ":"اسم مستخدم DJ",
@@ -3878,7 +3863,6 @@
     "Alamat server SRT dari panel server kamu.":"عنوان خادم SRT من لوحة الخادم لديك.",
     "Pilih Berkas Poster":"اختر ملف الملصق",
     "Belum ada berkas dipilih":"لم يُختَر ملف بعد",
-    "Kosong memakai poster bawaan Kalam. PNG atau JPG.":"الفارغ يستخدم ملصق كلام الافتراضي. PNG أو JPG.",
     "Poster tersimpan. Pilih berkas lain untuk mengganti.":"حُفِظ الملصق. اختر ملفًا آخر للاستبدال.",
     "Ganti Poster":"استبدال الملصق","Hapus Poster":"حذف الملصق",
     "Pratinjau poster channel":"معاينة ملصق القناة",
@@ -3894,7 +3878,33 @@
     "Simpan Struktur (belum aktif)":"حفظ البنية (غير مفعّلة بعد)",
     "Belum aktif":"غير مفعّل بعد",
     "belum aktif di tahap ini. Pengaturan di bawah bisa disimpan sebagai struktur, tetapi tujuan ini belum bisa memulai siaran.":"غير مفعّل في هذه المرحلة. يمكن حفظ الإعدادات أدناه كبنية، لكن هذه الوجهة لا تستطيع بدء البثّ بعد.",
-    "belum aktif di tahap ini.":"غير مفعّل في هذه المرحلة."
+    "belum aktif di tahap ini.":"غير مفعّل في هذه المرحلة.",
+    "Kamu sudah memakai versi terbaru.":"أنت تستخدم أحدث إصدار.",
+    "Yang baru di versi ini:":"الجديد في هذا الإصدار:",
+    "Unduhan dibuka di browser, lalu pasang seperti biasa.":"يُفتح التنزيل في المتصفح، ثم ثبِّته كالمعتاد.",
+    "Tekan Unduh Versi Baru untuk mengunduhnya.":"اضغط «تنزيل الإصدار الجديد» لتنزيله.",
+    "Versi baru":"إصدار جديد",
+    "Perangkat terpilih":"الجهاز المحدد",
+    "Tersimpan di folder rekaman laptop ini, tanpa internet.":"يُحفَظ في مجلد تسجيلات هذا الحاسوب، دون إنترنت.",
+    "Pilih rekaman WAV, seret waveform untuk memilih potongan, lalu simpan hasilnya sebagai berkas baru.":"اختر تسجيل WAV، واسحب الموجة الصوتية لاختيار المقطع، ثم احفظ النتيجة ملفًا جديدًا.",
+    "Pilih rekaman WAV di atas, atau tekan Edit pada baris rekaman di arsip.":"اختر تسجيل WAV أعلاه، أو اضغط «تحرير» على صفّ التسجيل في الأرشيف.",
+    "Klik untuk memindah posisi putar. Seret untuk memilih potongan, seret garis hijau untuk menggeser batasnya.":"انقر لنقل موضع التشغيل. اسحب لاختيار المقطع، واسحب الخطّ الأخضر لتحريك حدوده.",
+    "Hasil potongan selalu berkas baru. Tag MP3 berisi judul, pemateri, tanggal, dan penanda bab.":"نتيجة القصّ دائمًا ملف جديد. وسوم MP3 تشمل العنوان والمحاضر والتاريخ وعلامات الفصول.",
+    "Jadwal otomatis belum tersedia. Rekaman dan siaran tetap kamu mulai sendiri.":"المواعيد التلقائية غير متاحة بعد. تبدأ التسجيل والبثّ بنفسك.",
+    "Fitur ini":"هذه الميزة","belum tersedia":"غير متاحة بعد",
+    "jadi tidak ada jadwal contoh. Kalam tidak akan memulai siaran sendiri.":"فلا مواعيد مثال. ولن يبدأ كلام البثّ وحده.",
+    "Nanti:":"لاحقًا:","pengingat jadwal yang kamu siapkan sendiri.":"تذكير بالمواعيد تجهّزه بنفسك.",
+    "Tombol Mulai selalu di tangan operator.":"زرّ البدء دائمًا بيد المشغِّل.",
+    "Rekaman berikutnya tersimpan di sini. Rekaman lama tidak dipindah, dan daftar Rekaman hanya menampilkan berkas di folder ini.":"يُحفَظ التسجيل التالي هنا. لا تُنقَل التسجيلات القديمة، وقائمة التسجيلات تعرض ملفات هذا المجلد فقط.",
+    "Atau pasang sendiri lewat PowerShell, atau letakkan ffmpeg.exe di samping kalam.exe:":"أو ثبِّته بنفسك عبر PowerShell، أو ضع ffmpeg.exe بجانب kalam.exe:",
+    "Dari sesi Live Stream atau panel server RTMP, tanpa Stream Key.":"من جلسة البثّ المباشر أو لوحة خادم RTMP، دون مفتاح البثّ.",
+    "Kosong = poster bawaan Kalam. Format PNG atau JPG.":"الفارغ = ملصق كلام الافتراضي. الصيغة PNG أو JPG.",
+    "Tulis di sini, tersimpan aman di sistem":"اكتبه هنا، يُحفَظ بأمان في النظام",
+    "Kosongkan bila tidak ingin mengganti yang tersimpan. Jangan kirim lewat chat.":"اتركه فارغًا إن لم ترد تغيير المحفوظ. لا ترسله عبر المحادثة.",
+    "Putar dari baris rekaman, atau dari bar bawah untuk rekaman terpilih.":"شغِّل من صفّ التسجيل، أو من الشريط السفلي للتسجيل المحدد.",
+    "Tekan Edit pada baris rekaman WAV untuk memotong dan ekspor MP3. Berkas asli tetap utuh.":"اضغط «تحرير» على صفّ تسجيل WAV للقصّ وتصدير MP3. يبقى الملف الأصلي كاملًا.",
+    "Colok mikrofon, cek meter, isi judul, lalu tekan Mulai Rekam Lokal.":"صِل الميكروفون، وتحقّق من العدّاد، واكتب العنوان، ثم اضغط «بدء التسجيل المحلي».",
+    "Rekaman lokal tetap jalan meski internet putus atau satu tujuan siaran terputus.":"يبقى التسجيل المحلي جاريًا حتى لو انقطع الإنترنت أو انقطعت وجهة بثّ."
 
   };
   var lang = "id";

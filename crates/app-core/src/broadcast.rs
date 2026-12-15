@@ -1809,11 +1809,11 @@ pub fn evaluate_manifest(
     manifest_text: &str,
 ) -> Result<UpdateCheck, String> {
     let manifest: UpdateManifest = serde_json::from_str(manifest_text)
-        .map_err(|e| format!("manifest update tidak terbaca: {e}"))?;
+        .map_err(|e| format!("data update tidak terbaca: {e}"))?;
     let current =
         parse_version(current_version).ok_or_else(|| "versi aplikasi tidak dikenal".to_string())?;
     let latest = parse_version(&manifest.version)
-        .ok_or_else(|| "versi di manifest update tidak dikenal".to_string())?;
+        .ok_or_else(|| "versi rilis tidak dikenal".to_string())?;
     let platform = manifest
         .platforms
         .get("windows-x86_64")
@@ -1837,7 +1837,7 @@ pub fn evaluate_manifest(
             download_url,
             has_signature,
             detail: format!(
-                "Versi baru {} tersedia. Tidak ada yang diunduh atau dipasang sampai kamu menekan tombol unduh.",
+                "Versi baru {} tersedia. Tekan Unduh Versi Baru untuk mengunduhnya.",
                 manifest.version
             ),
         })
@@ -1849,7 +1849,7 @@ pub fn evaluate_manifest(
             notes: manifest.notes,
             download_url: None,
             has_signature,
-            detail: "Kalam sudah versi terbaru.".to_string(),
+            detail: "Kamu sudah memakai versi terbaru.".to_string(),
         })
     }
 }
@@ -1886,7 +1886,7 @@ pub fn check_update(current_version: &str) -> UpdateCheck {
                 notes: None,
                 download_url: None,
                 has_signature: false,
-                detail: format!("manifest update gagal dibaca: {e}"),
+                detail: format!("data update gagal dibaca: {e}"),
             },
         },
         Err(ureq::Error::StatusCode(404)) => UpdateCheck {
@@ -1896,7 +1896,7 @@ pub fn check_update(current_version: &str) -> UpdateCheck {
             notes: None,
             download_url: None,
             has_signature: false,
-            detail: "Manifest update tidak ditemukan (404). Belum ada rilis berisi latest.json, jadi update belum bisa diperiksa dari aplikasi.".to_string(),
+            detail: "Belum ada rilis update yang bisa diperiksa dari aplikasi.".to_string(),
         },
         Err(e) => UpdateCheck {
             current_version: current_version.to_string(),
