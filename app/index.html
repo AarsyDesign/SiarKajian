@@ -92,8 +92,10 @@
   .brand{display:flex;align-items:center;gap:11px;padding:2px 6px 16px}
   .brand-mark{
     flex:none;display:grid;place-items:center;background:none;border:none;box-shadow:none;
-    font-family:var(--display);font-weight:700;font-size:27px;letter-spacing:0;white-space:nowrap;line-height:1.15;color:#d8b25a;padding:2px 0;
-    text-shadow:0 2px 14px rgba(216,178,90,.35);
+    font-family:var(--display);font-weight:700;font-size:22.5px;letter-spacing:0;white-space:nowrap;line-height:1.15;color:#F4F7F0;padding:2px 0;
+    /* tinta glyph Hayyakum melebar ke kiri dari lebar resminya; geser kanan agar tengah visual */
+    transform:translateX(.85px);
+    text-shadow:0 2px 14px rgba(244,247,240,.28);
   }
   .brand h1{font-family:"Plus Jakarta Sans",sans-serif;font-size:19px;font-weight:700;letter-spacing:.06em;line-height:1.1}
   .brand small{display:block;font-size:11px;color:var(--muted);font-weight:500;margin-top:2px}
@@ -392,8 +394,8 @@
   .sidebar{position:fixed;left:18px;top:50%;transform:translateY(-50%);z-index:40;
     width:76px;max-height:calc(100vh - 36px);padding:16px 10px 12px;align-items:center;
     border-radius:24px}
-  .brand{padding:0 0 14px;justify-content:center}
-  .brand h1,.brand small{display:none}
+  .brand{padding:0 0 14px;justify-content:center;gap:0;width:100%}
+  .brand-text{display:none}
   .nav-capsule{width:100%;padding:7px;border-radius:19px}
   .nav-indicator{left:7px;right:7px;top:7px}
   .nav-item{justify-content:center;padding:13px 0;font-size:0;gap:0}
@@ -512,7 +514,7 @@
   <aside class="sidebar glass">
     <div class="brand" data-tip="Kalam" role="img" aria-label="Kalam">
       <div class="brand-mark" lang="ar" dir="rtl" aria-hidden="true">كلام</div>
-      <div><h1>KALAM</h1><small>Operator kajian pondok</small></div>
+      <div class="brand-text"><h1>KALAM</h1><small>Operator kajian pondok</small></div>
     </div>
     <nav class="nav-capsule" id="nav"><span class="nav-indicator" id="nav-indicator"></span>
       <button class="nav-item active" data-page="live" data-tip="Live & Rekam" aria-label="Live & Rekam">

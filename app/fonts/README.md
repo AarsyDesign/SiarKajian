@@ -1,7 +1,7 @@
 # Font Kalam
 
 - `hayyakum-bold.woff2` dan `hayyakum-medium.woff2` — logo كلام
-  (Bold, emas seamless transparan di dock), judul bahasa Arab, dan
+  (Bold, putih lembut seamless transparan di dock), judul bahasa Arab, dan
   tombol khusus. Font **Hayyakum Allah Taweel** karya Fahd Al Fraikh
   & Abdullah Othman, dimodifikasi Ahmed Alaa Elgharib (ALMASBAK Type
   Foundry). Copyright 2026 Ministry of Media; Copyright © 2026 Ahmed

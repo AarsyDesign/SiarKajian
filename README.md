@@ -6,7 +6,7 @@ Icecast lain, RTMP multi-stream untuk Telegram/server RTMP lain,
 struktur Shoutcast/SRT disiapkan) — tanpa berpindah aplikasi.
 
 > Nama resmi sejak 15 Desember 2026: **Kalam** (sebelumnya SiarKajian).
-> Logo كلام memakai font Hayyakum Allah Taweel (Bold), emas seamless
+> Logo كلام memakai font Hayyakum Allah Taweel (Bold), putih lembut seamless
 > transparan di dock dan berlatar hijau zamrud pada ikon aplikasi;
 > berlisensi SIL Open Font License 1.1, teks lisensi dan pemberitahuan
 > copyright ada di app/fonts/OFL-Hayyakum.txt. Judul Arab dan tombol
