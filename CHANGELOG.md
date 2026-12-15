@@ -65,6 +65,8 @@ tanggalnya, dan catatan rilis GitHub diambil dari bagian tersebut.
   dan classy, kontrol tidak lagi putih.
 - Panel **Tentang** dipindah ke kolom kanan halaman Pengaturan, di
   bawah panel Keamanan, supaya kolom pengaturan lebih seimbang.
+  Atribusi di bawahnya dibuat singkat, dan ditambah ajakan hangat
+  untuk ikut berkontribusi dengan tombol ke panduan kontribusi.
 - Copywriting semua panel dirapikan: kalimat ringkas tanpa jargon,
   panel Update Aplikasi satu kalimat jelas, catatan rilis tidak
   mengulang nomor versi.

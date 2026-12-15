@@ -636,7 +636,11 @@
   .about-tagline{font-size:15px;color:var(--lime);font-weight:700;letter-spacing:.01em;margin-top:14px}
   .about-badge{margin-inline-start:auto;flex:none;font-size:11.5px;font-weight:700;letter-spacing:.05em;color:var(--lime);border:1px solid rgba(181,217,126,.35);border-radius:999px;padding:5px 11px;background:var(--lime-dim);white-space:nowrap}
   .about-desc{font-size:14px;color:var(--muted);line-height:1.6;margin-top:12px}
-  .about-license{font-size:12.5px;color:var(--muted);line-height:1.65;margin-top:14px;padding-top:12px;border-top:1px solid rgba(238,246,238,.07)}
+  .about-contrib{margin-top:16px;padding:14px;border:1px solid rgba(181,217,126,.22);border-radius:14px;background:rgba(181,217,126,.06)}
+  .about-contrib h4{font-size:14.5px;font-weight:750;color:#F4F7F0;line-height:1.35}
+  .about-contrib p{font-size:13.5px;color:var(--muted);line-height:1.65;margin-top:6px}
+  .about-contrib .btn{margin-top:12px;width:100%}
+  .about-license{font-size:11.5px;color:var(--muted);line-height:1.6;margin-top:12px}
   /* panel Tentang di kolom kanan, di bawah Keamanan */
   .about-card .about-head{flex-wrap:wrap;gap:10px 12px}
   .about-card .about-mark{font-size:30px}
@@ -1709,7 +1713,12 @@
           <button class="btn" id="btn-about-repo">Repo GitHub</button>
           <button class="btn" id="btn-about-releases">Rilis Terbaru</button>
         </div>
-        <p class="about-license">Font Hayyakum, Readex Pro, dan Plus Jakarta Sans berlisensi SIL Open Font License 1.1. Ikon Lucide (ISC/MIT), foto latar dari Unsplash. Atribusi lengkap ada di docs/ATRIBUSI.md pada repo.</p>
+        <div class="about-contrib">
+          <h4>Ikut membangun Kalam?</h4>
+          <p>Kalam terbuka untuk kontribusi. Operator kajian, pengembang, penerjemah, dan penguji dipersilakan ikut — laporan bug, usulan, dan perbaikan kecil pun sangat berarti. Mulai dari panduan kontribusi, kami senang menyambutmu.</p>
+          <button class="btn lime" id="btn-about-contributing">Panduan Kontribusi</button>
+        </div>
+        <p class="about-license">Font OFL 1.1 · Ikon Lucide · Foto Unsplash. Atribusi lengkap di docs/ATRIBUSI.md.</p>
       </div>
     </div>
   </aside>
@@ -3662,6 +3671,9 @@
   $("#btn-about-releases").addEventListener("click", function(){
     window.open("https://github.com/AarsyDesign/kalam/releases/latest", "_blank", "noopener");
   });
+  $("#btn-about-contributing").addEventListener("click", function(){
+    window.open("https://github.com/AarsyDesign/kalam/blob/main/CONTRIBUTING.md", "_blank", "noopener");
+  });
 
   /* status cabang berkala */
   setInterval(function(){
@@ -3989,7 +4001,10 @@
     "Update Aplikasi":"تحديث التطبيق","Versi Kalam":"إصدار كلام",
     "Pengembang":"المطوِّر","Lisensi":"الترخيص","Repo GitHub":"مستودع GitHub","Rilis Terbaru":"أحدث إصدار",
     "Aplikasi operator kajian untuk Windows: rekaman lokal selalu jalan, siaran Icecast dan RTMP berjalan sebagai cabang terpisah.":"تطبيق مشغِّل دروس لنظام Windows: التسجيل المحلي يعمل دائمًا، وبثّ Icecast وRTMP يعملان كفرعين منفصلين.",
-    "Font Hayyakum, Readex Pro, dan Plus Jakarta Sans berlisensi SIL Open Font License 1.1. Ikon Lucide (ISC/MIT), foto latar dari Unsplash. Atribusi lengkap ada di docs/ATRIBUSI.md pada repo.":"خطوط Hayyakum وReadex Pro وPlus Jakarta Sans مرخّصة برخصة SIL Open Font License 1.1. أيقونات Lucide (ISC/MIT)، وصور الخلفية من Unsplash. الإسناد الكامل في docs/ATRIBUSI.md في المستودع.",
+    "Ikut membangun Kalam?":"هل تشارك في بناء كلام؟",
+    "Kalam terbuka untuk kontribusi. Operator kajian, pengembang, penerjemah, dan penguji dipersilakan ikut — laporan bug, usulan, dan perbaikan kecil pun sangat berarti. Mulai dari panduan kontribusi, kami senang menyambutmu.":"كلام مفتوح للمساهمة. نرحّب بمشغِّلي الدروس والمطوِّرين والمترجمين والمختبِرين — تقارير الأخطاء والاقتراحات والإصلاحات الصغيرة تعني الكثير. ابدأ من دليل المساهمة، ويسعدنا استقبالك.",
+    "Panduan Kontribusi":"دليل المساهمة",
+    "Font OFL 1.1 · Ikon Lucide · Foto Unsplash. Atribusi lengkap di docs/ATRIBUSI.md.":"خطوط OFL 1.1 · أيقونات Lucide · صور Unsplash. الإسناد الكامل في docs/ATRIBUSI.md.",
     "Tekan Periksa Update untuk melihat apakah ada versi yang lebih baru. Tidak ada yang diunduh sebelum kamu menekan Unduh.":"اضغط «فحص التحديث» لمعرفة إن كان هناك إصدار أحدث. لا يُنزَّل شيء قبل أن تضغط «تنزيل».",
     "Periksa Update":"فحص التحديث","Unduh Versi Baru":"تنزيل الإصدار الجديد",
     "Memeriksa versi terbaru…":"جارٍ فحص أحدث إصدار…",
