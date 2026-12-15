@@ -66,7 +66,7 @@
 
   /* label teknis gaya Cyberpunk, diambil sedikit */
   .tag{
-    font-family:var(--mono);font-size:10.5px;font-weight:600;
+    font-family:var(--mono);font-size:12px;font-weight:600;
     letter-spacing:.22em;text-transform:uppercase;color:var(--muted);
     display:flex;align-items:center;gap:8px;white-space:nowrap;
   }
@@ -95,7 +95,7 @@
     text-shadow:0 2px 14px rgba(244,247,240,.28);
   }
   .brand h1{font-family:"Plus Jakarta Sans",sans-serif;font-size:19px;font-weight:700;letter-spacing:.06em;line-height:1.1}
-  .brand small{display:block;font-size:11px;color:var(--muted);font-weight:500;margin-top:2px}
+  .brand small{display:block;font-size:12.5px;color:var(--muted);font-weight:500;margin-top:2px}
   .nav-capsule{
     background:rgba(10,16,12,.34);border:1px solid rgba(238,246,238,.07);
     border-radius:20px;padding:8px;display:flex;flex-direction:column;gap:4px;
@@ -104,7 +104,7 @@
   .nav-item{
     display:flex;align-items:center;gap:11px;width:100%;text-align:left;cursor:pointer;
     background:transparent;border:1px solid transparent;border-radius:14px;
-    padding:11px 12px;color:var(--muted);font:600 13.5px var(--sans);
+    padding:11px 12px;color:var(--muted);font:600 15px var(--sans);
     transition:background .18s,color .18s;
   }
   .nav-item svg{flex:none;opacity:.85}
@@ -116,12 +116,12 @@
   }
   .nav-item.active svg{color:var(--lime);opacity:1}
   .nav-badge{
-    margin-left:auto;font:700 10.5px var(--mono);color:#16210f;background:var(--lime);
+    margin-left:auto;font:700 12px var(--mono);color:#16210f;background:var(--lime);
     border-radius:99px;padding:2px 7px;
   }
   .side-status{margin-top:auto;padding:12px 12px 4px}
-  .side-status .row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);padding:4.5px 0}
-  .side-status .row b{margin-left:auto;font-size:11.5px;color:var(--ink);font-weight:650}
+  .side-status .row{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);padding:4.5px 0}
+  .side-status .row b{margin-left:auto;font-size:13px;color:var(--ink);font-weight:650}
   .dot{width:8px;height:8px;border-radius:50%;background:#5c6d5e;flex:none}
   .dot.on{background:var(--lime);box-shadow:0 0 8px rgba(181,217,126,.55)}
   .dot.rec{background:var(--red);box-shadow:0 0 8px rgba(224,85,72,.55)}
@@ -133,13 +133,13 @@
   .page.on{display:flex}
   .page-head{display:flex;align-items:flex-end;gap:16px;padding:4px 4px 0}
   .page-head h2{font-size:27px;font-weight:780;letter-spacing:-.01em;line-height:1.08}
-  .page-head p{color:var(--muted);font-size:13px;margin-top:5px}
+  .page-head p{color:var(--muted);font-size:14.5px;margin-top:5px}
   .head-actions{margin-left:auto;display:flex;gap:9px;align-items:center}
 
   .btn{
     cursor:pointer;border:1px solid var(--edge);color:var(--ink);
     background:rgba(238,246,238,.06);border-radius:11px;
-    font:650 13px var(--sans);padding:10px 16px;
+    font:650 14.5px var(--sans);padding:10px 16px;
     backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
     transition:background .18s,border-color .18s;
   }
@@ -155,10 +155,10 @@
     width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:none;
     background:rgba(238,246,238,.07);border:1px solid rgba(238,246,238,.10);color:var(--muted);
   }
-  .branch h3{font-size:15px;font-weight:720}
-  .branch .b-sub{font-size:11.5px;color:var(--faint);margin-top:1px}
-  .b-state{margin-top:13px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}
-  .b-detail{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.45}
+  .branch h3{font-size:16px;font-weight:720}
+  .branch .b-sub{font-size:13px;color:var(--faint);margin-top:1px}
+  .b-state{margin-top:13px;display:flex;align-items:center;gap:8px;font-size:15.5px;font-weight:700}
+  .b-detail{font-size:13.5px;color:var(--muted);margin-top:4px;line-height:1.45}
   .state-ready{color:var(--lime)} .state-wait{color:var(--amber)}
   .state-live{color:var(--lime)} .state-rec{color:#f08a7e} .state-off{color:var(--faint)}
 
@@ -169,8 +169,8 @@
     width:32px;height:32px;border-radius:10px;display:grid;place-items:center;
     background:rgba(238,246,238,.06);border:1px solid rgba(238,246,238,.10);color:var(--muted);
   }
-  .flow .node b{font-size:13px;font-weight:700;display:block;line-height:1.15}
-  .flow .node small{font-size:11px;color:var(--faint)}
+  .flow .node b{font-size:14.5px;font-weight:700;display:block;line-height:1.15}
+  .flow .node small{font-size:12.5px;color:var(--faint)}
   .flow .wire{flex:1;height:1px;margin:0 12px;position:relative;
     background:linear-gradient(90deg,rgba(181,217,126,.08),rgba(181,217,126,.4),rgba(181,217,126,.08))}
   .flow .wire::after{content:"";position:absolute;right:-1px;top:-2.5px;
@@ -181,14 +181,14 @@
   .field label{display:block;margin-bottom:8px}
   .field input{
     width:100%;background:rgba(8,13,10,.38);border:1px solid rgba(238,246,238,.12);
-    border-radius:11px;color:var(--ink);font:600 15px var(--sans);padding:12px 14px;outline:none;
+    border-radius:11px;color:var(--ink);font:600 16px var(--sans);padding:12px 14px;outline:none;
   }
   .field input:focus{border-color:rgba(181,217,126,.5)}
   .speaker-name{font-size:21px;font-weight:780;letter-spacing:.005em}
-  .file-line{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:10px;word-break:break-all}
+  .file-line{font-family:var(--mono);font-size:13.5px;color:var(--muted);margin-top:10px;word-break:break-all}
   .file-line b{color:var(--lime);font-weight:600}
   .switches{display:flex;flex-direction:column;gap:9px;margin-top:16px}
-  .switch-row{display:flex;align-items:center;gap:11px;font-size:13.5px;font-weight:600;color:var(--ink)}
+  .switch-row{display:flex;align-items:center;gap:11px;font-size:15px;font-weight:600;color:var(--ink)}
   .switch-row small{color:var(--faint);font-weight:500}
   .switch{margin-left:auto;width:46px;height:26px;border-radius:99px;cursor:pointer;flex:none;position:relative;
     background:rgba(238,246,238,.13);border:1px solid rgba(238,246,238,.14);transition:background .2s}
@@ -199,10 +199,10 @@
 
   .meter-head{display:flex;align-items:baseline;gap:14px}
   .meter-db{margin-left:auto;font-size:30px;font-weight:780;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-  .meter-db small{font-size:12px;color:var(--muted);font-weight:600}
-  .meter-peak{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+  .meter-db small{font-size:13.5px;color:var(--muted);font-weight:600}
+  .meter-peak{font-family:var(--mono);font-size:13px;color:var(--muted)}
   .clip{
-    font:700 10.5px var(--mono);letter-spacing:.14em;color:#5c6d5e;
+    font:700 12px var(--mono);letter-spacing:.14em;color:#5c6d5e;
     border:1px solid rgba(238,246,238,.14);border-radius:6px;padding:3px 8px;
   }
   .clip.hot{color:#fff;background:var(--red);border-color:var(--red)}
@@ -211,10 +211,10 @@
   .segments i.lit{background:linear-gradient(180deg,#cfe6a4,#9cc46c)}
   .segments i.lit.warn{background:linear-gradient(180deg,#f0c98c,#dd9c4e)}
   .segments i.lit.hot{background:linear-gradient(180deg,#f0927f,#d94f3f)}
-  .scale{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--faint);margin-top:7px}
+  .scale{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11.5px;color:var(--faint);margin-top:7px}
   .gain-row{display:flex;align-items:center;gap:14px;margin-top:18px}
   .gain-row input[type=range]{flex:1;accent-color:var(--lime);height:4px;cursor:pointer}
-  .gain-val{font-family:var(--mono);font-size:12px;color:var(--muted);min-width:52px;text-align:right}
+  .gain-val{font-family:var(--mono);font-size:13.5px;color:var(--muted);min-width:52px;text-align:right}
 
   .start-wrap{display:flex;gap:12px;margin-top:20px}
   .btn-start{
@@ -235,7 +235,7 @@
   .btn-start.stop .rec-dot{background:#fff;border-radius:3px}
   .btn-mark{
     cursor:pointer;border:1px solid var(--edge);color:var(--ink);border-radius:12px;
-    background:rgba(238,246,238,.06);font:700 14px var(--sans);padding:0 22px;
+    background:rgba(238,246,238,.06);font:700 15.5px var(--sans);padding:0 22px;
     backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
   }
   .btn-mark:hover{background:rgba(238,246,238,.11)}
@@ -244,25 +244,25 @@
   .rail-page{display:none;height:100%;flex-direction:column;gap:14px}
   .rail-page.on{display:flex}
   .rail-card{padding:16px 18px}
-  .rail-card h3{font-size:14.5px;font-weight:730;margin-top:9px}
-  .rail-card p{font-size:12.5px;color:var(--muted);line-height:1.55;margin-top:5px}
-  .kv{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;padding:6px 0;border-bottom:1px solid rgba(238,246,238,.06)}
+  .rail-card h3{font-size:16px;font-weight:730;margin-top:9px}
+  .rail-card p{font-size:14px;color:var(--muted);line-height:1.55;margin-top:5px}
+  .kv{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:6px 0;border-bottom:1px solid rgba(238,246,238,.06)}
   .kv:last-child{border-bottom:none}
   .kv span{color:var(--faint)} .kv b{font-weight:650;text-align:right}
   .log{flex:1;min-height:0;display:flex;flex-direction:column;padding:16px 18px}
   .log-list{margin-top:12px;overflow:hidden;display:flex;flex-direction:column;gap:10px}
-  .log-item{display:flex;gap:10px;font-size:12.5px;line-height:1.45;color:var(--muted)}
-  .log-item time{font-family:var(--mono);font-size:11px;color:var(--lime);flex:none;padding-top:1px}
+  .log-item{display:flex;gap:10px;font-size:14px;line-height:1.45;color:var(--muted)}
+  .log-item time{font-family:var(--mono);font-size:12.5px;color:var(--lime);flex:none;padding-top:1px}
   .log-item b{color:var(--ink);font-weight:650}
 
   /* bar bawah */
   .timer-block{min-width:210px}
   .timer{font-size:42px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.01em;line-height:1}
   .timer small{font-size:16px;color:var(--muted);font-weight:650;vertical-align:baseline;margin-left:2px}
-  .bottom-meta{font-size:12.5px;color:var(--muted);line-height:1.55;min-width:0;width:385px;flex:none}
+  .bottom-meta{font-size:14px;color:var(--muted);line-height:1.55;min-width:0;width:385px;flex:none}
   .bottom-meta>div:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .bottom-meta b{color:var(--ink);font-weight:650}
-  .bottom-meta .mono{font-family:var(--mono);font-size:11.5px}
+  .bottom-meta .mono{font-family:var(--mono);font-size:13px}
   .transport{margin-left:auto;display:flex;align-items:center;gap:10px}
   .t-btn{
     width:44px;height:44px;border-radius:50%;cursor:pointer;display:grid;place-items:center;
@@ -358,7 +358,7 @@
     background:linear-gradient(90deg,#9cc46c,#cfe6a4);transition:width .25s linear}
   /* toast + modal + tooltip */
   .toast-wrap{position:fixed;right:22px;bottom:122px;z-index:60;display:flex;flex-direction:column;gap:10px;align-items:flex-end}
-  .toast{padding:13px 17px;border-radius:14px;font-size:13.5px;font-weight:650;max-width:340px;
+  .toast{padding:13px 17px;border-radius:14px;font-size:15px;font-weight:650;max-width:340px;
     background:linear-gradient(165deg,rgba(40,58,44,.72),rgba(22,34,26,.66));
     border:1px solid rgba(181,217,126,.35);color:var(--ink);
     box-shadow:0 16px 38px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.12);
@@ -372,13 +372,13 @@
   .modal-card{width:min(440px,92vw);padding:26px 28px;border-radius:20px;animation:modalin .4s cubic-bezier(.25,1.15,.4,1)}
   @keyframes modalin{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
   .modal-card h3{font-size:20px;font-weight:780;margin-top:10px}
-  .modal-card p{color:var(--muted);font-size:13.5px;line-height:1.65;margin-top:8px}
+  .modal-card p{color:var(--muted);font-size:15px;line-height:1.65;margin-top:8px}
   .export-bar{height:9px;border-radius:99px;background:rgba(238,246,238,.12);overflow:hidden;margin-top:18px}
   .export-bar i{display:block;height:100%;width:0;border-radius:99px;
     background:linear-gradient(90deg,#9cc46c,#d8ecae);transition:width .2s linear}
   [data-tip]{position:relative}
   [data-tip]::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 9px);left:50%;
-    transform:translate(-50%,4px);white-space:nowrap;font:600 11.5px var(--sans);color:var(--ink);
+    transform:translate(-50%,4px);white-space:nowrap;font:600 13px var(--sans);color:var(--ink);
     background:rgba(18,28,21,.88);border:1px solid rgba(238,246,238,.16);border-radius:9px;padding:6px 10px;
     opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;
     backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
@@ -397,7 +397,7 @@
   .nav-indicator{left:7px;right:7px;top:7px}
   .nav-item{justify-content:center;padding:13px 0;font-size:0;gap:0}
   .nav-item svg{width:21px;height:21px}
-  .nav-badge{position:absolute;top:4px;right:4px;margin:0;font-size:9px;padding:1px 5px}
+  .nav-badge{position:absolute;top:4px;right:4px;margin:0;font-size:10px;padding:1px 5px}
   .side-status{margin-top:16px;padding:12px 0 2px;width:100%}
   .side-status .tag{display:none}
   .side-status .row{justify-content:center;font-size:0;padding:6px 0}
@@ -406,16 +406,16 @@
   .side-foot{width:100%;margin-top:12px;padding-top:10px}
   .sidebar [data-tip]::after{left:calc(100% + 16px);bottom:auto;top:50%;transform:translate(4px,-50%)}
   .sidebar [data-tip]:hover::after,.sidebar [data-tip]:focus-visible::after{transform:translate(0,-50%)}
-  .clock{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+  .clock{font-family:var(--mono);font-size:13px;color:var(--muted)}
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.001s !important;animation-iteration-count:1 !important;transition-duration:.001s !important}
     .bg{animation:none}
   }
 
-  .mock-label{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--faint);text-transform:uppercase;text-align:right;line-height:1.6}
+  .mock-label{font-family:var(--mono);font-size:11.5px;letter-spacing:.12em;color:var(--faint);text-transform:uppercase;text-align:right;line-height:1.6}
 
   /* ---------- bahasa Arab: kanan-ke-kiri ---------- */
-  .lang-toggle{flex-direction:column;gap:3px !important;font-size:11px !important;padding:10px 0 !important}
+  .lang-toggle{flex-direction:column;gap:3px !important;font-size:12.5px !important;padding:10px 0 !important}
   .lang-toggle span{font-family:"Readex Pro",var(--sans);font-weight:650}
   html[dir="rtl"] body{font-family:"Readex Pro","Plus Jakarta Sans",sans-serif}
   html[dir="rtl"] .tag,html[dir="rtl"] .clip,html[dir="rtl"] .status-chip,html[dir="rtl"] .mock-label{letter-spacing:0}
@@ -449,30 +449,30 @@
   .settings-grid{display:grid;grid-template-columns:1fr 1.25fr;gap:14px;align-items:start}
   .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
   .form-grid .full{grid-column:1/-1}
-  .form-field label{display:block;font-size:12px;font-weight:650;color:var(--muted);margin-bottom:6px}
+  .form-field label{display:block;font-size:13.5px;font-weight:650;color:var(--muted);margin-bottom:6px}
   .form-field input,.form-field select{width:100%;background:rgba(8,13,10,.42);
     border:1px solid rgba(238,246,238,.13);border-radius:11px;color:var(--ink);
-    font:600 14px var(--sans);padding:11px 13px;outline:none}
+    font:600 15.5px var(--sans);padding:11px 13px;outline:none}
   .form-field input:focus,.form-field select:focus{border-color:rgba(181,217,126,.55)}
-  .form-field small{display:block;color:var(--faint);font-size:11.5px;line-height:1.5;margin-top:5px}
+  .form-field small{display:block;color:var(--faint);font-size:13px;line-height:1.5;margin-top:5px}
   .dest-list{display:flex;flex-direction:column;gap:10px;margin-top:14px}
   .dest-card{border:1px solid rgba(238,246,238,.10);border-radius:14px;padding:13px 15px;
     background:rgba(8,13,10,.30)}
   .dest-card .dest-head{display:flex;align-items:center;gap:10px}
-  .dest-card b{font-size:15px}
-  .proto-chip{font:700 10.5px var(--mono);letter-spacing:.08em;padding:3px 9px;border-radius:99px;
+  .dest-card b{font-size:16px}
+  .proto-chip{font:700 12px var(--mono);letter-spacing:.08em;padding:3px 9px;border-radius:99px;
     border:1px solid rgba(181,217,126,.4);color:var(--lime)}
   .proto-chip.soon{border-color:rgba(226,168,92,.45);color:var(--amber)}
-  .dest-card .dest-meta{font-size:12.5px;color:var(--muted);line-height:1.55;margin-top:6px;word-break:break-word}
+  .dest-card .dest-meta{font-size:14px;color:var(--muted);line-height:1.55;margin-top:6px;word-break:break-word}
   .dest-actions{display:flex;gap:8px;margin-top:11px;flex-wrap:wrap}
-  .dest-actions .btn{padding:8px 13px;font-size:12.5px}
-  .empty-note{font-size:13px;color:var(--muted);line-height:1.6;padding:14px;
+  .dest-actions .btn{padding:8px 13px;font-size:14px}
+  .empty-note{font-size:14.5px;color:var(--muted);line-height:1.6;padding:14px;
     border:1px dashed rgba(238,246,238,.16);border-radius:14px;margin-top:14px}
-  .mono-box{font-family:var(--mono);font-size:12px;background:rgba(8,13,10,.5);
+  .mono-box{font-family:var(--mono);font-size:13.5px;background:rgba(8,13,10,.5);
     border:1px solid rgba(238,246,238,.12);border-radius:10px;padding:10px 12px;
     direction:ltr;text-align:left;word-break:break-all}
   .branch .b-actions{margin-top:12px}
-  .branch .b-actions .btn{padding:8px 13px;font-size:12.5px}
+  .branch .b-actions .btn{padding:8px 13px;font-size:14px}
   @media (max-height:780px){
     .page{gap:10px}
     .page-head h2{font-size:23px}
@@ -490,10 +490,37 @@
   @media (max-height:760px){
     .flow{display:none}
     .session>div:last-child{display:none}
+    .branch .b-detail{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .switches{margin-top:10px}
+    .start-wrap{margin-top:14px}
+    .gain-row{margin-top:12px}
+    .segments{margin-top:10px}
+  }
+  @media (max-height:700px){
+    .page-head p{display:none}
+    .branch{padding:10px 13px}
+    .branch .b-detail{display:none}
+    .branch .b-actions{margin-top:8px}
+    .session{padding:12px 15px}
+    .field input{padding:9px 12px}
+    #speaker-input{padding:9px 13px !important}
+    .file-line{margin-top:6px}
   }
   @media (max-width:1180px){
     .settings-grid{grid-template-columns:1fr}
     .branch-row{grid-template-columns:1fr 1fr 1fr}
+    .mock-label{display:none}
+    .bottom-meta{width:auto;flex:1}
+    .bottombar{gap:16px}
+    .timer-block{min-width:180px}
+    .transport{flex:none}
+    .branch{padding:12px 13px}
+    .b-icon{width:31px;height:31px}
+    .meter-head{gap:8px;flex-wrap:nowrap}
+    .meter-db{font-size:24px;white-space:nowrap}
+    .clip{display:none}
+    .gain-val{min-width:44px}
+    .session{gap:16px}
   }
 </style>
 </head>
@@ -636,7 +663,7 @@
           <div style="margin-top:22px">
             <div class="tag">[ <b>Penanda Sesi</b> ]</div>
             <div id="session-marks" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:11px">
-              <span style="font-size:12.5px;color:var(--faint)">Belum ada penanda. Tekan Tandai saat kajian berjalan, penanda muncul di sini dan di editor.</span>
+              <span style="font-size:14px;color:var(--faint)">Belum ada penanda. Tekan Tandai saat kajian berjalan, penanda muncul di sini dan di editor.</span>
             </div>
           </div>
         </div>
@@ -658,7 +685,7 @@
             <button class="btn-start" id="btn-start"><span class="rec-dot"></span><span id="btn-start-text">Mulai Rekam Lokal</span></button>
             <button class="btn-mark" id="btn-mark" data-tip="Tandai bab (M)">Tandai</button>
           </div>
-          <p style="font-size:12.5px;color:var(--muted);line-height:1.6;margin-top:16px">
+          <p style="font-size:14px;color:var(--muted);line-height:1.6;margin-top:16px">
             Rekaman WAV lokal berjalan di laptop ini dan tidak tergantung internet.
             Tujuan Icecast dan RTMP berjalan sebagai cabang sendiri; satu tujuan putus tidak menghentikan rekaman dan tujuan lain.
           </p>
@@ -687,7 +714,7 @@
         <div style="display:flex;align-items:baseline;gap:14px">
           <span class="tag">[ <b>Waveform</b> ]</span>
           <b style="font-size:16px">Keutamaan Kalimat yang Baik</b>
-          <span style="color:var(--faint);font-size:12.5px">WAV 48 kHz · 42:18</span>
+          <span style="color:var(--faint);font-size:14px">WAV 48 kHz · 42:18</span>
           <span class="meter-peak" style="margin-left:auto">−14,2 LUFS</span>
         </div>
         <div id="wave-wrap" style="position:relative;margin-top:18px;flex:1;min-height:170px;border-radius:12px;background:rgba(8,12,10,.36);border:1px solid rgba(238,246,238,.08);overflow:hidden">
@@ -707,7 +734,7 @@
           <button class="t-btn" aria-label="Mundur"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.971 4.285A2 2 0 0 1 21 6v12a2 2 0 0 1-3.029 1.715l-9.997-5.998a2 2 0 0 1-.003-3.432z" /> <path d="M3 20V4" /></svg></button>
           <button class="t-btn main" id="editor-play" aria-label="Putar" data-tip="Putar / jeda (Spasi)"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
           <button class="t-btn" aria-label="Maju"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4v16" /> <path d="M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z" /></svg></button>
-          <span style="font-family:var(--mono);font-size:12.5px;color:var(--muted)"><b id="editor-time" style="color:var(--ink)">02:57</b> / 42:18</span>
+          <span style="font-family:var(--mono);font-size:14px;color:var(--muted)"><b id="editor-time" style="color:var(--ink)">02:57</b> / 42:18</span>
           <div style="margin-left:auto;display:flex;gap:9px">
             <button class="btn tool-btn" data-tool="Potong">Potong</button>
             <button class="btn tool-btn" data-tool="Fade">Fade</button>
@@ -737,14 +764,14 @@
         </div>
         <div class="head-actions">
           <input id="search" placeholder="Cari judul atau pemateri…" autocomplete="off"
-            style="background:rgba(8,13,10,.38);border:1px solid rgba(238,246,238,.12);border-radius:11px;color:var(--ink);font:600 13.5px var(--sans);padding:11px 15px;outline:none;width:250px">
+            style="background:rgba(8,13,10,.38);border:1px solid rgba(238,246,238,.12);border-radius:11px;color:var(--ink);font:600 15px var(--sans);padding:11px 15px;outline:none;width:250px">
         </div>
       </div>
       <div style="display:flex;gap:9px;align-items:center">
         <button class="btn filter-chip on" data-filter="all" style="padding:8px 15px">Semua</button>
         <button class="btn filter-chip" data-filter="MP3 SIAP" style="padding:8px 15px">MP3 Siap</button>
         <button class="btn filter-chip" data-filter="DRAF" style="padding:8px 15px">Draf</button>
-        <span style="margin-left:auto;font-size:12.5px;color:var(--muted)" id="rec-count"></span>
+        <span style="margin-left:auto;font-size:14px;color:var(--muted)" id="rec-count"></span>
       </div>
       <div class="glass" style="padding:10px;flex:1;overflow:hidden" id="rec-list"></div>
     </section>
@@ -785,17 +812,17 @@
           <div class="glass" style="padding:18px 20px">
             <div class="tag">[ <b>Perangkat</b> ]</div>
             <div style="margin-top:14px">
-              <div class="kv"><span>Input mic</span><select id="device-select" style="max-width:240px;background:rgba(8,13,10,.5);border:1px solid rgba(238,246,238,.14);border-radius:9px;color:var(--ink);font:600 13px var(--sans);padding:8px 10px;outline:none"><option value="">Memuat perangkat…</option></select></div>
+              <div class="kv"><span>Input mic</span><select id="device-select" style="max-width:240px;background:rgba(8,13,10,.5);border:1px solid rgba(238,246,238,.14);border-radius:9px;color:var(--ink);font:600 14.5px var(--sans);padding:8px 10px;outline:none"><option value="">Memuat perangkat…</option></select></div>
               <div class="kv"><span>Format capture</span><b id="device-format">—</b></div>
               <div class="kv"><span>Folder rekaman</span><b id="settings-folder">—</b></div>
-              <div class="kv"><span>Bahasa antarmuka</span><select id="lang-select" style="background:rgba(8,13,10,.5);border:1px solid rgba(238,246,238,.14);border-radius:9px;color:var(--ink);font:600 13px var(--sans);padding:8px 10px;outline:none"><option value="id">Indonesia</option><option value="ar">العربية</option></select></div>
+              <div class="kv"><span>Bahasa antarmuka</span><select id="lang-select" style="background:rgba(8,13,10,.5);border:1px solid rgba(238,246,238,.14);border-radius:9px;color:var(--ink);font:600 14.5px var(--sans);padding:8px 10px;outline:none"><option value="id">Indonesia</option><option value="ar">العربية</option></select></div>
             </div>
           </div>
           <div class="glass" style="padding:18px 20px">
             <div class="tag">[ <b>FFmpeg Pendamping</b> ]</div>
-            <h3 style="font-size:15px;margin-top:10px" id="ffmpeg-title">Memeriksa FFmpeg…</h3>
-            <p style="font-size:12.5px;color:var(--muted);line-height:1.6;margin-top:6px" id="ffmpeg-detail">Encoder MP3 Icecast dan RTMP memakai FFmpeg terpisah agar Kalam tetap ringan.</p>
-            <p style="font-size:12.5px;color:var(--muted);line-height:1.6;margin-top:10px">Pasang sekali di Windows lewat PowerShell, atau letakkan ffmpeg.exe di samping kalam.exe:</p>
+            <h3 style="font-size:16px;margin-top:10px" id="ffmpeg-title">Memeriksa FFmpeg…</h3>
+            <p style="font-size:14px;color:var(--muted);line-height:1.6;margin-top:6px" id="ffmpeg-detail">Encoder MP3 Icecast dan RTMP memakai FFmpeg terpisah agar Kalam tetap ringan.</p>
+            <p style="font-size:14px;color:var(--muted);line-height:1.6;margin-top:10px">Pasang sekali di Windows lewat PowerShell, atau letakkan ffmpeg.exe di samping kalam.exe:</p>
             <div class="mono-box" style="margin-top:9px">winget install --id Gyan.FFmpeg -e</div>
           </div>
           <div class="glass" style="padding:18px 20px">
@@ -804,7 +831,7 @@
               <div class="kv"><span>Versi Kalam</span><b id="app-version">—</b></div>
               <div class="kv"><span>Manifest rilis</span><b>GitHub Releases · latest.json</b></div>
             </div>
-            <p style="font-size:12.5px;color:var(--muted);line-height:1.6;margin-top:10px" id="update-detail">Pemeriksaan hanya membaca manifest. Tidak ada yang diunduh atau dipasang tanpa klik kamu.</p>
+            <p style="font-size:14px;color:var(--muted);line-height:1.6;margin-top:10px" id="update-detail">Pemeriksaan hanya membaca manifest. Tidak ada yang diunduh atau dipasang tanpa klik kamu.</p>
             <div style="display:flex;gap:9px;margin-top:14px;flex-wrap:wrap">
               <button class="btn lime" id="btn-check-update">Periksa Update</button>
               <button class="btn" id="btn-download-update" style="display:none">Unduh Versi Baru</button>
@@ -825,7 +852,7 @@
             <div class="tag">[ <b>Tujuan Siaran</b> ]</div>
             <button class="btn lime" id="btn-add-dest" style="margin-inline-start:auto;padding:9px 14px">+ Tambah Tujuan</button>
           </div>
-          <p style="font-size:12.5px;color:var(--muted);line-height:1.6;margin-top:9px">Nama tujuan kamu isi sendiri, misalnya Radio Pondok atau Channel Kajian. Protokol mengikuti server yang dicolok: Icecast untuk AzuraCast dan server Icecast lain, RTMP untuk Telegram dan server RTMP lain. Shoutcast dan SRT strukturnya disiapkan, mesinnya belum diaktifkan.</p>
+          <p style="font-size:14px;color:var(--muted);line-height:1.6;margin-top:9px">Nama tujuan kamu isi sendiri, misalnya Radio Pondok atau Channel Kajian. Protokol mengikuti server yang dicolok: Icecast untuk AzuraCast dan server Icecast lain, RTMP untuk Telegram dan server RTMP lain. Shoutcast dan SRT strukturnya disiapkan, mesinnya belum diaktifkan.</p>
           <div class="dest-list" id="dest-list"><div class="empty-note">Belum ada tujuan siaran. Tekan Tambah Tujuan, beri nama bebas, pilih protokol server yang kamu colok.</div></div>
 
           <div id="dest-form-wrap" style="display:none;margin-top:18px;border-top:1px solid rgba(238,246,238,.09);padding-top:16px">
@@ -912,7 +939,7 @@
       <div class="rail-card glass">
         <div class="tag">[ <b>Tujuan Siaran</b> ]</div>
         <div id="rail-dest-list" style="margin-top:8px">
-          <p style="font-size:12.5px;color:var(--muted);line-height:1.6">Belum ada tujuan. Tambah di pengaturan dengan nama bebas.</p>
+          <p style="font-size:14px;color:var(--muted);line-height:1.6">Belum ada tujuan. Tambah di pengaturan dengan nama bebas.</p>
         </div>
       </div>
       <div class="log glass">
@@ -1032,12 +1059,12 @@
     background:linear-gradient(150deg,rgba(181,217,126,.34),rgba(74,116,88,.30));border:1px solid rgba(238,246,238,.12)}
   .rec-cover.violet{background:linear-gradient(150deg,rgba(157,139,216,.36),rgba(84,72,128,.30))}
   .rec-main{min-width:0;flex:1}
-  .rec-main b{font-size:15px;font-weight:720;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .rec-main small{color:var(--muted);font-size:12.5px}
+  .rec-main b{font-size:16px;font-weight:720;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rec-main small{color:var(--muted);font-size:14px}
   .rec-wave{display:flex;align-items:center;gap:2px;width:150px;flex:none}
   .rec-wave i{flex:1;background:rgba(181,217,126,.55);border-radius:2px;min-height:3px}
-  .rec-meta{font-family:var(--mono);font-size:11.5px;color:var(--muted);text-align:right;flex:none;line-height:1.6}
-  .status-chip{font:700 10.5px var(--mono);letter-spacing:.08em;padding:4px 9px;border-radius:99px;flex:none;
+  .rec-meta{font-family:var(--mono);font-size:13px;color:var(--muted);text-align:right;flex:none;line-height:1.6}
+  .status-chip{font:700 12px var(--mono);letter-spacing:.08em;padding:4px 9px;border-radius:99px;flex:none;
     border:1px solid rgba(181,217,126,.4);color:var(--lime)}
   .status-chip.draft{border-color:rgba(226,168,92,.45);color:var(--amber)}
   .sched-row{display:flex;gap:14px;padding:14px 2px;border-bottom:1px solid rgba(238,246,238,.07)}
@@ -1045,9 +1072,9 @@
   .sched-date{width:54px;flex:none;text-align:center;border-radius:12px;padding:8px 0;
     background:rgba(238,246,238,.05);border:1px solid rgba(238,246,238,.09)}
   .sched-date b{font-size:19px;display:block;line-height:1}
-  .sched-date small{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.12em}
-  .sched-row h4{font-size:14.5px;font-weight:720}
-  .sched-row p{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.5}
+  .sched-date small{font-family:var(--mono);font-size:11.5px;color:var(--muted);letter-spacing:.12em}
+  .sched-row h4{font-size:16px;font-weight:720}
+  .sched-row p{font-size:14px;color:var(--muted);margin-top:3px;line-height:1.5}
 </style>
 
 <script>
@@ -1093,7 +1120,7 @@
         '<button class="btn" data-goto="editor" style="padding:8px 13px">Editor</button>' +
       '</div>';
     }).join("");
-    list.innerHTML = rows || '<p style="padding:22px;color:var(--muted);font-size:14px">Tidak ada rekaman yang cocok. </p>';
+    list.innerHTML = rows || '<p style="padding:22px;color:var(--muted);font-size:15.5px">Tidak ada rekaman yang cocok. </p>';
     var cnt = $("#rec-count");
     if(cnt) cnt.textContent = shown.length + " dari " + recordings.length + " rekaman contoh";
     bindGoto();
@@ -1101,9 +1128,9 @@
   }
 
   var schedules = [];
-  $("#sched-list").innerHTML = '<p style="padding:14px 2px;color:var(--muted);font-size:13.5px">Belum ada jadwal. Fitur jadwal belum berfungsi di tahap ini.</p>';
+  $("#sched-list").innerHTML = '<p style="padding:14px 2px;color:var(--muted);font-size:15px">Belum ada jadwal. Fitur jadwal belum berfungsi di tahap ini.</p>';
   var drafts = [];
-  $("#draft-list").innerHTML = '<p style="padding:14px 2px;color:var(--muted);font-size:13.5px">Belum ada draf editor.</p>';
+  $("#draft-list").innerHTML = '<p style="padding:14px 2px;color:var(--muted);font-size:15px">Belum ada draf editor.</p>';
 
   /* ---------- pindah halaman ---------- */
   function goto(page){
@@ -1854,9 +1881,9 @@
     });
     var list = $("#rec-list");
     if(!recordings.length){
-      list.innerHTML = '<p style="padding:22px;color:var(--muted);font-size:14px">Belum ada rekaman lokal. Tekan Mulai Rekam Lokal untuk membuat yang pertama.</p>';
+      list.innerHTML = '<p style="padding:22px;color:var(--muted);font-size:15.5px">Belum ada rekaman lokal. Tekan Mulai Rekam Lokal untuk membuat yang pertama.</p>';
     } else if(!shown.length){
-      list.innerHTML = '<p style="padding:22px;color:var(--muted);font-size:14px">Tidak ada rekaman yang cocok.</p>';
+      list.innerHTML = '<p style="padding:22px;color:var(--muted);font-size:15.5px">Tidak ada rekaman yang cocok.</p>';
     } else {
       list.innerHTML = shown.map(function(r, idx){
         var date = new Date(r.modified_unix * 1000);
@@ -1961,7 +1988,7 @@
       speaker: speakerEl.value || ""
     }).then(function(info){
       recording = info; markCount = 0; peakHold = -Infinity;
-      $("#session-marks").innerHTML = '<span style="font-size:12.5px;color:var(--faint)">Belum ada penanda. Tekan Tandai saat kajian berjalan.</span>';
+      $("#session-marks").innerHTML = '<span style="font-size:14px;color:var(--faint)">Belum ada penanda. Tekan Tandai saat kajian berjalan.</span>';
       setRecordingUi(true, info);
       addLog("<b>Rekaman lokal dimulai:</b> " + esc(info.file_name));
       toast("Merekam ke " + info.file_name);
@@ -2104,7 +2131,7 @@
         return '<div class="dest-card" data-dest-card="' + esc(d.id) + '">' +
           '<div class="dest-head"><span class="dot ' + (st.state === "live" ? "on" : st.state === "connecting" || st.state === "reconnecting" ? "wait" : "") + '"></span>' +
           '<b>' + esc(d.name) + '</b><span class="proto-chip' + (soon ? " soon" : "") + '">' + protoLabel[d.protocol] + (soon ? " · disiapkan" : "") + '</span>' +
-          '<span style="margin-inline-start:auto;font-size:12px;color:var(--muted)">' + stateText(st.state) + '</span></div>' +
+          '<span style="margin-inline-start:auto;font-size:13.5px;color:var(--muted)">' + stateText(st.state) + '</span></div>' +
           '<div class="dest-meta">' + destMeta(d) + '<br>' + esc(st.detail || "") +
           '<br>Rahasia: ' + (d.has_secret ? "tersimpan di brankas sistem" : "belum disimpan") +
           ' · Saklar aktif: ' + (d.enabled ? "ya" : "tidak") + '</div>' +
@@ -2176,7 +2203,7 @@
   function renderRailDestinations(dests){
     var wrap = $("#rail-dest-list");
     if(!dests.length){
-      wrap.innerHTML = '<p style="font-size:12.5px;color:var(--muted);line-height:1.6">Belum ada tujuan. Tambah di pengaturan dengan nama bebas.</p>';
+      wrap.innerHTML = '<p style="font-size:14px;color:var(--muted);line-height:1.6">Belum ada tujuan. Tambah di pengaturan dengan nama bebas.</p>';
       return;
     }
     wrap.innerHTML = dests.map(function(d){
