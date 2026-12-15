@@ -557,6 +557,69 @@
     .field input{padding:10px 13px}
     #speaker-input{padding:9px 13px !important}
   }
+
+  /* ---------- ux3: masukan uji v0.2.0 (6 poin) ---------- */
+  /* 1. indikator rekaman lokal: lencana terkunci, bukan saklar */
+  .always-pill{margin-inline-start:auto;display:inline-flex;align-items:center;gap:6px;flex:none;
+    font-size:13px;font-weight:700;color:#dceec2;padding:6px 12px;border-radius:99px;
+    background:rgba(181,217,126,.16);border:1px solid rgba(181,217,126,.42);cursor:default}
+  .always-pill svg{flex:none}
+  /* 2+3. panel kanan & halaman bisa digulir; teks tidak tenggelam/terpotong */
+  .app{gap:18px;grid-template-columns:92px 1fr 304px}
+  .rail{overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;min-height:0;padding-inline-end:3px}
+  .rail-page{height:auto;min-height:100%;gap:16px}
+  .rail-page>.rail-card{flex:none}
+  .rail-page>.rail-card:last-child{flex:none}
+  .rail-page>.rail-card:last-child:not(.log){display:block}
+  #rail-live .log{flex:1;min-height:190px}
+  .log-list{overflow-y:auto;scrollbar-width:thin;min-height:0;padding-inline-end:2px}
+  .page{overflow-y:auto;scrollbar-width:thin;padding-inline-end:3px;padding-bottom:2px}
+  .empty-state{flex:1 0 auto}
+  #rec-list{min-height:230px;overflow-y:auto !important;scrollbar-width:thin}
+  /* 4. jadwal: proporsi seimbang, panel seukuran isi, jarak lega */
+  .sched-grid{display:grid;grid-template-columns:1.12fr .88fr;gap:18px;align-items:start;flex:none}
+  .sched-grid .empty-state{justify-content:flex-start;padding:26px 30px 30px}
+  /* 5. tiga titik status di dock: berlabel dan tepat di tengah */
+  .sidebar{overflow-y:auto;scrollbar-width:none}
+  .sidebar::-webkit-scrollbar{display:none}
+  .side-status{width:100%;text-align:center}
+  .side-status .tag{display:flex;justify-content:center;font-size:10px;letter-spacing:.06em;margin-bottom:8px;text-transform:uppercase}
+  .side-status .tag::before{display:none}
+  .side-status .row{justify-content:center;font-size:11px;font-weight:650;color:var(--muted);padding:5px 0;gap:7px;width:100%}
+  .side-status .row .dot{width:9px;height:9px}
+  .side-status .row b{display:none}
+  .page::-webkit-scrollbar,.rail::-webkit-scrollbar,.session::-webkit-scrollbar,#rec-list::-webkit-scrollbar{width:8px}
+  .page::-webkit-scrollbar-thumb,.rail::-webkit-scrollbar-thumb,.session::-webkit-scrollbar-thumb,#rec-list::-webkit-scrollbar-thumb{background:rgba(181,217,126,.35);border-radius:99px}
+  .page::-webkit-scrollbar-track,.rail::-webkit-scrollbar-track,.session::-webkit-scrollbar-track,#rec-list::-webkit-scrollbar-track{background:transparent}
+  /* 6. pengaturan rapi: dua kolom seimbang, kartu seukuran isi */
+  .settings-grid{grid-template-columns:minmax(290px,.92fr) minmax(360px,1.08fr);gap:16px;align-items:start}
+  .settings-col{display:flex;flex-direction:column;gap:16px;min-width:0}
+  .settings-card{padding:18px 20px}
+  .settings-card .kv{align-items:center;gap:14px}
+  .settings-card .kv>span{flex:none}
+  .settings-card .kv select{max-width:58%}
+  .settings-card .kv b{word-break:break-word}
+  #page-pengaturan{padding-bottom:6px}
+  @media (max-width:1180px){
+    .app{grid-template-columns:92px 1fr 264px;gap:14px}
+    .settings-grid{grid-template-columns:1fr}
+    .sched-grid{grid-template-columns:1fr}
+  }
+  @media (max-height:820px){
+    .rail-page{gap:12px}
+    .rail-card{padding:13px 16px}
+    .rail-card h3{margin-top:6px}
+    .rail-card p{line-height:1.45;margin-top:4px}
+    .rail-card .kv{padding:4px 0}
+    .rail-card ul{gap:6px;margin-top:7px}
+    .rail-card ul li{line-height:1.45}
+    .rail-card .btn{padding:8px 14px}
+  }
+  @media (max-height:760px){
+    .rail-card{padding:12px 15px}
+    .empty-state{padding:22px 26px}
+    .sched-grid .empty-state{padding:22px 26px 26px}
+  }
   @media (max-width:1180px){
     .settings-grid{grid-template-columns:1fr}
     .branch-row{grid-template-columns:1fr 1fr 1fr}
@@ -613,10 +676,10 @@
       </button>
     </nav>
     <div class="side-status">
-      <div class="tag" style="margin-bottom:6px">[ <b>Stream</b> ]</div>
-      <div class="row" data-tip="Rekaman lokal" role="img" aria-label="Status rekaman lokal"><span class="dot" id="side-dot-rec"></span>Rekaman lokal<b id="side-rec">Siap</b></div>
-      <div class="row" data-tip="Tujuan Icecast" role="img" aria-label="Status tujuan Icecast"><span class="dot" id="side-dot-radio"></span>Tujuan Icecast<b id="side-radio">—</b></div>
-      <div class="row" data-tip="Tujuan RTMP" role="img" aria-label="Status tujuan RTMP"><span class="dot" id="side-dot-tele"></span>Tujuan RTMP<b id="side-tele">—</b></div>
+      <div class="tag"><b>Status</b></div>
+      <div class="row" data-tip="Rekaman lokal" role="img" aria-label="Status rekaman lokal"><span class="dot" id="side-dot-rec"></span>Lokal<b id="side-rec">Siap</b></div>
+      <div class="row" data-tip="Tujuan Icecast" role="img" aria-label="Status tujuan Icecast"><span class="dot" id="side-dot-radio"></span>Icecast<b id="side-radio">—</b></div>
+      <div class="row" data-tip="Tujuan RTMP" role="img" aria-label="Status tujuan RTMP"><span class="dot" id="side-dot-tele"></span>RTMP<b id="side-tele">—</b></div>
     </div>
     <div class="side-foot">
       <button class="nav-item lang-toggle" id="lang-toggle" data-tip="Bahasa / اللغة" aria-label="Ganti bahasa">
@@ -709,7 +772,7 @@
             <div class="file-line">Berkas: <b id="file-name">—</b></div>
           </div>
           <div class="switches" id="dest-switches">
-            <div class="switch-row">Rekaman lokal <small>selalu jalan</small><span class="switch on" data-sw="rec" tabindex="0" role="switch" aria-checked="true"></span></div>
+            <div class="switch-row">Rekaman lokal<span class="always-pill" data-tip="Tidak bisa dimatikan" role="img" aria-label="Rekaman lokal selalu jalan, tidak bisa dimatikan"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Selalu jalan</span></div>
           </div>
           <div style="margin-top:22px">
             <div class="tag">[ <b>Penanda Sesi</b> ]</div>
@@ -811,8 +874,8 @@
         </div>
         <div class="head-actions"><button class="btn" disabled title="Belum berfungsi">+ Jadwal Kajian (belum berfungsi)</button></div>
       </div>
-      <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:14px;flex:1;min-height:0">
-        <div class="glass empty-state" style="padding-top:26px">
+      <div class="sched-grid">
+        <div class="glass empty-state">
           <div class="tag">[ <b>Kajian Berikutnya</b> ]</div>
           <h3>Belum ada jadwal</h3>
           <p>Fitur jadwal <b>belum berfungsi</b> di tahap ini, jadi tidak ada jadwal contoh yang ditampilkan. Kalam juga tidak akan memulai siaran sendiri.</p>
@@ -823,7 +886,7 @@
           </ol>
           <div id="sched-list"></div>
         </div>
-        <div class="glass empty-state" style="padding-top:26px">
+        <div class="glass empty-state">
           <div class="tag">[ <b>Draf</b> ]</div>
           <h3>Belum ada draf</h3>
           <p>Draf berasal dari editor, dan editor <b>belum berfungsi</b> di tahap ini. Rekaman WAV tersimpan utuh di halaman Rekaman.</p>
@@ -845,8 +908,8 @@
         </div>
       </div>
       <div class="settings-grid">
-        <div style="display:flex;flex-direction:column;gap:14px">
-          <div class="glass" style="padding:18px 20px">
+        <div class="settings-col">
+          <div class="glass settings-card">
             <div class="tag">[ <b>Perangkat</b> ]</div>
             <div style="margin-top:14px">
               <div class="kv"><span>Input mic</span><select id="device-select" style="max-width:240px;background:rgba(8,13,10,.5);border:1px solid rgba(238,246,238,.14);border-radius:9px;color:var(--ink);font:600 14.5px var(--sans);padding:8px 10px;outline:none"><option value="">Memuat perangkat…</option></select></div>
@@ -855,36 +918,17 @@
               <div class="kv"><span>Bahasa antarmuka</span><select id="lang-select" style="background:rgba(8,13,10,.5);border:1px solid rgba(238,246,238,.14);border-radius:9px;color:var(--ink);font:600 14.5px var(--sans);padding:8px 10px;outline:none"><option value="id">Indonesia</option><option value="ar">العربية</option></select></div>
             </div>
           </div>
-          <div class="glass" style="padding:18px 20px">
+          <div class="glass settings-card">
             <div class="tag">[ <b>FFmpeg Pendamping</b> ]</div>
             <h3 style="font-size:16px;margin-top:10px" id="ffmpeg-title">Memeriksa FFmpeg…</h3>
             <p style="font-size:14px;color:var(--muted);line-height:1.6;margin-top:6px" id="ffmpeg-detail">Encoder MP3 Icecast dan RTMP memakai FFmpeg terpisah agar Kalam tetap ringan.</p>
             <p style="font-size:14px;color:var(--muted);line-height:1.6;margin-top:10px">Pasang sekali di Windows lewat PowerShell, atau letakkan ffmpeg.exe di samping kalam.exe:</p>
             <div class="mono-box" style="margin-top:9px">winget install --id Gyan.FFmpeg -e</div>
           </div>
-          <div class="glass" style="padding:18px 20px">
-            <div class="tag">[ <b>Update Aplikasi</b> ]</div>
-            <div style="margin-top:12px">
-              <div class="kv"><span>Versi Kalam</span><b id="app-version">—</b></div>
-              <div class="kv"><span>Manifest rilis</span><b>GitHub Releases · latest.json</b></div>
-            </div>
-            <p style="font-size:14px;color:var(--muted);line-height:1.6;margin-top:10px" id="update-detail">Pemeriksaan hanya membaca manifest. Tidak ada yang diunduh atau dipasang tanpa klik kamu.</p>
-            <div style="display:flex;gap:9px;margin-top:14px;flex-wrap:wrap">
-              <button class="btn lime" id="btn-check-update">Periksa Update</button>
-              <button class="btn" id="btn-download-update" style="display:none">Unduh Versi Baru</button>
-            </div>
-            <div class="form-grid">
-              <div class="form-field full">
-                <label>Alamat manifest update (opsional)</label>
-                <input id="update-url" placeholder="Kosong = GitHub Releases Kalam" autocomplete="off" dir="ltr">
-                <small>Repo privat: aset rilis tidak bisa diunduh tanpa token, dan token tidak boleh ditanam di aplikasi. Jalur ini aktif begitu repo/rilis dibuka publik. Paket resmi ditandatangani kunci aplikasi dan diverifikasi sebelum dipasang.</small>
-              </div>
-            </div>
-            <button class="btn" id="btn-save-update-url" style="margin-top:11px">Simpan Alamat Manifest</button>
-          </div>
         </div>
 
-        <div class="glass" style="padding:18px 20px">
+        <div class="settings-col">
+        <div class="glass settings-card">
           <div style="display:flex;align-items:center;gap:12px">
             <div class="tag">[ <b>Tujuan Siaran</b> ]</div>
             <button class="btn lime" id="btn-add-dest" style="margin-inline-start:auto;padding:9px 14px">+ Tambah Tujuan</button>
@@ -969,6 +1013,27 @@
               <button class="btn lime" id="btn-save-dest">Simpan Tujuan</button>
               <button class="btn" id="btn-cancel-dest">Batal</button>
             </div>
+          </div>
+        </div>
+          <div class="glass settings-card">
+            <div class="tag">[ <b>Update Aplikasi</b> ]</div>
+            <div style="margin-top:12px">
+              <div class="kv"><span>Versi Kalam</span><b id="app-version">—</b></div>
+              <div class="kv"><span>Manifest rilis</span><b>GitHub Releases · latest.json</b></div>
+            </div>
+            <p style="font-size:14px;color:var(--muted);line-height:1.6;margin-top:10px" id="update-detail">Pemeriksaan hanya membaca manifest. Tidak ada yang diunduh atau dipasang tanpa klik kamu.</p>
+            <div style="display:flex;gap:9px;margin-top:14px;flex-wrap:wrap">
+              <button class="btn lime" id="btn-check-update">Periksa Update</button>
+              <button class="btn" id="btn-download-update" style="display:none">Unduh Versi Baru</button>
+            </div>
+            <div class="form-grid">
+              <div class="form-field full">
+                <label>Alamat manifest update (opsional)</label>
+                <input id="update-url" placeholder="Kosong = GitHub Releases Kalam" autocomplete="off" dir="ltr">
+                <small>Kosong memakai rilis publik GitHub Kalam. Isi hanya bila manifest update dipindah ke alamat lain.</small>
+              </div>
+            </div>
+            <button class="btn" id="btn-save-update-url" style="margin-top:11px">Simpan Alamat Manifest</button>
           </div>
         </div>
       </div>
@@ -2177,8 +2242,7 @@
   }
   function renderDestSwitches(dests){
     var wrap = $("#dest-switches");
-    wrap.innerHTML = '<div class="switch-row">Rekaman lokal <small>selalu jalan</small>' +
-      '<span class="switch on" data-sw="rec" tabindex="0" role="switch" aria-checked="true"></span></div>' +
+    wrap.innerHTML = '<div class="switch-row">Rekaman lokal<span class="always-pill" data-tip="Tidak bisa dimatikan" role="img" aria-label="Rekaman lokal selalu jalan, tidak bisa dimatikan"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Selalu jalan</span></div>' +
       dests.map(function(d){
         var st = statusOf(d.id) || { state:"off" };
         var on = d.running || st.state === "live" || st.state === "connecting" || st.state === "reconnecting";
@@ -2186,8 +2250,6 @@
         return '<div class="switch-row">' + esc(d.name) + ' <small>' + protoLabel[d.protocol] + ' · ' + (soon ? "Belum aktif" : stateText(st.state)) + '</small>' +
           '<span class="switch' + (on ? " on" : "") + '" data-dest-switch="' + esc(d.id) + '" tabindex="0" role="switch" aria-checked="' + on + '"></span></div>';
       }).join("");
-    var rec = wrap.querySelector('[data-sw="rec"]');
-    if(rec) rec.addEventListener("click", function(){ toast("Rekaman lokal selalu jalan demi keamanan arsip."); });
     $$("[data-dest-switch]").forEach(function(el){
       function flip(){
         var id = el.getAttribute("data-dest-switch");
@@ -2537,7 +2599,7 @@
     "Di laptop ini":"على هذا الحاسوب","Server radio":"خادم الراديو","Pendengar":"المستمعون",
     "Belum terhubung":"غير متصل","Judul Kajian":"عنوان الدرس","Judul kajian":"عنوان الدرس",
     "Pemateri":"المحاضر","Nama pemateri":"اسم المحاضر","Berkas:":"الملف:",
-    "selalu jalan":"يعمل دائمًا","terkunci":"مقفل","Penanda Sesi":"علامات الجلسة",
+    "selalu jalan":"يعمل دائمًا","Selalu jalan":"يعمل دائمًا","tidak bisa dimatikan":"لا يمكن إيقافه","Tidak bisa dimatikan":"لا يمكن إيقافه","Rekaman lokal selalu jalan, tidak bisa dimatikan":"التسجيل المحلي يعمل دائمًا ولا يمكن إيقافه","Status":"الحالة","Lokal":"محلي","Kosong memakai rilis publik GitHub Kalam. Isi hanya bila manifest update dipindah ke alamat lain.":"تركه فارغًا يستخدم إصدارات Kalam العامة على GitHub. املأه فقط إذا نُقل بيان التحديث إلى عنوان آخر.","terkunci":"مقفل","Penanda Sesi":"علامات الجلسة",
     "Belum ada penanda. Tekan Tandai saat kajian berjalan, penanda muncul di sini dan di editor.":"لا علامات بعد. اضغط «علامة» أثناء الدرس، وستظهر العلامة هنا وفي المحرِّر.",
     "Belum ada penanda. Tekan Tandai saat kajian berjalan.":"لا علامات بعد. اضغط «علامة» أثناء الدرس.",
     "Audio":"الصوت","Gain":"الكسب","Mulai Rekam Lokal":"ابدأ التسجيل المحلي",
