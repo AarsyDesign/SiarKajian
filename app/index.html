@@ -1162,6 +1162,7 @@
 
   /* ---------- pindah halaman ---------- */
   function goto(page){
+    if(!page) return;
     $$(".page").forEach(function(el){ el.classList.toggle("on", el.id === "page-" + page); });
     $$(".rail-page").forEach(function(el){ el.classList.toggle("on", el.id === "rail-" + page); });
     $$(".bg").forEach(function(el){ el.classList.toggle("on", el.getAttribute("data-bg") === page); });
@@ -1182,7 +1183,8 @@
       el.onclick = function(){ goto(el.getAttribute("data-goto")); };
     });
   }
-  $$(".nav-item").forEach(function(el){
+  /* hanya tombol berhalaman; tombol bahasa di dock tidak ikut navigasi */
+  $$(".nav-item[data-page]").forEach(function(el){
     el.addEventListener("click", function(){ goto(el.getAttribute("data-page")); });
   });
   bindGoto();
@@ -1522,10 +1524,10 @@
     if(e.key === "Escape" && modalMode !== "export") closeModal();
   });
   window.addEventListener("resize", function(){
-    var active = document.querySelector(".nav-item.active");
+    var active = document.querySelector(".nav-item.active[data-page]");
     if(active) moveIndicator(active.getAttribute("data-page"));
   });
-  requestAnimationFrame(function(){ var a=document.querySelector(".nav-item.active"); if(a) moveIndicator(a.getAttribute("data-page")); });
+  requestAnimationFrame(function(){ var a=document.querySelector(".nav-item.active[data-page]"); if(a) moveIndicator(a.getAttribute("data-page")); });
 
   /* ---------- keadaan awal dari hash / demo ---------- */
   var initial = new URLSearchParams(location.search).get("page") || (location.hash || "#live").slice(1);
@@ -2847,7 +2849,8 @@
     var sel = document.getElementById("lang-select");
     if(sel) sel.value = lang;
     walk(document.body);
-    var active = document.querySelector(".nav-item.active");
+    /* pulihkan halaman aktif; jangan pernah mengklik tombol bahasa sendiri */
+    var active = document.querySelector(".nav-item.active[data-page]");
     if(active) active.click();
   }
   var toggle = document.getElementById("lang-toggle");
