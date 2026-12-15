@@ -1077,14 +1077,6 @@
               <button class="btn lime" id="btn-check-update">Periksa Update</button>
               <button class="btn" id="btn-download-update" style="display:none">Unduh Versi Baru</button>
             </div>
-            <div class="form-grid">
-              <div class="form-field full">
-                <label>Alamat manifest update (opsional)</label>
-                <input id="update-url" placeholder="Kosong = GitHub Releases Kalam" autocomplete="off" dir="ltr">
-                <small>Kosong memakai rilis publik GitHub Kalam. Isi hanya bila manifest update dipindah ke alamat lain.</small>
-              </div>
-            </div>
-            <button class="btn" id="btn-save-update-url" style="margin-top:11px">Simpan Alamat Manifest</button>
           </div>
         </div>
       </div>
@@ -2214,7 +2206,6 @@
     $("#rec-folder").textContent = view.recordings_dir;
     $("#settings-folder").textContent = view.recordings_dir;
     $("#app-version").textContent = view.app_version;
-    if(document.activeElement !== $("#update-url")) $("#update-url").value = view.update_manifest_url || "";
     var ff = view.ffmpeg || {};
     $("#ffmpeg-title").textContent = ff.found ? "FFmpeg siap" : "FFmpeg belum ditemukan";
     $("#ffmpeg-detail").textContent = ff.found
@@ -2510,12 +2501,6 @@
 
   /* ---------- pemeriksa update ---------- */
   var updateDownloadUrl = null;
-  $("#btn-save-update-url").addEventListener("click", function(){
-    if(!invoke){ toast("Buka lewat aplikasi Kalam."); return; }
-    invoke("save_update_manifest_url", { url: $("#update-url").value.trim() })
-      .then(function(view){ applySettings(view); toast("Alamat manifest disimpan."); })
-      .catch(function(e){ toast(String(e)); });
-  });
   $("#btn-check-update").addEventListener("click", function(){
     if(!invoke){ toast("Buka lewat aplikasi Kalam untuk memeriksa update."); return; }
     $("#update-detail").textContent = "Memeriksa manifest rilis…";
@@ -2650,7 +2635,7 @@
     "Di laptop ini":"على هذا الحاسوب","Server radio":"خادم الراديو","Pendengar":"المستمعون",
     "Belum terhubung":"غير متصل","Judul Kajian":"عنوان الدرس","Judul kajian":"عنوان الدرس",
     "Pemateri":"المحاضر","Nama pemateri":"اسم المحاضر","Berkas:":"الملف:",
-    "selalu jalan":"يعمل دائمًا","Selalu jalan":"يعمل دائمًا","tidak bisa dimatikan":"لا يمكن إيقافه","Tidak bisa dimatikan":"لا يمكن إيقافه","Rekaman lokal selalu jalan, tidak bisa dimatikan":"التسجيل المحلي يعمل دائمًا ولا يمكن إيقافه","Status":"الحالة","Lokal":"محلي","Kosong memakai rilis publik GitHub Kalam. Isi hanya bila manifest update dipindah ke alamat lain.":"تركه فارغًا يستخدم إصدارات Kalam العامة على GitHub. املأه فقط إذا نُقل بيان التحديث إلى عنوان آخر.","terkunci":"مقفل","Penanda Sesi":"علامات الجلسة",
+    "selalu jalan":"يعمل دائمًا","Selalu jalan":"يعمل دائمًا","tidak bisa dimatikan":"لا يمكن إيقافه","Tidak bisa dimatikan":"لا يمكن إيقافه","Rekaman lokal selalu jalan, tidak bisa dimatikan":"التسجيل المحلي يعمل دائمًا ولا يمكن إيقافه","Status":"الحالة","Lokal":"محلي","terkunci":"مقفل","Penanda Sesi":"علامات الجلسة",
     "Belum ada penanda. Tekan Tandai saat kajian berjalan, penanda muncul di sini dan di editor.":"لا علامات بعد. اضغط «علامة» أثناء الدرس، وستظهر العلامة هنا وفي المحرِّر.",
     "Belum ada penanda. Tekan Tandai saat kajian berjalan.":"لا علامات بعد. اضغط «علامة» أثناء الدرس.",
     "Audio":"الصوت","Gain":"الكسب","Mulai Rekam Lokal":"ابدأ التسجيل المحلي",
@@ -2799,10 +2784,7 @@
     "GitHub Releases · latest.json":"GitHub Releases · latest.json",
     "Pemeriksaan hanya membaca manifest. Tidak ada yang diunduh atau dipasang tanpa klik kamu.":"الفحص يقرأ البيان فقط. لا يُنزَّل ولا يُثبَّت شيء دون نقرك.",
     "Periksa Update":"فحص التحديث","Unduh Versi Baru":"تنزيل الإصدار الجديد",
-    "Alamat manifest update (opsional)":"عنوان بيان التحديث (اختياري)",
-    "Kosong = GitHub Releases Kalam":"فارغ = إصدارات كلام على GitHub",
     "Repo privat: aset rilis tidak bisa diunduh tanpa token, dan token tidak boleh ditanam di aplikasi. Jalur ini aktif begitu repo/rilis dibuka publik. Paket resmi ditandatangani kunci aplikasi dan diverifikasi sebelum dipasang.":"المستودع خاص: لا يمكن تنزيل أصول الإصدار دون رمز، ولا يجوز زرع الرمز في التطبيق. يعمل هذا المسار فور فتح المستودع أو الإصدار للعامة. تُوقَّع الحزمة الرسمية بمفتاح التطبيق ويُتحقق منها قبل التثبيت.",
-    "Simpan Alamat Manifest":"حفظ عنوان البيان","Alamat manifest disimpan.":"حُفِظ عنوان البيان.",
     "Memeriksa manifest rilis…":"جارٍ فحص بيان الإصدار…",
     "+ Tambah Tujuan":"+ إضافة وجهة",
     "Nama tujuan kamu isi sendiri, misalnya Radio Pondok atau Channel Kajian. Protokol mengikuti server yang dicolok: Icecast untuk AzuraCast dan server Icecast lain, RTMP untuk Telegram dan server RTMP lain. Shoutcast dan SRT belum aktif; pengaturannya bisa disimpan sebagai struktur.":"اكتب اسم الوجهة بنفسك، مثل راديو المعهد أو قناة الدرس. يتبع البروتوكول الخادم الموصول: Icecast لـAzuraCast وخوادم Icecast الأخرى، وRTMP لتيليغرام وخوادم RTMP الأخرى. Shoutcast وSRT غير مفعّلين بعد؛ يمكن حفظ إعداداتهما كبنية.",

@@ -231,8 +231,10 @@ struct LegacyRtmpTarget {
 pub struct AppSettings {
     #[serde(default)]
     pub destinations: Vec<Destination>,
-    #[serde(default)]
-    pub update_manifest_url: String,
+    // Pengaturan lama `update_manifest_url` sengaja tidak ada lagi:
+    // serde mengabaikan kolom tak dikenal, jadi settings.json lama
+    // tetap terbaca dan pemeriksa update selalu memakai alamat
+    // bawaan GitHub Releases publik.
     #[serde(default, skip_serializing)]
     azura: Option<LegacyIcecast>,
     #[serde(default, skip_serializing)]
@@ -522,16 +524,6 @@ impl SettingsStore {
             .flatten()
             .map(|v| !v.is_empty())
             .unwrap_or(false)
-    }
-
-    pub fn save_update_manifest_url(&self, url: &str) -> Result<(), String> {
-        let url = url.trim();
-        if !url.is_empty() && !url.starts_with("https://") {
-            return Err("alamat manifest update harus https://".to_string());
-        }
-        let mut settings = self.settings();
-        settings.update_manifest_url = url.to_string();
-        self.persist(&settings)
     }
 }
 
@@ -1577,23 +1569,13 @@ pub fn evaluate_manifest(
     }
 }
 
-/// Periksa update dari manifest GitHub Releases (latest.json).
-/// Hanya membaca manifest; tidak mengunduh atau memasang apa pun.
-///
-/// Batas repo privat: aset GitHub Releases repo privat tidak bisa
-/// diunduh tanpa token. Token tidak boleh ditanam di aplikasi
-/// karena siapa pun bisa mengambilnya dari exe. Selama repo
-/// privat, pemeriksaan akan gagal 404 dan dilaporkan apa adanya;
-/// jalur ini tinggal bekerja begitu repo/rilis dibuka publik atau
-/// manifest dipindah ke alamat publik. Paket update resmi nanti
-/// ditandatangani kunci aplikasi (Tauri updater) dan diverifikasi
-/// sebelum dipasang; lihat docs/UPDATE.md.
-pub fn check_update(current_version: &str, manifest_url: &str) -> UpdateCheck {
-    let url = if manifest_url.trim().is_empty() {
-        DEFAULT_UPDATE_MANIFEST_URL
-    } else {
-        manifest_url.trim()
-    };
+/// Periksa update dari manifest GitHub Releases publik
+/// (latest.json) di alamat bawaan. Hanya membaca manifest;
+/// tidak mengunduh atau memasang apa pun. Paket update resmi
+/// nanti ditandatangani kunci aplikasi (Tauri updater) dan
+/// diverifikasi sebelum dipasang; lihat docs/UPDATE.md.
+pub fn check_update(current_version: &str) -> UpdateCheck {
+    let url = DEFAULT_UPDATE_MANIFEST_URL;
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(Duration::from_secs(15)))
         .build()
@@ -1629,7 +1611,7 @@ pub fn check_update(current_version: &str, manifest_url: &str) -> UpdateCheck {
             notes: None,
             download_url: None,
             has_signature: false,
-            detail: "Manifest update tidak ditemukan (404). Repo Kalam masih privat atau belum ada rilis berisi latest.json, jadi update belum bisa diperiksa dari aplikasi. Ini batas GitHub untuk repo privat: unduhan butuh token, dan token tidak boleh ditanam di aplikasi.".to_string(),
+            detail: "Manifest update tidak ditemukan (404). Belum ada rilis berisi latest.json, jadi update belum bisa diperiksa dari aplikasi.".to_string(),
         },
         Err(e) => UpdateCheck {
             current_version: current_version.to_string(),
@@ -1759,7 +1741,7 @@ mod tests {
         let path = dir.join("settings.json");
         fs::write(
             &path,
-            r#"{"azura":{"host":"radio.contoh.id","port":8005,"mount":"/","username":"dj","bitrate_kbps":96},
+            r#"{"update_manifest_url":"https://contoh.id/latest.json","azura":{"host":"radio.contoh.id","port":8005,"mount":"/","username":"dj","bitrate_kbps":96},
                 "telegram_targets":[{"id":"tg-1","name":"Channel Lama","server_url":"rtmps://dc4-1.rtmp.t.me/s/","poster_path":"","enabled":true,"audio_bitrate_kbps":128}]}"#,
         )
         .unwrap();

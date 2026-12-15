@@ -13,7 +13,7 @@ use std::sync::Mutex;
 
 use app_core::broadcast::{
     check_update, ffmpeg_status, save_poster, AudioHub, BranchRuntime, BroadcastManager,
-    Destination, FfmpegStatus, Protocol, UpdateCheck, DEFAULT_UPDATE_MANIFEST_URL,
+    Destination, FfmpegStatus, Protocol, UpdateCheck,
 };
 use app_core::{
     default_recordings_dir, list_input_devices, list_recordings, Engine, EngineStatus, LevelEvent,
@@ -61,8 +61,6 @@ struct SettingsView {
     destinations: Vec<DestinationView>,
     statuses: Vec<BranchRuntime>,
     ffmpeg: FfmpegStatus,
-    update_manifest_url: String,
-    default_update_manifest_url: String,
     app_version: String,
 }
 
@@ -81,8 +79,6 @@ fn settings_view(state: &AppState) -> SettingsView {
             .collect(),
         statuses: state.broadcast.statuses(),
         ffmpeg: ffmpeg_status(),
-        update_manifest_url: settings.update_manifest_url,
-        default_update_manifest_url: DEFAULT_UPDATE_MANIFEST_URL.to_string(),
         app_version: env!("CARGO_PKG_VERSION").to_string(),
     }
 }
@@ -524,20 +520,11 @@ fn save_poster_image(file_name: String, base64_data: String) -> Result<String, S
 // ------------------------------------------------------------ update
 
 #[tauri::command]
-fn save_update_manifest_url(
-    state: State<'_, AppState>,
-    url: String,
-) -> Result<SettingsView, String> {
-    state.broadcast.store.save_update_manifest_url(&url)?;
-    Ok(settings_view(&state))
-}
-
-#[tauri::command]
-async fn check_for_update(state: State<'_, AppState>) -> Result<UpdateCheck, String> {
-    let url = state.broadcast.store.settings().update_manifest_url;
+async fn check_for_update() -> Result<UpdateCheck, String> {
     let version = env!("CARGO_PKG_VERSION").to_string();
-    // Hanya membaca manifest; unduh/pasang menunggu klik operator.
-    tauri::async_runtime::spawn_blocking(move || check_update(&version, &url))
+    // Hanya membaca manifest GitHub Releases publik di alamat
+    // bawaan; unduh/pasang menunggu klik operator.
+    tauri::async_runtime::spawn_blocking(move || check_update(&version))
         .await
         .map_err(|e| format!("pemeriksaan update gagal dijalankan: {e}"))
 }
@@ -567,7 +554,6 @@ pub fn run() {
             start_enabled_destinations,
             broadcast_status,
             save_poster_image,
-            save_update_manifest_url,
             check_for_update
         ])
         .on_window_event(|window, event| {
