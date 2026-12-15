@@ -23,9 +23,28 @@ jobs:
         with:
           workspaces: src-tauri
 
+      # FFmpeg essentials resmi Gyan, versi dipin dan checksum
+      # SHA-256 diverifikasi di dalam skrip. Hasilnya masuk
+      # installer sebagai komponen pilihan operator dan mendampingi
+      # exe portabel.
+      - name: Unduh FFmpeg pendamping (terverifikasi checksum)
+        shell: pwsh
+        run: ./scripts/unduh-ffmpeg.ps1
+
+      # CLI dipin: template NSIS kustom di src-tauri/windows/
+      # installer.nsi berbasis template bawaan tauri-bundler 2.11.1
+      # yang dibawa CLI 2.13.1. Naikkan keduanya bersamaan.
       - name: Bangun installer NSIS dan exe portabel
         working-directory: src-tauri
-        run: npx -y @tauri-apps/cli@2 build --bundles nsis
+        run: npx -y @tauri-apps/cli@2.13.1 build --bundles nsis
+
+      # Exe portabel didampingi FFmpeg bawaan dan lisensinya,
+      # supaya sekali ekstrak siaran dan ekspor MP3 langsung jalan.
+      - name: Dampingi exe portabel dengan FFmpeg bawaan
+        shell: pwsh
+        run: |
+          Copy-Item src-tauri/ffmpeg/ffmpeg.exe src-tauri/target/release/ffmpeg.exe
+          Copy-Item src-tauri/ffmpeg/LICENSE-FFmpeg.txt src-tauri/target/release/LICENSE-FFmpeg.txt
 
       - name: Unggah installer dan exe sebagai artifact
         uses: actions/upload-artifact@v4
@@ -34,4 +53,6 @@ jobs:
           path: |
             src-tauri/target/release/bundle/nsis/*-setup.exe
             src-tauri/target/release/kalam.exe
+            src-tauri/target/release/ffmpeg.exe
+            src-tauri/target/release/LICENSE-FFmpeg.txt
           if-no-files-found: error
