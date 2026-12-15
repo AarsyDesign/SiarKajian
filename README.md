@@ -2,7 +2,7 @@
 
 # Kalam كلام
 
-**Aplikasi operator kajian untuk Windows — rekam lokal, siarkan ke mana saja.**
+**Aplikasi operator kajian untuk Windows — rekam lokal, edit, lalu siarkan.**
 
 [![Written in Rust](https://img.shields.io/badge/Written_in-Rust-DEA584?logo=rust&logoColor=white)](https://www.rust-lang.org/)
 [![Tauri 2](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)](https://tauri.app/)
@@ -10,14 +10,15 @@
 [![Release](https://img.shields.io/github/v/release/AarsyDesign/SiarKajian?label=Release)](https://github.com/AarsyDesign/SiarKajian/releases/latest)
 [![License MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-[Unduh](#unduh--pasang) · [Fitur](#fitur) · [Tangkapan layar](#tangkapan-layar) · [Syarat FFmpeg](#syarat-ffmpeg-untuk-siaran) · [Bangun dari sumber](#bangun-dari-sumber)
+[Unduh](#unduh--pasang) · [Fitur](#fitur) · [Tangkapan layar](#tangkapan-layar) · [FFmpeg](#ffmpeg-pendamping) · [Bangun dari sumber](#bangun-dari-sumber)
 
 </div>
 
-Kalam ditulis dalam **Rust** (inti audio, hub cabang, klien Icecast, dan
-pemeriksa update adalah Rust native) dengan antarmuka **Tauri 2**. Satu
-aplikasi ringan untuk operator kajian: merekam kajian secara lokal dan
-menyiarkannya ke tujuan streaming, tanpa berpindah-pindah aplikasi.
+Kalam ditulis dalam **Rust** — inti audio, hub cabang, klien Icecast,
+editor rekaman, dan pemeriksa update adalah Rust native — dengan
+antarmuka **Tauri 2**. Satu aplikasi ringan untuk operator kajian:
+merekam kajian secara lokal, memutar dan mengedit hasilnya, lalu
+menyiarkannya ke tujuan streaming tanpa berpindah-pindah aplikasi.
 
 Prinsip utamanya: **rekaman lokal tidak boleh berhenti atau rusak karena
 jaringan.** Internet putus, stream menyambung ulang sendiri, rekaman tetap
@@ -50,6 +51,10 @@ Di dalam aplikasi ada tombol **Pengaturan → Periksa Update** yang membaca
 rilis terbaru dari repo ini dan menawarkan unduhan bila ada versi baru.
 Tidak ada yang diunduh atau dipasang tanpa klik operator.
 
+> README ini mengikuti cabang `main`. Rilis yang bisa diunduh dapat
+> tertinggal dari fitur terbaru di `main`; catatan tiap rilis adalah
+> acuan isi paketnya.
+
 ## Fitur
 
 | Fitur | Status |
@@ -57,9 +62,11 @@ Tidak ada yang diunduh atau dipasang tanpa klik operator.
 | Rekam lokal WAV ke folder pilihan operator (bawaan `Documents/Kalam/rekaman`, bisa diganti lewat Pengaturan; rekaman lama tidak dipindah otomatis), pilihan perangkat input (mic bawaan laptop atau receiver wireless yang terbaca Windows), level meter langsung, penanda bab saat merekam | ✅ Berfungsi, terbukti di Windows |
 | Pemutaran rekaman di aplikasi: putar, jeda, lompat posisi, dari daftar arsip maupun bar pemutar bawah | ✅ Berfungsi |
 | Tujuan siaran **Icecast** bernama bebas (misalnya AzuraCast): host, port, mount, username source/DJ, kata sandi, bitrate MP3 32–192 kbps, reconnect otomatis bertahap | ✅ Teruji lokal, belum teruji live ke server sungguhan |
-| Tujuan siaran **RTMP multi-stream** bernama bebas (misalnya Telegram): banyak tujuan sekaligus dari suara yang sama, alamat server, Stream Key, poster JPG/PNG atau poster bawaan | ✅ Teruji lokal, belum teruji live |
+| Tujuan siaran **RTMP multi-stream** bernama bebas (misalnya Telegram): banyak tujuan sekaligus dari suara yang sama, alamat server, Stream Key, bitrate audio mulai 32 kbps, poster JPG/PNG atau poster bawaan dengan **pratinjau gambar** setelah dipilih | ✅ Teruji lokal, belum teruji live ke server sungguhan |
 | Cabang independen per tujuan: satu tujuan mati tidak menjatuhkan rekaman maupun tujuan lain | ✅ Berfungsi |
-| Dua bahasa: Indonesia dan Arab (RTL penuh), diganti dari dock atau Pengaturan, pilihan tersimpan | ✅ Berfungsi |
+| Dua bahasa: Indonesia dan Arab (RTL penuh), diganti dari Pengaturan, pilihan tersimpan | ✅ Berfungsi |
+| FFmpeg pendamping satu klik dari Pengaturan lewat winget resmi Windows, dengan persetujuan operator dan kemajuan pemasangan; jalan manual tetap tersedia | ✅ Berfungsi |
+| Panel **Tentang** di Pengaturan: versi, Written in Rust, pengembang Aarsy Digital Media, tautan repo dan rilis, lisensi ringkas | ✅ Berfungsi |
 | Rahasia aman: kata sandi source dan Stream Key diisi operator di aplikasi, tersimpan di Windows Credential Manager, tidak pernah ditulis di repo/log/berkas pengaturan, tidak ditampilkan lagi | ✅ Berfungsi |
 | Shoutcast dan SRT | 🛠 Struktur siap, mesin belum aktif, tombol menolak dengan jujur |
 | Editor rekaman: waveform asli, potong awal/akhir, fade, normalisasi, penanda bab tersimpan bersama rekaman, ekspor WAV baru dan MP3 bertag judul/pemateri/tanggal (FFmpeg pendamping) | ✅ Berfungsi, berkas asli tidak ditimpa |
@@ -79,9 +86,10 @@ palsu di aplikasi.
 |---|---|
 | ![Rekaman](docs/screenshots/rekaman-indonesia.jpg) | ![Live Arab RTL](docs/screenshots/live-arab.jpg) |
 
-## Syarat FFmpeg untuk siaran
+## FFmpeg pendamping
 
-Rekaman lokal jalan tanpa apa pun. Untuk **siaran** Icecast/RTMP, Kalam
+Rekaman lokal, pemutaran, dan ekspor WAV hasil edit jalan tanpa FFmpeg.
+Untuk **siaran** Icecast/RTMP dan **ekspor MP3** dari editor, Kalam
 memakai FFmpeg pendamping agar paket tetap ringan. Di Pengaturan ada
 tombol **Pasang FFmpeg** satu klik lewat winget resmi Windows
 (paket Gyan.FFmpeg), dengan dialog persetujuan dan kemajuan pemasangan.
@@ -92,8 +100,9 @@ winget install --id Gyan.FFmpeg -e
 ```
 
 Atau letakkan `ffmpeg.exe` di folder yang sama dengan `kalam.exe`.
-Status FFmpeg tampil di Pengaturan; tanpa FFmpeg tujuan siaran menolak
-mulai dengan alasan yang jelas. Rincian: [docs/SIARAN.md](docs/SIARAN.md).
+Status FFmpeg tampil di Pengaturan; tanpa FFmpeg tujuan siaran dan
+ekspor MP3 menolak mulai dengan alasan yang jelas, sedangkan rekaman
+lokal tetap jalan. Rincian: [docs/SIARAN.md](docs/SIARAN.md).
 
 ## Cara kerja
 
@@ -101,7 +110,8 @@ mulai dengan alasan yang jelas. Rincian: [docs/SIARAN.md](docs/SIARAN.md).
 Mic wireless -> receiver -> laptop
         |
 Capture audio (cpal + WASAPI) -> hub audio -> level meter
-        |-- Rekaman lokal: WAV di laptop
+        |-- Rekaman lokal: WAV di folder pilihan operator
+        |-- Editor: waveform, potong, fade, normalisasi, ekspor WAV/MP3
         |-- Tujuan Icecast bernama bebas: MP3 32-192 kbps, reconnect
         `-- Tujuan RTMP bernama bebas (banyak sekaligus): AAC + poster
 ```
@@ -151,7 +161,8 @@ memakai Hayyakum, teks biasa Arab **Readex Pro**, teks Indonesia
 komersial, selama pemberitahuan copyright dan teks lisensi disertakan.
 Teks lisensi Hayyakum ada di `app/fonts/OFL-Hayyakum.txt`. Seluruh
 atribusi pihak ketiga (font, ikon Lucide, foto Unsplash) dikumpulkan di
-[docs/ATRIBUSI.md](docs/ATRIBUSI.md) dan tidak ditampilkan di antarmuka.
+[docs/ATRIBUSI.md](docs/ATRIBUSI.md); ringkasannya tampil di panel
+Tentang pada Pengaturan.
 
 ---
 
