@@ -13,6 +13,22 @@ tanggalnya, dan catatan rilis GitHub diambil dari bagian tersebut.
 
 ## [Belum Dirilis]
 
+### Ditambahkan
+
+- Penghitung data keluar sesi siaran: kartu tujuan di halaman
+  Live dan Pengaturan menampilkan total data yang benar-benar
+  terkirim ke server pada sesi itu (KB/MB) beserta laju kirim
+  saat ini (kbps, atau Mbps bila besar), dan halaman Live
+  menampilkan total semua tujuan. Angka dihitung dari byte
+  asli yang terkirim (byte MP3 sesudah tertulis ke socket
+  Icecast/Shoutcast, `total_size` kemajuan FFmpeg untuk RTMP),
+  bukan perkiraan bitrate dikali waktu; laju diambil dari
+  jendela sampel byte beberapa detik terakhir dan turun ke
+  nol bila aliran berhenti. Total direset saat tujuan dimulai
+  lagi dan tetap terbaca sesudah berhenti sampai sesi
+  berikutnya, jadi pemakaian kuota dua channel RTMP terlihat
+  apa adanya. Bahasa Indonesia dan Arab.
+
 ### Diperbaiki
 
 - Tampilan jauh lebih ringan di GPU terintegrasi: latar foto

@@ -18,7 +18,7 @@
 //! pernah ditulis ke berkas pengaturan, log, atau status UI.
 //! Berkas pengaturan JSON hanya berisi data non-rahasia.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::fs;
 use std::io::{Read, Write};
 use std::net::TcpStream;
@@ -1349,7 +1349,17 @@ pub struct BranchRuntime {
     /// off | not_configured | connecting | live | reconnecting | error
     pub state: String,
     pub detail: String,
+    /// Total byte media yang benar-benar terkirim ke server
+    /// pada sesi tujuan ini (Icecast/Shoutcast: byte MP3 sesudah
+    /// write ke socket berhasil; RTMP: total_size kemajuan
+    /// FFmpeg). Direset saat tujuan dimulai lagi, tetap terbaca
+    /// sesudah berhenti sampai sesi berikutnya. Bukan perkiraan
+    /// bitrate dikali waktu.
     pub bytes_sent: u64,
+    /// Laju kirim saat ini (kbps) dari jendela sampel byte asli
+    /// beberapa detik terakhir; 0 bila aliran berhenti atau
+    /// tujuan tidak aktif. Diisi ulang tiap `statuses()` dibaca.
+    pub rate_kbps: f64,
     pub reconnects: u64,
     pub dropped_chunks: u64,
     /// Generasi worker pemilik status ini. Worker lama yang
@@ -1357,6 +1367,10 @@ pub struct BranchRuntime {
     /// menimpa status worker baru. Tidak dikirim ke frontend.
     #[serde(skip)]
     pub generation: u64,
+    /// Sampel (waktu, byte kumulatif sesi) untuk laju saat ini.
+    /// Tidak dikirim ke frontend.
+    #[serde(skip)]
+    pub rate_samples: VecDeque<(Instant, u64)>,
 }
 
 impl BranchRuntime {
@@ -1367,11 +1381,46 @@ impl BranchRuntime {
             state: "off".to_string(),
             detail: "Belum dimulai.".to_string(),
             bytes_sent: 0,
+            rate_kbps: 0.0,
             reconnects: 0,
             dropped_chunks: 0,
             generation: 0,
+            rate_samples: VecDeque::new(),
         }
     }
+
+    /// Sesi baru: total dan jendela laju mulai dari nol.
+    fn reset_sent(&mut self) {
+        self.bytes_sent = 0;
+        self.rate_kbps = 0.0;
+        self.rate_samples.clear();
+    }
+}
+
+/// Jendela sampel laju kirim: cukup panjang agar angka stabil,
+/// cukup pendek agar terasa "saat ini".
+const RATE_WINDOW: Duration = Duration::from_secs(5);
+/// Tanpa byte baru selama ini laju dianggap nol, bukan angka
+/// basi dari aliran yang sudah berhenti.
+const RATE_STALE: Duration = Duration::from_secs(3);
+
+/// Laju kbps dari sampel byte kumulatif asli. Nol bila sampel
+/// kurang, rentangnya terlalu pendek, atau byte terakhir sudah
+/// basi (aliran berhenti/terputus).
+fn current_rate_kbps(samples: &VecDeque<(Instant, u64)>, now: Instant) -> f64 {
+    let (Some(&(first_at, first_bytes)), Some(&(last_at, last_bytes))) =
+        (samples.front(), samples.back())
+    else {
+        return 0.0;
+    };
+    if now.duration_since(last_at) > RATE_STALE {
+        return 0.0;
+    }
+    let secs = last_at.duration_since(first_at).as_secs_f64();
+    if secs < 0.5 || last_bytes <= first_bytes {
+        return 0.0;
+    }
+    (last_bytes - first_bytes) as f64 * 8.0 / 1000.0 / secs
 }
 
 type StatusMap = Arc<Mutex<HashMap<String, BranchRuntime>>>;
@@ -1390,11 +1439,45 @@ fn set_status(map: &StatusMap, key: &str, generation: u64, state: &str, detail: 
 }
 
 fn add_bytes(map: &StatusMap, key: &str, generation: u64, bytes: u64, dropped: &AtomicU64) {
+    add_bytes_at(map, key, generation, bytes, dropped, Instant::now());
+}
+
+fn add_bytes_at(
+    map: &StatusMap,
+    key: &str,
+    generation: u64,
+    bytes: u64,
+    dropped: &AtomicU64,
+    now: Instant,
+) {
+    if bytes == 0 {
+        return;
+    }
     if let Ok(mut guard) = map.lock() {
         if let Some(entry) = guard.get_mut(key) {
             if entry.generation == generation {
                 entry.bytes_sent += bytes;
                 entry.dropped_chunks = dropped.load(Ordering::Relaxed);
+                // Sampel laju dibatasi ±4/detik; total tetap
+                // dihitung dari setiap byte yang terkirim.
+                let push = entry
+                    .rate_samples
+                    .back()
+                    .map(|(at, _)| now.duration_since(*at) >= Duration::from_millis(250))
+                    .unwrap_or(true);
+                if push {
+                    entry.rate_samples.push_back((now, entry.bytes_sent));
+                } else if let Some(back) = entry.rate_samples.back_mut() {
+                    back.1 = entry.bytes_sent;
+                }
+                while entry
+                    .rate_samples
+                    .front()
+                    .map(|(at, _)| now.duration_since(*at) > RATE_WINDOW)
+                    .unwrap_or(false)
+                {
+                    entry.rate_samples.pop_front();
+                }
             }
         }
     }
@@ -2468,19 +2551,22 @@ fn rtmp_session(
                         ),
                     );
                 }
+                // Byte terkirim dari total_size sebenarnya,
+                // bukan perkiraan bitrate. Dihitung sejak byte
+                // pertama, juga sebelum status live terbukti dan
+                // walau sesi akhirnya gagal: data itu tetap
+                // benar-benar keluar ke server.
+                if total > reported_bytes {
+                    add_bytes(
+                        statuses,
+                        &dest.id,
+                        generation,
+                        total - reported_bytes,
+                        &dropped,
+                    );
+                    reported_bytes = total;
+                }
                 if live_since.is_some() {
-                    // Byte terkirim dari total_size sebenarnya,
-                    // bukan perkiraan bitrate.
-                    if total > reported_bytes {
-                        add_bytes(
-                            statuses,
-                            &dest.id,
-                            generation,
-                            total - reported_bytes,
-                            &dropped,
-                        );
-                        reported_bytes = total;
-                    }
                     if audio_age >= BYTE_SILENCE_LIMIT || progress_age >= BYTE_SILENCE_LIMIT {
                         result = Err(SessionError::Retry(RetryFailure::after_live(
                             format!(
@@ -2647,6 +2733,14 @@ impl BroadcastManager {
                 guard.get(&dest.id).map(|item| {
                     let mut item = item.clone();
                     item.label = dest.name.clone();
+                    item.rate_kbps = if matches!(
+                        item.state.as_str(),
+                        "live" | "connecting" | "reconnecting"
+                    ) {
+                        current_rate_kbps(&item.rate_samples, Instant::now())
+                    } else {
+                        0.0
+                    };
                     if item.state == "off" && !dest.protocol.is_implemented() {
                         item.state = "not_configured".to_string();
                         item.detail = format!(
@@ -2751,7 +2845,7 @@ impl BroadcastManager {
                 entry.generation = generation;
                 entry.state = "connecting".to_string();
                 entry.detail = format!("Memulai {}…", dest.name);
-                entry.bytes_sent = 0;
+                entry.reset_sent();
                 entry.reconnects = 0;
                 entry.dropped_chunks = 0;
             }
@@ -4293,6 +4387,51 @@ mod tests {
         assert!(saw_live, "RTMP tidak live sesudah progress + audio");
         assert!(statuses.lock().unwrap()["dest-rtmp"].bytes_sent > 0);
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn data_terkirim_dan_laju_dari_byte_asli() {
+        let statuses = status_map("dest-data", "Radio Uji", 1);
+        let dropped = AtomicU64::new(0);
+        let t0 = Instant::now();
+        // 12.000 byte/detik selama 4 detik = 96 kbps persis.
+        for i in 0..=16 {
+            add_bytes_at(
+                &statuses,
+                "dest-data",
+                1,
+                if i == 0 { 1 } else { 3000 },
+                &dropped,
+                t0 + Duration::from_millis(250 * i),
+            );
+        }
+        let guard = statuses.lock().unwrap();
+        let entry = &guard["dest-data"];
+        assert_eq!(entry.bytes_sent, 1 + 16 * 3000);
+        let rate = current_rate_kbps(&entry.rate_samples, t0 + Duration::from_secs(4));
+        assert!((rate - 96.0).abs() < 1.0, "laju {rate} kbps, bukan ±96");
+        // Aliran berhenti: laju basi harus nol, total tetap.
+        assert_eq!(
+            current_rate_kbps(&entry.rate_samples, t0 + Duration::from_secs(8)),
+            0.0
+        );
+        drop(guard);
+        // Generasi lama tidak boleh menambah total sesi baru.
+        add_bytes_at(&statuses, "dest-data", 99, 5000, &dropped, t0);
+        assert_eq!(statuses.lock().unwrap()["dest-data"].bytes_sent, 48001);
+        // Sesi baru mereset total dan laju.
+        statuses
+            .lock()
+            .unwrap()
+            .get_mut("dest-data")
+            .unwrap()
+            .reset_sent();
+        let guard = statuses.lock().unwrap();
+        assert_eq!(guard["dest-data"].bytes_sent, 0);
+        assert_eq!(
+            current_rate_kbps(&guard["dest-data"].rate_samples, Instant::now()),
+            0.0
+        );
     }
 
     #[test]

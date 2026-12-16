@@ -1099,6 +1099,13 @@
   .live-dest-switch .switch{margin-left:0}
   .live-dest-switch small{font-size:11.5px;font-weight:700;letter-spacing:.02em;
     color:var(--muted);white-space:nowrap;line-height:1}
+  .sent-line{display:flex;align-items:baseline;gap:7px;margin-top:6px;
+    font-size:13px;font-weight:650;color:var(--muted);line-height:1.45}
+  .sent-line b{color:#cfe6a4;font-weight:760;white-space:nowrap}
+  .sent-line[hidden],.live-sent-total[hidden]{display:none}
+  .live-sent-total{display:flex;align-items:baseline;gap:8px;flex:none;
+    font-size:13.5px;font-weight:650;color:var(--muted)}
+  .live-sent-total b{color:#cfe6a4;font-weight:780;white-space:nowrap}
   .live-dest-empty{flex:none;padding:15px;border-radius:15px;text-align:center;
     border:1px dashed rgba(238,246,238,.20);color:var(--muted);
     font-size:14px;line-height:1.55;background:rgba(10,17,12,.28)}
@@ -1296,6 +1303,7 @@
               <div class="tag">[ <b>Tujuan Siaran</b> ]</div>
               <span class="live-dest-count" id="live-dest-count"></span>
             </div>
+            <div class="live-sent-total" id="live-sent-total" hidden><span>Total terkirim sesi ini</span><b dir="ltr" data-no-translate id="live-sent-value">0 KB</b></div>
             <div class="switches" id="dest-switches"></div>
           </div>
         </div>
@@ -3430,6 +3438,60 @@
     }
     return esc(d.server_url || "alamat server belum diisi") + " · " + d.bitrate_kbps + " kbps";
   }
+  /* Data keluar sesi: byte asli dari backend (bytes_sent) dan
+     laju saat ini (rate_kbps), bukan perkiraan bitrate. */
+  function fmtDecimal(v, digits){
+    return v.toFixed(digits).replace(".", ",");
+  }
+  function fmtBytes(n){
+    n = Number(n) || 0;
+    if(n < 1024) return Math.round(n) + " B";
+    var units = ["KB","MB","GB","TB"], v = n / 1024, i = 0;
+    while(v >= 1024 && i < units.length - 1){ v /= 1024; i++; }
+    var digits = v < 10 ? 2 : v < 100 ? 1 : 0;
+    return fmtDecimal(v, digits) + " " + units[i];
+  }
+  function fmtRate(kbps){
+    kbps = Number(kbps) || 0;
+    if(kbps >= 1000) return fmtDecimal(kbps / 1000, 2) + " Mbps";
+    return Math.round(kbps) + " kbps";
+  }
+  function sentValueText(st){
+    var active = destActiveState(st);
+    var text = fmtBytes(st ? st.bytes_sent : 0);
+    if(active) text += " \u00b7 " + fmtRate(st.rate_kbps);
+    return text;
+  }
+  function sentLineHtml(d){
+    var st = statusOf(d.id) || { state:"off", bytes_sent:0, rate_kbps:0 };
+    var show = (Number(st.bytes_sent) || 0) > 0 || destActiveState(st);
+    return '<span class="sent-line" data-sent-for="' + esc(d.id) + '"' +
+      (show ? "" : " hidden") + '><span>Terkirim sesi ini</span>' +
+      '<b dir="ltr" data-no-translate>' + sentValueText(st) + '</b></span>';
+  }
+  /* Perbarui angka data keluar di tempat, tanpa membangun ulang
+     kartu (saklar tidak berkedip tiap polling status). */
+  function updateSentData(){
+    var dests = settingsView ? settingsView.destinations : [];
+    var totalBytes = 0, totalRate = 0, anyActive = false;
+    dests.forEach(function(d){
+      var st = statusOf(d.id) || { state:"off", bytes_sent:0, rate_kbps:0 };
+      totalBytes += Number(st.bytes_sent) || 0;
+      if(destActiveState(st)){ anyActive = true; totalRate += Number(st.rate_kbps) || 0; }
+      var show = (Number(st.bytes_sent) || 0) > 0 || destActiveState(st);
+      $$('[data-sent-for="' + d.id + '"]').forEach(function(el){
+        el.hidden = !show;
+        var b = el.querySelector("b");
+        if(b) b.textContent = sentValueText(st);
+      });
+    });
+    var wrap = $("#live-sent-total"), val = $("#live-sent-value");
+    if(wrap && val){
+      wrap.hidden = !(totalBytes > 0 || anyActive);
+      val.textContent = fmtBytes(totalBytes) +
+        (anyActive ? " \u00b7 " + fmtRate(totalRate) : "");
+    }
+  }
   function renderDestinations(){
     var list = $("#dest-list");
     var dests = settingsView ? settingsView.destinations : [];
@@ -3444,7 +3506,8 @@
           '<b>' + esc(d.name) + '</b><span class="proto-chip' + (soon ? " soon" : "") + '">' + protoLabel[d.protocol] + (soon ? " · belum aktif" : "") + '</span>' +
           '<span style="margin-inline-start:auto;font-size:13.5px;color:var(--muted)">' + stateText(st.state) + '</span></div>' +
           '<div class="dest-meta">' + destMeta(d) + '<br>' + esc(st.detail || "") +
-          '<br>Rahasia: ' + (d.has_secret ? "tersimpan di brankas sistem" : "belum disimpan") + '</div>' +
+          '<br>Rahasia: ' + (d.has_secret ? "tersimpan di brankas sistem" : "belum disimpan") +
+          sentLineHtml(d) + '</div>' +
           '<div class="dest-enabled-row">' +
             '<div class="dest-enabled-text"><b>Ikut disiarkan</b>' +
             '<small>' + (soon
@@ -3526,6 +3589,7 @@
     });
     renderDestSwitches(dests);
     renderRailDestinations(dests);
+    updateSentData();
   }
   function renderDestSwitches(dests){
     var wrap = $("#dest-switches");
@@ -3563,7 +3627,7 @@
               '<span class="proto-chip' + (soon ? " soon" : "") + '">' + protoLabel[d.protocol] + (soon ? " · belum aktif" : "") + '</span>' +
               '<span class="live-dest-status' + stClass + '"><span class="dot' + dotClass + '"></span>' +
                 (soon ? "Belum aktif" : stateText(st.state)) + '</span>' +
-            '</div></div>' +
+            '</div>' + (soon ? "" : sentLineHtml(d)) + '</div>' +
           '<div class="live-dest-switch">' +
             '<span class="switch' + (on ? " on" : "") + (destBusy[d.id] ? " busy" : "") + '" data-dest-switch="' + esc(d.id) +
               '" tabindex="0" role="switch" aria-checked="' + on +
@@ -4164,16 +4228,24 @@
   setInterval(function(){
     if(!invoke || !settingsView) return;
     invoke("broadcast_status").then(function(statuses){
-      var before = JSON.stringify(settingsView.statuses || []);
+      function signature(list){
+        return JSON.stringify((list || []).map(function(st){
+          return [st.key, st.state, st.detail, st.reconnects, st.dropped_chunks];
+        }));
+      }
+      var before = signature(settingsView.statuses);
       settingsView.statuses = statuses;
       settingsView.destinations.forEach(function(d){
         d.running = statuses.some(function(st){
           return st.key === d.id && ["live","connecting","reconnecting"].indexOf(st.state) >= 0;
         });
       });
-      if(JSON.stringify(statuses) !== before){
+      if(signature(statuses) !== before){
         renderDestinations();
         renderBranchSummaries();
+      } else {
+        /* hanya byte/laju yang berubah: perbarui angka di tempat */
+        updateSentData();
       }
     }).catch(function(){});
   }, 1500);
@@ -4640,7 +4712,7 @@
     "Daftar perangkat gagal dimuat:":"فشل تحميل قائمة الأجهزة:",
 
     "Tujuan Icecast":"وجهات Icecast","Tujuan RTMP":"وجهات RTMP","Tujuan Siaran":"وجهات البثّ",
-    "Ikut disiarkan":"يُبثّ مع الجلسة","ikut disiarkan":"يُبثّ مع الجلسة","Dilewati":"يُتخطّى","tujuan":"وجهة","Belum ada tujuan siaran. Tambahkan di Pengaturan.":"لا وجهات بثّ بعد. أضفها في الإعدادات.",
+    "Terkirim sesi ini":"أُرسل في هذه الجلسة","Total terkirim sesi ini":"مجموع المُرسل في هذه الجلسة","Ikut disiarkan":"يُبثّ مع الجلسة","ikut disiarkan":"يُبثّ مع الجلسة","Dilewati":"يُتخطّى","tujuan":"وجهة","Belum ada tujuan siaran. Tambahkan di Pengaturan.":"لا وجهات بثّ بعد. أضفها في الإعدادات.",
     "Status tujuan Icecast":"حالة وجهات Icecast","Status tujuan RTMP":"حالة وجهات RTMP",
     "Rekam lokal dengan satu tombol, lalu siarkan ke tujuan Icecast atau RTMP yang kamu beri nama sendiri.":"سجِّل محليًا بزرّ واحد، ثم بثّ إلى وجهات Icecast أو RTMP تسمّيها بنفسك.",
     "Server stream pilihanmu":"خادم البثّ الذي تختاره","Multi-stream beberapa channel":"بثّ متزامن لعدة قنوات",
