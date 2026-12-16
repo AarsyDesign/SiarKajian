@@ -15,6 +15,16 @@ tanggalnya, dan catatan rilis GitHub diambil dari bagian tersebut.
 
 ### Diperbaiki
 
+- Tampilan jauh lebih ringan di GPU terintegrasi: latar foto
+  per halaman kini statis (animasi zoom dan kabut beranimasi
+  yang memaksa panel kaca dihitung ulang tiap frame dihapus),
+  lapisan latar halaman lain disembunyikan, blur kaca
+  diperkecil, parallax mouse hanya menggerakkan latar aktif,
+  meter demo lama tidak lagi berputar di aplikasi nyata, meter
+  asli tidak mengecat saat halaman Live atau jendela tidak
+  terlihat, dan semua animasi berhenti saat jendela tidak
+  aktif. Tampilan kaca dan arah desain tidak berubah.
+
 - **Pasang Model** transkrip tidak lagi gagal dengan pesan
   checksum resmi tidak ditemukan: checksum model kini dibaca
   dari field yang benar pada API Hugging Face (`lfs.sha256`).
