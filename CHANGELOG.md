@@ -13,6 +13,16 @@ tanggalnya, dan catatan rilis GitHub diambil dari bagian tersebut.
 
 ## [Belum Dirilis]
 
+### Diperbaiki
+
+- Gambar latar pemandangan per halaman dikompresi dari JPEG ke
+  WebP kualitas tinggi pada resolusi HD yang sama (1920 piksel),
+  total 2,87 MB menjadi 1,81 MB. Arah desain dan atribusi
+  Unsplash tidak berubah; di balik panel kaca perbedaan visual
+  tidak berarti. Berkas installer dan zip portabel pada rilis
+  v0.3.1 diperbarui dengan hasil kompresi ini tanpa menaikkan
+  versi.
+
 ## [0.3.1] - 2026-12-16
 
 Update patch ini memperbaiki jalur gagal siaran dan rekaman,
