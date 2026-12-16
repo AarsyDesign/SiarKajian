@@ -17,6 +17,13 @@
 ;    diverifikasi checksum oleh scripts/unduh-ffmpeg.ps1), bukan
 ;    dari bundle.resources, supaya bisa dipilih operator.
 ; 4. Uninstaller menghapus ffmpeg.exe dan LICENSE-FFmpeg.txt.
+; 5. Pilihan "hapus data aplikasi" saat uninstall menghapus folder
+;    data asli Kalam (%APPDATA%\Kalam, tempat settings.json dan
+;    poster), bukan hanya folder bundle id bawaan Tauri, beserta
+;    kredensial tujuan siaran di Windows Credential Manager
+;    (target berakhiran .id.biz.kalam.app). Folder rekaman
+;    operator (Documents\Kalam atau folder pilihan sendiri)
+;    tidak pernah disentuh uninstaller.
 ;
 Target {{installer_target}}
 Unicode {{unicode}}
@@ -441,6 +448,8 @@ LangString DESC_SecKalam ${LANG_INDONESIAN} "Aplikasi Kalam. Komponen ini wajib 
 LangString DESC_SecKalam ${LANG_ENGLISH} "The Kalam application. This component is required."
 LangString DESC_SecFFmpeg ${LANG_INDONESIAN} "FFmpeg essentials bawaan di samping kalam.exe, untuk siaran Icecast/RTMP dan ekspor MP3. Matikan hanya bila kamu sudah punya FFmpeg sendiri; pilihanmu tersimpan untuk update berikutnya."
 LangString DESC_SecFFmpeg ${LANG_ENGLISH} "Bundled FFmpeg essentials next to kalam.exe, for Icecast/RTMP broadcast and MP3 export. Uncheck only if you already have your own FFmpeg; your choice is remembered for updates."
+LangString UninstallDataKalam ${LANG_INDONESIAN} "Menghapus data Kalam (%APPDATA%\Kalam) dan kredensial tujuan siaran dari Windows Credential Manager. Rekaman di folder rekamanmu tidak dihapus."
+LangString UninstallDataKalam ${LANG_ENGLISH} "Deleting Kalam data (%APPDATA%\Kalam) and broadcast destination credentials from Windows Credential Manager. Recordings in your recordings folder are not deleted."
 
 Section "$(SecKalamName)" SecKalam
   SectionIn RO
@@ -772,8 +781,66 @@ Section Uninstall
     DeleteRegKey /ifempty HKCU "${MANUKEY}"
 
     SetShellVarContext current
+    DetailPrint "$(UninstallDataKalam)"
+    ; Kalam: folder data asli aplikasi adalah %APPDATA%\Kalam
+    ; (settings.json, poster). Folder bundle id adalah data
+    ; WebView/Tauri. Folder rekaman operator (Documents\Kalam
+    ; atau folder pilihannya sendiri) sengaja TIDAK dihapus.
+    RmDir /r "$APPDATA\Kalam"
     RmDir /r "$APPDATA\${BUNDLEID}"
     RmDir /r "$LOCALAPPDATA\${BUNDLEID}"
+
+    ; Kalam: hapus kredensial tujuan siaran dari Windows
+    ; Credential Manager. Brankas sistem (keyring) menyimpan
+    ; target berbentuk <kunci>.id.biz.kalam.app, misalnya
+    ; destination-secret-<id tujuan>.id.biz.kalam.app dan
+    ; azuracast-dj-password.id.biz.kalam.app; cmdkey bisa
+    ; menampilkannya dengan awalan LegacyGeneric:target=.
+    ; Daftar target dibaca dari cmdkey /list lalu yang berakhiran
+    ; .id.biz.kalam.app dihapus satu per satu. Kegagalan cmdkey
+    ; tidak menggagalkan uninstall.
+    ClearErrors
+    nsExec::ExecToStack '"$SYSDIR\cmdkey.exe" /list'
+    Pop $0
+    Pop $1
+    StrCpy $2 0
+    ${Do}
+      IntOp $2 $2 + 1
+      ${If} $2 > 200
+        ${ExitDo}
+      ${EndIf}
+      ${StrLoc} $3 $1 ".id.biz.kalam.app" ">"
+      ${If} $3 == ""
+        ${ExitDo}
+      ${EndIf}
+      ; akhir target = posisi akhiran + panjang akhiran (17)
+      IntOp $4 $3 + 17
+      ; kepala teks sampai akhir target
+      StrCpy $5 $1 $4
+      ; target mulai sesudah ": " terakhir (label cmdkey);
+      ; bila tidak ada, sesudah spasi terakhir
+      ${StrLoc} $6 $5 ": " "<"
+      ${If} $6 == ""
+        ${StrLoc} $6 $5 " " "<"
+        ${If} $6 == ""
+          StrCpy $7 $5
+        ${Else}
+          IntOp $6 $6 + 1
+          StrCpy $7 $5 "" $6
+        ${EndIf}
+      ${Else}
+        IntOp $6 $6 + 2
+        StrCpy $7 $5 "" $6
+      ${EndIf}
+      ; hanya hapus target utuh tanpa spasi yang benar-benar
+      ; berakhiran layanan Kalam
+      ${StrLoc} $8 $7 " " ">"
+      ${If} $8 == ""
+        ExecWait '"$SYSDIR\cmdkey.exe" /delete:$7' $0
+      ${EndIf}
+      ; lanjutkan pencarian sesudah target ini
+      StrCpy $1 $1 "" $4
+    ${Loop}
   ${EndIf}
 
   !ifmacrodef NSIS_HOOK_POSTUNINSTALL

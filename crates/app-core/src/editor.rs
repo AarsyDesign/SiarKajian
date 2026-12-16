@@ -12,9 +12,11 @@
 //! agar rekaman kajian berjam-jam tidak memenuhi memori.
 
 use std::fs::{self, File};
-use std::io::{Read, Seek, SeekFrom};
+use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use recorder::WavWriter16;
 use serde::{Deserialize, Serialize};
@@ -44,6 +46,12 @@ pub struct RecordingMeta {
     pub date: String,
     #[serde(default)]
     pub chapters: Vec<ChapterMark>,
+    /// Durasi terakhir yang diketahui mesin rekam saat sesi
+    /// berjalan (ditulis berkala bersama penanda sesi), agar
+    /// sesudah crash operator tahu kira-kira panjang rekaman
+    /// parsialnya. 0 bila belum pernah dicatat.
+    #[serde(default)]
+    pub duration_seconds: f64,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -62,6 +70,11 @@ pub struct EditorInfo {
     pub peak_dbfs: f64,
     pub chapters: Vec<ChapterMark>,
     pub ffmpeg_found: bool,
+    /// Peringatan metadata pendamping (mis. berkas .kalam.json
+    /// korup dan dicadangkan ke .bak), bila ada. UI wajib
+    /// menampilkannya; metadata kosong tidak boleh terlihat
+    /// seolah memang tidak pernah ada penanda.
+    pub meta_warning: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -92,6 +105,10 @@ pub struct EditResult {
     pub kind: String,
     pub duration_seconds: f64,
     pub size_bytes: u64,
+    /// Peringatan nonfatal yang tidak boleh ditelan, mis.
+    /// metadata/penanda hasil gagal disimpan padahal audionya
+    /// tersimpan. UI wajib menampilkannya.
+    pub warning: Option<String>,
 }
 
 // ------------------------------------------------------------ WAV baca
@@ -354,25 +371,98 @@ fn probe_ffmpeg(ffmpeg: &Path, path: &Path, label: &str) -> Result<(u32, u16, f6
     }
     match (sample_rate, channels, duration) {
         (Some(rate), Some(ch), Some(dur)) if rate > 0 && ch > 0 && dur > 0.0 => Ok((rate, ch, dur)),
-        _ => Err(format!(
-            "rekaman {label} tidak terbaca sebagai audio yang valid"
-        )),
+        _ => {
+            let tail = text
+                .lines()
+                .map(str::trim)
+                .filter(|l| !l.is_empty())
+                .last()
+                .unwrap_or("");
+            if tail.is_empty() {
+                Err(format!(
+                    "rekaman {label} tidak terbaca sebagai audio yang valid"
+                ))
+            } else {
+                Err(format!(
+                    "rekaman {label} tidak terbaca sebagai audio yang valid: {tail}"
+                ))
+            }
+        }
     }
+}
+
+/// Tampung ekor stderr FFmpeg di thread terpisah agar pipa
+/// tidak pernah memblokir proses dan pesan galat aslinya bisa
+/// dilaporkan ringkas, bukan ditelan.
+fn spawn_stderr_tail(mut stderr: std::process::ChildStderr) -> Arc<Mutex<String>> {
+    let tail = Arc::new(Mutex::new(String::new()));
+    let sink = tail.clone();
+    std::thread::spawn(move || {
+        let mut buf = [0u8; 4096];
+        loop {
+            match stderr.read(&mut buf) {
+                Ok(0) | Err(_) => break,
+                Ok(n) => {
+                    if let Ok(mut t) = sink.lock() {
+                        t.push_str(&String::from_utf8_lossy(&buf[..n]));
+                        if t.len() > 4000 {
+                            let cut = t.len() - 4000;
+                            t.drain(..cut);
+                        }
+                    }
+                }
+            }
+        }
+    });
+    tail
+}
+
+/// Baris-baris terakhir stderr sebagai satu baris ringkas.
+fn stderr_tail_summary(tail: &Arc<Mutex<String>>) -> String {
+    // Beri thread penampung kesempatan menguras pipa sesudah
+    // prosesnya mati sebelum membaca ekornya.
+    std::thread::sleep(Duration::from_millis(20));
+    let text = tail.lock().map(|t| t.clone()).unwrap_or_default();
+    let lines: Vec<&str> = text
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .collect();
+    let start = lines.len().saturating_sub(3);
+    lines[start..].join(" ")
 }
 
 /// Alirkan frame sumber format apa pun ke `on_block`, sama
 /// seperti `stream_frames` untuk WAV.
+///
+/// FFmpeg yang mati di tengah dekode TIDAK dilaporkan sukses:
+/// status proses dan ekor stderr diperiksa, dan EOF jauh
+/// sebelum frame yang diminta adalah galat jujur. Kekurangan
+/// kecil (di bawah satu detik, mis. pembulatan durasi probe
+/// dan padding encoder AAC/MP3) ditoleransi karena frame
+/// sebenarnya memang bisa sedikit lebih pendek dari probe.
 fn stream_source<F: FnMut(u64, &[f32]) -> Result<(), String>>(
     path: &Path,
     info: &SourceInfo,
     start_frame: u64,
     count: u64,
+    on_block: F,
+) -> Result<(), String> {
+    stream_source_with(path, info, start_frame, count, find_ffmpeg(), on_block)
+}
+
+fn stream_source_with<F: FnMut(u64, &[f32]) -> Result<(), String>>(
+    path: &Path,
+    info: &SourceInfo,
+    start_frame: u64,
+    count: u64,
+    ffmpeg: Option<PathBuf>,
     mut on_block: F,
 ) -> Result<(), String> {
     if let Some(wav) = &info.wav {
         return stream_frames(path, wav, start_frame, count, on_block);
     }
-    let ffmpeg = find_ffmpeg().ok_or_else(|| {
+    let ffmpeg = ffmpeg.ok_or_else(|| {
         "Editor membutuhkan FFmpeg untuk membuka rekaman ini. Pasang FFmpeg di Pengaturan."
             .to_string()
     })?;
@@ -395,9 +485,10 @@ fn stream_source<F: FnMut(u64, &[f32]) -> Result<(), String>>(
         .arg(info.sample_rate.to_string())
         .arg("pipe:1")
         .stdout(Stdio::piped())
-        .stderr(Stdio::null())
+        .stderr(Stdio::piped())
         .spawn()
         .map_err(|e| format!("FFmpeg gagal dijalankan: {e}"))?;
+    let stderr_tail = child.stderr.take().map(spawn_stderr_tail);
     let mut stdout = child
         .stdout
         .take()
@@ -410,8 +501,6 @@ fn stream_source<F: FnMut(u64, &[f32]) -> Result<(), String>>(
     while done < count {
         let want = BLOCK_FRAMES.min(count - done);
         let want_bytes = want as usize * channels * 2;
-        // Baca tepat want_bytes; EOF lebih awal berarti berkas
-        // sedikit lebih pendek dari probe, berhenti jujur di sana.
         let mut filled = 0usize;
         while filled < want_bytes {
             match stdout.read(&mut raw[filled..want_bytes]) {
@@ -444,9 +533,64 @@ fn stream_source<F: FnMut(u64, &[f32]) -> Result<(), String>>(
         }
     }
     drop(stdout);
-    let _ = child.kill();
-    let _ = child.wait();
-    result
+    if result.is_err() {
+        // Galat dari penerima blok / pipa: hentikan FFmpeg,
+        // galat aslinya yang dilaporkan.
+        let _ = child.kill();
+        let _ = child.wait();
+        return result;
+    }
+    if done >= count {
+        // Semua frame yang diminta terbaca; FFmpeg dihentikan
+        // sengaja, statusnya sesudah ini tidak relevan.
+        let _ = child.kill();
+        let _ = child.wait();
+        return Ok(());
+    }
+    // EOF sebelum frame yang diminta habis: tunggu prosesnya
+    // benar-benar selesai (terbatas) dan periksa statusnya.
+    let deadline = Instant::now() + Duration::from_secs(5);
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break Some(status),
+            Ok(None) => {
+                if Instant::now() >= deadline {
+                    let _ = child.kill();
+                    break child.wait().ok();
+                }
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            Err(_) => break None,
+        }
+    };
+    let tail = stderr_tail
+        .as_ref()
+        .map(stderr_tail_summary)
+        .unwrap_or_default();
+    let tail_suffix = if tail.is_empty() {
+        String::new()
+    } else {
+        format!(": {tail}")
+    };
+    match status {
+        Some(s) if s.success() => {
+            let shortfall = count - done;
+            let tolerance = info.sample_rate.max(1) as u64; // satu detik
+            if shortfall > tolerance {
+                Err(format!(
+                    "dekode rekaman berhenti di tengah: hanya {done} dari {count} frame terbaca, berkas mungkin terpotong{tail_suffix}"
+                ))
+            } else {
+                Ok(())
+            }
+        }
+        Some(s) => Err(format!(
+            "FFmpeg gagal mendekode rekaman di tengah jalan ({s}), hanya {done} dari {count} frame terbaca{tail_suffix}"
+        )),
+        None => Err(format!(
+            "FFmpeg dekode rekaman tidak bisa dipastikan selesai, hanya {done} dari {count} frame terbaca{tail_suffix}"
+        )),
+    }
 }
 
 // ------------------------------------------------------------ nama aman
@@ -497,18 +641,85 @@ fn sidecar_path(wav_path: &Path) -> PathBuf {
     wav_path.with_file_name(format!("{stem}.kalam.json"))
 }
 
-pub fn read_meta(wav_path: &Path) -> RecordingMeta {
-    fs::read_to_string(sidecar_path(wav_path))
-        .ok()
-        .and_then(|text| serde_json::from_str(&text).ok())
-        .unwrap_or_default()
+/// Cadangkan berkas pendamping yang korup ke `<nama>.bak`
+/// sebelum metadata kosong dipakai/ditimpa, agar penanda lama
+/// tidak hilang diam-diam dan masih bisa diselamatkan manual.
+/// Cadangan yang sudah ada tidak ditimpa.
+fn preserve_corrupt_sidecar(sidecar: &Path) {
+    let bak = sidecar.with_file_name(format!(
+        "{}.bak",
+        sidecar
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default()
+    ));
+    if !bak.exists() {
+        let _ = fs::copy(sidecar, &bak);
+    }
 }
 
-fn write_meta(wav_path: &Path, meta: &RecordingMeta) -> Result<(), String> {
+/// Baca metadata pendamping dengan galat jujur: berkas tidak ada
+/// berarti metadata kosong yang sah; berkas korup dicadangkan
+/// ke `.bak` lalu dilaporkan sebagai galat, tidak ditelan
+/// menjadi metadata kosong seolah penanda tidak pernah ada.
+pub fn read_meta_checked(wav_path: &Path) -> Result<RecordingMeta, String> {
+    let sidecar = sidecar_path(wav_path);
+    match fs::read_to_string(&sidecar) {
+        Ok(text) => serde_json::from_str(&text).map_err(|e| {
+            preserve_corrupt_sidecar(&sidecar);
+            format!(
+                "metadata pendamping {} korup dan sudah dicadangkan ke berkas .bak di sampingnya; penanda lama tidak dimuat ({e})",
+                sidecar
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default()
+            )
+        }),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(RecordingMeta::default()),
+        Err(e) => Err(format!("metadata pendamping tidak bisa dibaca: {e}")),
+    }
+}
+
+/// Baca metadata pendamping; korup/tidak terbaca menjadi
+/// metadata kosong (berkas korup tetap dicadangkan ke `.bak`).
+/// Pemanggil yang bisa menampilkan peringatan sebaiknya memakai
+/// `read_meta_checked`.
+pub fn read_meta(wav_path: &Path) -> RecordingMeta {
+    read_meta_checked(wav_path).unwrap_or_default()
+}
+
+/// Simpan metadata pendamping secara atomik: tulis berkas
+/// sementara di folder yang sama, sync, lalu rename menimpa
+/// yang lama. Crash di tengah simpan meninggalkan metadata
+/// lama yang utuh, bukan JSON setengah jadi.
+pub(crate) fn write_meta(wav_path: &Path, meta: &RecordingMeta) -> Result<(), String> {
     let text = serde_json::to_string_pretty(meta)
         .map_err(|e| format!("metadata rekaman gagal disusun: {e}"))?;
-    fs::write(sidecar_path(wav_path), text)
-        .map_err(|e| format!("metadata rekaman gagal disimpan: {e}"))
+    let target = sidecar_path(wav_path);
+    static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let tmp = target.with_file_name(format!(
+        "{}.tmp-{}-{}",
+        target
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default(),
+        std::process::id(),
+        COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    ));
+    let hasil = (|| -> std::io::Result<()> {
+        let mut file = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&tmp)?;
+        file.write_all(text.as_bytes())?;
+        file.sync_all()?;
+        drop(file);
+        fs::rename(&tmp, &target)
+    })();
+    if hasil.is_err() {
+        let _ = fs::remove_file(&tmp);
+    }
+    hasil.map_err(|e| format!("metadata rekaman gagal disimpan: {e}"))
 }
 
 fn clean_chapters(chapters: &[ChapterMark], duration: f64) -> Vec<ChapterMark> {
@@ -598,7 +809,10 @@ fn load_editor_with(
         }
         Ok(())
     })?;
-    let meta = read_meta(&path);
+    let (meta, meta_warning) = match read_meta_checked(&path) {
+        Ok(meta) => (meta, None),
+        Err(e) => (RecordingMeta::default(), Some(e)),
+    };
     let (default_title, default_date) = defaults_from_name(file_name);
     let duration = info.duration();
     Ok(EditorInfo {
@@ -626,6 +840,7 @@ fn load_editor_with(
         },
         chapters: clean_chapters(&meta.chapters, duration),
         ffmpeg_found: find_ffmpeg().is_some(),
+        meta_warning,
     })
 }
 
@@ -646,6 +861,13 @@ pub fn save_meta(dir: &Path, file_name: &str, meta: &RecordingMeta) -> Result<()
         speaker: meta.speaker.trim().to_string(),
         date: meta.date.trim().to_string(),
         chapters: clean_chapters(&meta.chapters, duration),
+        // Durasi sesi dari mesin rekam jangan dihapus simpan
+        // penanda; nilai dari pemanggil menang bila terisi.
+        duration_seconds: if meta.duration_seconds > 0.0 {
+            meta.duration_seconds
+        } else {
+            read_meta(&path).duration_seconds
+        },
     };
     write_meta(&path, &cleaned)
 }
@@ -710,7 +932,7 @@ fn write_processed_wav(
     info: &SourceInfo,
     sel: &Selection,
     out_path: &Path,
-) -> Result<(), String> {
+) -> Result<u64, String> {
     let mut writer = WavWriter16::create(out_path, info.sample_rate, info.channels)
         .map_err(|e| format!("berkas hasil tidak bisa dibuat: {e}"))?;
     let channels = info.channels as usize;
@@ -747,10 +969,14 @@ fn write_processed_wav(
         let _ = fs::remove_file(out_path);
         return Err(e);
     }
-    writer
-        .finalize()
-        .map_err(|e| format!("hasil potongan gagal difinalisasi: {e}"))?;
-    Ok(())
+    let frames = writer.frames_written();
+    if let Err(e) = writer.finalize() {
+        // Hasil setengah jadi tidak boleh terlihat seperti
+        // ekspor yang berhasil.
+        let _ = fs::remove_file(out_path);
+        return Err(format!("hasil potongan gagal difinalisasi: {e}"));
+    }
+    Ok(frames)
 }
 
 /// Nama hasil unik, tidak pernah menimpa berkas yang ada.
@@ -780,15 +1006,21 @@ fn output_meta(req: &EditRequest, duration: f64) -> RecordingMeta {
         speaker: req.speaker.trim().to_string(),
         date: req.date.trim().to_string(),
         chapters: clean_chapters(&chapters, duration),
+        duration_seconds: duration,
     }
 }
 
-fn prepare(dir: &Path, req: &EditRequest) -> Result<(PathBuf, SourceInfo, Selection), String> {
+fn prepare(
+    dir: &Path,
+    req: &EditRequest,
+) -> Result<(PathBuf, SourceInfo, Selection, Option<String>), String> {
     let path = safe_recording_path(dir, &req.file_name)?;
     let info = open_source(&path, &extension_of(&req.file_name))?;
     let sel = selection(&path, &info, req)?;
-    // Metadata + penanda sumber ikut tersimpan bersama rekaman asli.
-    let _ = save_meta(
+    // Metadata + penanda sumber ikut tersimpan bersama rekaman
+    // asli. Gagal simpan tidak ditelan: ekspor audio tetap
+    // jalan, tetapi peringatannya ikut di hasil ekspor.
+    let warning = save_meta(
         dir,
         &req.file_name,
         &RecordingMeta {
@@ -796,12 +1028,25 @@ fn prepare(dir: &Path, req: &EditRequest) -> Result<(PathBuf, SourceInfo, Select
             speaker: req.speaker.clone(),
             date: req.date.clone(),
             chapters: req.chapters.clone(),
+            duration_seconds: 0.0,
         },
-    );
-    Ok((path, info, sel))
+    )
+    .err()
+    .map(|e| format!("metadata/penanda rekaman asli gagal disimpan: {e}"));
+    Ok((path, info, sel, warning))
 }
 
-fn result_of(path: &Path, kind: &str, duration: f64) -> EditResult {
+/// Gabungkan peringatan ekspor menjadi satu pesan.
+fn join_warnings(warnings: Vec<Option<String>>) -> Option<String> {
+    let parts: Vec<String> = warnings.into_iter().flatten().collect();
+    if parts.is_empty() {
+        None
+    } else {
+        Some(parts.join(" "))
+    }
+}
+
+fn result_of(path: &Path, kind: &str, duration: f64, warning: Option<String>) -> EditResult {
     EditResult {
         file_name: path
             .file_name()
@@ -811,22 +1056,32 @@ fn result_of(path: &Path, kind: &str, duration: f64) -> EditResult {
         kind: kind.to_string(),
         duration_seconds: duration,
         size_bytes: fs::metadata(path).map(|m| m.len()).unwrap_or(0),
+        warning,
     }
 }
 
 /// Simpan potongan sebagai WAV baru; asli tidak ditimpa. Jalan
 /// tanpa FFmpeg.
 pub fn export_wav(dir: &Path, req: &EditRequest) -> Result<EditResult, String> {
-    let (path, info, sel) = prepare(dir, req)?;
+    let (path, info, sel, warning) = prepare(dir, req)?;
     let stem = Path::new(&req.file_name)
         .file_stem()
         .map(|s| s.to_string_lossy().into_owned())
         .unwrap_or_else(|| "kajian".to_string());
     let out = unique_output(dir, &stem, "wav");
-    write_processed_wav(&path, &info, &sel, &out)?;
-    let duration = sel.frames as f64 / info.sample_rate as f64;
-    let _ = write_meta(&out, &output_meta(req, duration));
-    Ok(result_of(&out, "WAV", duration))
+    let frames = write_processed_wav(&path, &info, &sel, &out)?;
+    // Durasi jujur dari frame yang benar-benar tertulis, bukan
+    // dari permintaan potongan.
+    let duration = frames as f64 / info.sample_rate as f64;
+    let meta_warning = write_meta(&out, &output_meta(req, duration))
+        .err()
+        .map(|e| format!("metadata/penanda hasil ekspor gagal disimpan: {e}"));
+    Ok(result_of(
+        &out,
+        "WAV",
+        duration,
+        join_warnings(vec![warning, meta_warning]),
+    ))
 }
 
 /// Ekspor potongan ke MP3 bertag judul/pemateri/tanggal memakai
@@ -847,18 +1102,29 @@ fn export_mp3_with(
                 .to_string(),
         );
     };
-    let (path, info, sel) = prepare(dir, req)?;
+    let (path, info, sel, warning) = prepare(dir, req)?;
     let stem = Path::new(&req.file_name)
         .file_stem()
         .map(|s| s.to_string_lossy().into_owned())
         .unwrap_or_else(|| "kajian".to_string());
-    let duration = sel.frames as f64 / info.sample_rate as f64;
-    let meta = output_meta(req, duration);
 
     // WAV terproses sementara di folder yang sama, dihapus sesudahnya.
-    let temp = dir.join(format!(".kalam-edit-sementara-{}.wav", std::process::id()));
-    let _ = fs::remove_file(&temp);
-    write_processed_wav(&path, &info, &sel, &temp)?;
+    static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let temp = dir.join(format!(
+        ".kalam-edit-sementara-{}-{}.wav",
+        std::process::id(),
+        COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    ));
+    let frames = match write_processed_wav(&path, &info, &sel, &temp) {
+        Ok(frames) => frames,
+        Err(e) => {
+            let _ = fs::remove_file(&temp);
+            return Err(e);
+        }
+    };
+    // Durasi jujur dari frame yang benar-benar tertulis.
+    let duration = frames as f64 / info.sample_rate as f64;
+    let meta = output_meta(req, duration);
 
     let out = unique_output(dir, &stem, "mp3");
     let chapters_comment = meta
@@ -906,7 +1172,8 @@ fn export_mp3_with(
     let output = cmd.output();
     let _ = fs::remove_file(&temp);
     let output = output.map_err(|e| format!("FFmpeg gagal dijalankan: {e}"))?;
-    if !output.status.success() || !out.is_file() {
+    let out_size = fs::metadata(&out).map(|m| m.len()).unwrap_or(0);
+    if !output.status.success() || out_size == 0 {
         let _ = fs::remove_file(&out);
         let tail: String = String::from_utf8_lossy(&output.stderr)
             .lines()
@@ -917,10 +1184,24 @@ fn export_mp3_with(
             .rev()
             .collect::<Vec<_>>()
             .join(" ");
-        return Err(format!("ekspor MP3 gagal: {tail}"));
+        return Err(if tail.is_empty() {
+            format!(
+                "ekspor MP3 gagal (FFmpeg berhenti dengan {}), hasil setengah jadi dihapus",
+                output.status
+            )
+        } else {
+            format!("ekspor MP3 gagal: {tail}")
+        });
     }
-    let _ = write_meta(&out, &meta);
-    Ok(result_of(&out, "MP3", duration))
+    let meta_warning = write_meta(&out, &meta)
+        .err()
+        .map(|e| format!("metadata/penanda hasil ekspor gagal disimpan: {e}"));
+    Ok(result_of(
+        &out,
+        "MP3",
+        duration,
+        join_warnings(vec![warning, meta_warning]),
+    ))
 }
 
 #[cfg(test)]
@@ -1042,6 +1323,7 @@ mod tests {
                         label: "Pembuka".to_string(),
                     },
                 ],
+                duration_seconds: 0.0,
             },
         )
         .unwrap();
@@ -1078,9 +1360,10 @@ mod tests {
         assert!(text.contains("Bersama Menahan Gejolak"), "tag judul hilang");
         assert!(text.contains("Ust. Contoh"), "tag pemateri hilang");
         // Berkas sementara tidak tertinggal.
-        assert!(!dir
-            .join(format!(".kalam-edit-sementara-{}.wav", std::process::id()))
-            .exists());
+        assert!(fs::read_dir(&dir).unwrap().flatten().all(|e| !e
+            .file_name()
+            .to_string_lossy()
+            .starts_with(".kalam-edit-sementara-")));
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -1135,6 +1418,7 @@ mod tests {
                         seconds: 1.0,
                         label: "Bab satu".to_string(),
                     }],
+                    duration_seconds: 0.0,
                 },
             )
             .unwrap();
@@ -1159,6 +1443,127 @@ mod tests {
         assert!(err.contains("membutuhkan FFmpeg"), "{err}");
         assert!(err.contains("M4A"), "{err}");
         assert!(load_editor_with(&dir, &wav, None).is_ok());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn sidecar_korup_dicadangkan_bak_dan_dilaporkan() {
+        let dir = temp_dir("sidecar-korup");
+        let name = sample_wav(&dir);
+        let sidecar = dir.join("2026-12-15_2225_bersama-menahan-gejolak.kalam.json");
+        fs::write(&sidecar, "{ini bukan json").unwrap();
+        // read_meta_checked jujur, berkas korup dicadangkan.
+        let err = read_meta_checked(&dir.join(&name)).unwrap_err();
+        assert!(err.contains("korup"), "{err}");
+        assert!(err.contains(".bak"), "{err}");
+        let bak = dir.join("2026-12-15_2225_bersama-menahan-gejolak.kalam.json.bak");
+        assert_eq!(fs::read_to_string(&bak).unwrap(), "{ini bukan json");
+        // Editor memuat dengan peringatan, bukan diam-diam kosong.
+        let info = load_editor(&dir, &name).unwrap();
+        assert!(info.meta_warning.is_some());
+        assert_eq!(info.title, "Bersama Menahan Gejolak");
+        // Simpan penanda baru jalan atomik dan cadangan lama utuh.
+        save_meta(
+            &dir,
+            &name,
+            &RecordingMeta {
+                title: "Judul Baru".to_string(),
+                speaker: String::new(),
+                date: String::new(),
+                chapters: Vec::new(),
+                duration_seconds: 0.0,
+            },
+        )
+        .unwrap();
+        assert_eq!(read_meta(&dir.join(&name)).title, "Judul Baru");
+        assert_eq!(fs::read_to_string(&bak).unwrap(), "{ini bukan json");
+        // Tidak ada berkas sementara atomik yang tertinggal.
+        assert!(fs::read_dir(&dir)
+            .unwrap()
+            .flatten()
+            .all(|e| !e.file_name().to_string_lossy().contains(".tmp-")));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn gagal_simpan_metadata_ekspor_jadi_peringatan_bukan_ditelan() {
+        let dir = temp_dir("meta-gagal");
+        let name = sample_wav(&dir);
+        // Sidecar hasil ekspor dibuat folder: rename atomik gagal.
+        let stem = "2026-12-15_2225_bersama-menahan-gejolak";
+        fs::create_dir(dir.join(format!("{stem}-edit.kalam.json"))).unwrap();
+        let result = export_wav(&dir, &request(&name)).unwrap();
+        assert!(result.size_bytes > 0, "audio hasil tetap tersimpan");
+        let warning = result.warning.expect("peringatan metadata wajib ada");
+        assert!(warning.contains("metadata"), "{warning}");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    fn fake_ffmpeg(dir: &Path, name: &str, body: &str) -> PathBuf {
+        use std::os::unix::fs::PermissionsExt;
+        let path = dir.join(name);
+        fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+        path
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn dekode_ffmpeg_mati_di_tengah_tidak_dilaporkan_sukses() {
+        let dir = temp_dir("dekode-mati");
+        let source = dir.join("kajian.m4a");
+        fs::write(&source, b"pura-pura m4a").unwrap();
+        // FFmpeg palsu: keluarkan 2 frame lalu mati dengan galat.
+        let ffmpeg = fake_ffmpeg(
+            &dir,
+            "ffmpeg-palsu",
+            "printf 'xxxx'; echo 'encoder meledak di tengah' >&2; exit 3",
+        );
+        let info = SourceInfo {
+            sample_rate: 48000,
+            channels: 1,
+            frames: 48000,
+            wav: None,
+        };
+        let mut got = 0u64;
+        let err = stream_source_with(&source, &info, 0, 48000, Some(ffmpeg), |_, samples| {
+            got += samples.len() as u64;
+            Ok(())
+        })
+        .unwrap_err();
+        assert_eq!(got, 2);
+        assert!(err.contains("gagal mendekode"), "{err}");
+        assert!(err.contains("encoder meledak"), "{err}");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn ekspor_mp3_ffmpeg_gagal_hasil_dihapus_dan_jujur() {
+        let dir = temp_dir("mp3-gagal");
+        let name = sample_wav(&dir);
+        let ffmpeg = fake_ffmpeg(
+            &dir,
+            "ffmpeg-palsu",
+            "echo 'libmp3lame tidak ada' >&2; exit 2",
+        );
+        let err = export_mp3_with(&dir, &request(&name), Some(ffmpeg)).unwrap_err();
+        assert!(err.contains("ekspor MP3 gagal"), "{err}");
+        assert!(err.contains("libmp3lame tidak ada"), "{err}");
+        // Tidak ada hasil setengah jadi maupun berkas sementara.
+        let names: Vec<String> = fs::read_dir(&dir)
+            .unwrap()
+            .flatten()
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .collect();
+        assert!(names.iter().all(|n| !n.ends_with("-edit.mp3")), "{names:?}");
+        assert!(
+            names
+                .iter()
+                .all(|n| !n.starts_with(".kalam-edit-sementara-")),
+            "{names:?}"
+        );
         let _ = fs::remove_dir_all(&dir);
     }
 

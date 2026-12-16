@@ -13,6 +13,52 @@ tanggalnya, dan catatan rilis GitHub diambil dari bagian tersebut.
 
 ## [Belum Dirilis]
 
+### Diperbaiki
+
+- Istilah panel Transkrip dibetulkan: yang dipasang adalah
+  **model transkripsi**, bukan transkrip. Tombol kini
+  **Pasang Model** (sebelumnya "Unduh Transkrip"), status
+  "Model belum terpasang" / "Model siap", dan seluruh pesan
+  pemasangan, kegagalan, serta penghapusan model mengikuti
+  istilah yang sama, termasuk versi bahasa Arabnya.
+- Tujuan siaran yang gagal fatal (kata sandi ditolak, poster
+  hilang, FFmpeg gagal, RTMP habis percobaan ulang) kini bisa
+  dimulai lagi tanpa restart aplikasi; status dan pemberitahuan
+  mengikuti keadaan backend yang sebenarnya, tidak lagi
+  mengklaim menyambung padahal berhenti. Tombol mulai tujuan
+  aktif tidak lagi sukses palsu, dan tujuan SRT tidak terhitung
+  ikut disiarkan.
+- Status live hanya tampil setelah aliran audio terbukti
+  terkirim ke server. Bila mikrofon dicabut, mesin audio mati,
+  atau encoder diam, cabang turun ke menyambung ulang dengan
+  pesan jujur, tidak tetap live tanpa audio.
+- Rekaman yang gagal di tengah jalan (encoder mati, disk
+  penuh, mikrofon terputus) berhenti dengan pesan jujur dan
+  membuka kunci tampilan sehingga bisa mulai lagi tanpa
+  restart. Ruang disk diperiksa sebelum dan selama rekaman;
+  rekaman ditolak atau dihentikan jujur sebelum disk benar-benar
+  habis. Header WAV dan penanda sesi tersimpan berkala dan
+  atomik, jadi rekaman sebagian tetap terbaca bila aplikasi
+  tertutup mendadak, dan penanda yang korup dicadangkan, tidak
+  hilang diam-diam.
+- Pembaruan judul kajian dan pemateri di tengah siaran kini
+  benar-benar terkirim sebagai metadata Shoutcast; mengetik
+  pemateri tidak lagi menimbulkan galat.
+- Daftar arsip membaca header berkas saja untuk durasi, tidak
+  lagi memuat seluruh rekaman besar ke memori, dan berkas korup
+  tidak menggantungkan daftar.
+- FFmpeg yang rusak atau tanpa encoder yang dibutuhkan tidak
+  lagi dinyatakan siap dan tidak menutupi FFmpeg sehat lain.
+  Klasifikasi gagal diperbaiki: Icecast 403 (mount mungkin
+  dipakai AutoDJ) dicoba ulang dengan pesan yang menyebut
+  kemungkinan itu, respons kosong Shoutcast dibatasi
+  percobaannya, dan penghitung percobaan RTMP disetel ulang
+  sesudah live terbukti lama.
+- Menghentikan tujuan yang sedang menyambung tidak lagi
+  membekukan tampilan. Uninstall dengan pilihan hapus data kini
+  menghapus folder data Kalam yang benar beserta kredensialnya,
+  tanpa menyentuh folder rekaman.
+
 ## [0.3.0] - 2026-12-16
 
 ### Ditambahkan

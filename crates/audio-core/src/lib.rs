@@ -11,7 +11,7 @@
 use std::fmt;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{sync_channel, Receiver, SyncSender, TrySendError};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{Device, FromSample, Sample, SampleFormat};
@@ -200,6 +200,7 @@ pub struct CaptureHandle {
     pub format: CaptureFormat,
     pub receiver: Receiver<Vec<f32>>,
     dropped_chunks: Arc<AtomicU64>,
+    stream_error: Arc<Mutex<Option<String>>>,
     _stream: cpal::Stream,
 }
 
@@ -209,6 +210,26 @@ impl CaptureHandle {
     /// dan hasil uji tidak boleh dinyatakan lulus.
     pub fn dropped_chunks(&self) -> u64 {
         self.dropped_chunks.load(Ordering::Relaxed)
+    }
+
+    /// Galat stream pertama yang dilaporkan perangkat (mis. mic
+    /// dicabut di tengah kajian), bila ada. Pemanggil wajib
+    /// memeriksanya berkala: stream yang galat bisa berhenti
+    /// mengirim sampel tanpa menutup kanal penerima, jadi tanpa
+    /// pemeriksaan ini rekaman terlihat jalan padahal audio
+    /// sudah tidak masuk.
+    pub fn stream_error(&self) -> Option<String> {
+        self.stream_error.lock().ok().and_then(|e| e.clone())
+    }
+}
+
+/// Catat galat stream pertama; galat berikutnya tidak menimpa
+/// penyebab awalnya.
+fn record_stream_error(slot: &Arc<Mutex<Option<String>>>, message: String) {
+    if let Ok(mut guard) = slot.lock() {
+        if guard.is_none() {
+            *guard = Some(message);
+        }
     }
 }
 
@@ -246,8 +267,13 @@ pub fn start_capture(selector: Option<&str>) -> Result<CaptureHandle, AudioError
     // Kanal terbatas: callback audio tidak pernah memblokir.
     let (tx, receiver) = sync_channel::<Vec<f32>>(256);
     let dropped = Arc::new(AtomicU64::new(0));
-    let err_fn = |err: cpal::Error| {
-        eprintln!("error stream audio: {err}");
+    let stream_error = Arc::new(Mutex::new(None));
+    let err_slot = stream_error.clone();
+    let make_err_fn = move || {
+        let err_slot = err_slot.clone();
+        move |err: cpal::Error| {
+            record_stream_error(&err_slot, format!("stream audio galat: {err}"));
+        }
     };
 
     macro_rules! build {
@@ -257,7 +283,7 @@ pub fn start_capture(selector: Option<&str>) -> Result<CaptureHandle, AudioError
             device.build_input_stream(
                 config.clone(),
                 move |data: &[$t], _: &_| send_chunk::<$t>(data, &tx, &dropped),
-                err_fn,
+                make_err_fn(),
                 None,
             )?
         }};
@@ -280,6 +306,7 @@ pub fn start_capture(selector: Option<&str>) -> Result<CaptureHandle, AudioError
         format,
         receiver,
         dropped_chunks: dropped,
+        stream_error,
         _stream: stream,
     })
 }
@@ -302,6 +329,15 @@ mod tests {
         assert_eq!(level.peak, 0.0);
         assert_eq!(level.rms, 0.0);
         assert_eq!(level.peak_dbfs(), f32::NEG_INFINITY);
+    }
+
+    #[test]
+    fn galat_stream_pertama_tersimpan_untuk_pemanggil() {
+        let slot = Arc::new(Mutex::new(None));
+        assert!(slot.lock().unwrap().is_none());
+        record_stream_error(&slot, "mic dicabut".to_string());
+        record_stream_error(&slot, "galat susulan".to_string());
+        assert_eq!(slot.lock().unwrap().as_deref(), Some("mic dicabut"));
     }
 
     #[test]

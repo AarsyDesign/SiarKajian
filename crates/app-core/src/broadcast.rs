@@ -21,6 +21,7 @@
 use std::collections::HashMap;
 use std::fs;
 use std::io::{Read, Write};
+use std::net::TcpStream;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -687,12 +688,244 @@ fn current_exe_dir() -> Option<PathBuf> {
         .and_then(|exe| exe.parent().map(Path::to_path_buf))
 }
 
-/// Cari FFmpeg pendamping: bawaan di samping kalam.exe lebih dulu
-/// (dibundel installer sebagai komponen pilihan operator, dan
-/// mendampingi exe portabel), lalu KALAM_FFMPEG, folder data
-/// Kalam/tools, hasil pasang winget, terakhir PATH. Tombol pasang
-/// winget tetap jadi cadangan bila bawaan dimatikan atau hilang.
-pub fn find_ffmpeg() -> Option<PathBuf> {
+/// Alasan satu kandidat FFmpeg tidak bisa dipakai.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum FfmpegCandidateError {
+    /// Berkasnya memang tidak ada (normal untuk kandidat opsional).
+    Missing,
+    /// Berkas ada tetapi rusak / bukan FFmpeg lengkap.
+    Broken(String),
+}
+
+struct FfmpegProbe {
+    /// Kandidat sehat pertama beserta baris versinya.
+    healthy: Option<(PathBuf, String)>,
+    /// Kandidat yang ada tetapi rusak, menurut urutan pencarian.
+    broken: Vec<(PathBuf, String)>,
+}
+
+/// Jalankan perintah dengan batas waktu; proses yang menggantung
+/// dibunuh agar pemeriksaan FFmpeg tidak membekukan aplikasi.
+/// Mengembalikan (sukses, gabungan stdout+stderr).
+fn run_capture_timeout(
+    program: &Path,
+    args: &[&str],
+    timeout: Duration,
+) -> Result<(bool, String), std::io::Error> {
+    let mut child = hidden_command(program)
+        .args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()?;
+    let mut readers = Vec::new();
+    for pipe in [
+        child
+            .stdout
+            .take()
+            .map(|p| Box::new(p) as Box<dyn Read + Send>),
+        child
+            .stderr
+            .take()
+            .map(|p| Box::new(p) as Box<dyn Read + Send>),
+    ]
+    .into_iter()
+    .flatten()
+    {
+        readers.push(std::thread::spawn(move || {
+            let mut pipe = pipe;
+            let mut text = String::new();
+            let _ = pipe.read_to_string(&mut text);
+            text
+        }));
+    }
+    let deadline = Instant::now() + timeout;
+    let success = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status.success(),
+            Ok(None) if Instant::now() < deadline => {
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            Ok(None) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                break false;
+            }
+            Err(_) => break false,
+        }
+    };
+    let mut output = String::new();
+    for reader in readers {
+        if let Ok(text) = reader.join() {
+            output.push_str(&text);
+        }
+    }
+    Ok((success, output))
+}
+
+/// Baris versi dari keluaran `-version`, hanya bila benar-benar
+/// keluaran FFmpeg.
+fn parse_ffmpeg_version(output: &str) -> Option<String> {
+    output
+        .lines()
+        .map(|l| l.trim())
+        .find(|l| l.starts_with("ffmpeg version"))
+        .map(|l| l.to_string())
+}
+
+/// Encoder wajib Kalam yang tidak ada di keluaran `-encoders`:
+/// libmp3lame untuk Icecast/Shoutcast, libx264 untuk RTMP.
+fn missing_ffmpeg_encoders(output: &str) -> Vec<&'static str> {
+    ["libmp3lame", "libx264"]
+        .into_iter()
+        .filter(|name| {
+            !output
+                .lines()
+                .any(|line| line.split_whitespace().nth(1) == Some(name))
+        })
+        .collect()
+}
+
+/// Buktikan satu berkas benar-benar FFmpeg yang bisa dipakai:
+/// `-version` jalan sukses dan encoder wajib tersedia. Berkas
+/// rusak / bukan executable / FFmpeg tidak lengkap ditolak
+/// dengan alasan jujur, bukan dinyatakan siap.
+fn validate_ffmpeg(path: &Path) -> Result<String, FfmpegCandidateError> {
+    // Cache per berkas (path + ukuran + waktu ubah) agar status
+    // yang sering dibaca UI tidak menjalankan proses berulang;
+    // berkas yang diganti otomatis terperiksa ulang.
+    type CacheKey = (PathBuf, u64, Option<SystemTime>);
+    static CACHE: std::sync::OnceLock<
+        Mutex<HashMap<CacheKey, Result<String, FfmpegCandidateError>>>,
+    > = std::sync::OnceLock::new();
+    let bare_name = path
+        .parent()
+        .is_none_or(|parent| parent.as_os_str().is_empty());
+    let cache_key = if bare_name {
+        Some((path.to_path_buf(), 0, None))
+    } else {
+        fs::metadata(path)
+            .ok()
+            .map(|meta| (path.to_path_buf(), meta.len(), meta.modified().ok()))
+    };
+    if let Some(key) = &cache_key {
+        if let Ok(cache) = CACHE.get_or_init(|| Mutex::new(HashMap::new())).lock() {
+            if let Some(cached) = cache.get(key) {
+                return cached.clone();
+            }
+        }
+    }
+    let result = validate_ffmpeg_uncached(path);
+    if let Some(key) = cache_key {
+        if let Ok(mut cache) = CACHE.get_or_init(|| Mutex::new(HashMap::new())).lock() {
+            cache.insert(key, result.clone());
+        }
+    }
+    result
+}
+
+fn validate_ffmpeg_uncached(path: &Path) -> Result<String, FfmpegCandidateError> {
+    let (success, output) = run_capture_timeout(path, &["-version"], Duration::from_secs(5))
+        .map_err(|e| {
+            if e.kind() == std::io::ErrorKind::NotFound {
+                FfmpegCandidateError::Missing
+            } else {
+                FfmpegCandidateError::Broken(format!(
+                    "berkas tidak bisa dijalankan ({e}); berkas mungkin rusak atau bukan FFmpeg"
+                ))
+            }
+        })?;
+    let version = parse_ffmpeg_version(&output);
+    if !success || version.is_none() {
+        return Err(FfmpegCandidateError::Broken(
+            "berkas ada tetapi `ffmpeg -version` tidak jalan sukses; berkas mungkin rusak atau bukan FFmpeg"
+                .to_string(),
+        ));
+    }
+    let (success, output) = run_capture_timeout(
+        path,
+        &["-hide_banner", "-encoders"],
+        Duration::from_secs(5),
+    )
+    .map_err(|e| {
+        FfmpegCandidateError::Broken(format!("daftar encoder FFmpeg tidak bisa dibaca ({e})"))
+    })?;
+    if !success {
+        return Err(FfmpegCandidateError::Broken(
+            "FFmpeg jalan tetapi daftar encoder-nya tidak bisa dibaca; berkas mungkin rusak"
+                .to_string(),
+        ));
+    }
+    let missing = missing_ffmpeg_encoders(&output);
+    if !missing.is_empty() {
+        return Err(FfmpegCandidateError::Broken(format!(
+            "FFmpeg ini tidak lengkap untuk Kalam: encoder {} tidak tersedia (perlu libmp3lame untuk Icecast/Shoutcast dan libx264 untuk RTMP)",
+            missing.join(", ")
+        )));
+    }
+    Ok(version.expect("versi terperiksa di atas"))
+}
+
+/// Periksa kandidat menurut urutan: kandidat korup dicatat lalu
+/// dilewati, tidak menutupi kandidat sehat berikutnya.
+/// `report_missing` untuk kandidat yang operator tunjuk sendiri
+/// (KALAM_FFMPEG): hilang pun dilaporkan jujur.
+fn probe_ffmpeg_candidates(
+    candidates: Vec<(PathBuf, bool)>,
+    mut validate: impl FnMut(&Path) -> Result<String, FfmpegCandidateError>,
+) -> FfmpegProbe {
+    let mut broken = Vec::new();
+    let mut seen: Vec<PathBuf> = Vec::new();
+    for (path, report_missing) in candidates {
+        if seen.contains(&path) {
+            continue;
+        }
+        seen.push(path.clone());
+        match validate(&path) {
+            Ok(version) => {
+                return FfmpegProbe {
+                    healthy: Some((path, version)),
+                    broken,
+                };
+            }
+            Err(FfmpegCandidateError::Missing) => {
+                if report_missing {
+                    broken.push((path, "berkas yang ditunjuk tidak ditemukan".to_string()));
+                }
+            }
+            Err(FfmpegCandidateError::Broken(reason)) => broken.push((path, reason)),
+        }
+    }
+    FfmpegProbe {
+        healthy: None,
+        broken,
+    }
+}
+
+/// Validasi satu kandidat di disk: folder/bukan berkas = rusak,
+/// tidak ada = Missing (kecuali nama polos yang mungkin di PATH).
+fn validate_ffmpeg_candidate(path: &Path) -> Result<String, FfmpegCandidateError> {
+    let bare_name = path
+        .parent()
+        .is_none_or(|parent| parent.as_os_str().is_empty());
+    if bare_name {
+        // Nama polos: biar sistem mencarinya di PATH, jangan
+        // tertipu berkas senama di folder kerja saat ini.
+        return validate_ffmpeg(path);
+    }
+    match fs::metadata(path) {
+        Ok(meta) if !meta.is_file() => Err(FfmpegCandidateError::Broken(
+            "yang ditemukan bukan berkas FFmpeg".to_string(),
+        )),
+        Ok(_) => validate_ffmpeg(path),
+        Err(_) => Err(FfmpegCandidateError::Missing),
+    }
+}
+
+/// Semua kandidat FFmpeg menurut urutan pencarian: bawaan di
+/// samping kalam.exe, KALAM_FFMPEG, folder data Kalam/tools,
+/// hasil pasang winget, terakhir PATH.
+fn ffmpeg_probe() -> FfmpegProbe {
     let exe_name = if cfg!(windows) {
         "ffmpeg.exe"
     } else {
@@ -701,40 +934,95 @@ pub fn find_ffmpeg() -> Option<PathBuf> {
     let exe_dir = current_exe_dir();
     let env_path = std::env::var("KALAM_FFMPEG").ok();
     let tools_dir = data_dir().join("tools");
-    for candidate in ffmpeg_candidates(
+    let mut candidates: Vec<(PathBuf, bool)> = Vec::new();
+    // Kandidat dari ffmpeg_candidates: [exe?, env?, tools].
+    // Env adalah tunjukan operator sendiri: hilang pun dilaporkan.
+    let ordered = ffmpeg_candidates(
         exe_dir.as_deref(),
         env_path.as_deref(),
         &tools_dir,
         exe_name,
-    ) {
-        if candidate.is_file() {
-            return Some(candidate);
-        }
+    );
+    let env_candidate = env_path
+        .as_deref()
+        .map(|p| p.trim())
+        .filter(|p| !p.is_empty())
+        .map(PathBuf::from);
+    for candidate in ordered {
+        let is_env = env_candidate.as_ref() == Some(&candidate);
+        candidates.push((candidate, is_env));
     }
     // Hasil pasang winget: PATH proses yang sudah berjalan belum
     // tentu memuat folder Links winget, jadi periksa langsung
     // lokasi resminya agar FFmpeg terbaca tanpa buka ulang aplikasi.
     if cfg!(windows) {
         if let Ok(local) = std::env::var("LOCALAPPDATA") {
-            if let Some(found) = winget_ffmpeg_candidate(Path::new(&local)) {
-                return Some(found);
+            for candidate in winget_ffmpeg_candidates(Path::new(&local)) {
+                candidates.push((candidate, false));
             }
         }
     }
-    // Terakhir PATH: kembalikan nama polos, spawn akan mencarinya.
-    let probe = hidden_command(exe_name)
-        .arg("-version")
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status();
-    match probe {
-        Ok(status) if status.success() => Some(PathBuf::from(exe_name)),
-        _ => None,
-    }
+    candidates.push((PathBuf::from(exe_name), false));
+    probe_ffmpeg_candidates(candidates, validate_ffmpeg_candidate)
+}
+
+/// Cari FFmpeg pendamping yang terbukti sehat: bawaan di samping
+/// kalam.exe lebih dulu (dibundel installer sebagai komponen
+/// pilihan operator, dan mendampingi exe portabel), lalu
+/// KALAM_FFMPEG, folder data Kalam/tools, hasil pasang winget,
+/// terakhir PATH. Kandidat yang ada tetapi rusak dilewati ke
+/// kandidat berikutnya, tidak dinyatakan siap. Tombol pasang
+/// winget tetap jadi cadangan bila bawaan dimatikan atau hilang.
+pub fn find_ffmpeg() -> Option<PathBuf> {
+    ffmpeg_probe().healthy.map(|(path, _version)| path)
 }
 
 pub fn ffmpeg_status() -> FfmpegStatus {
-    match find_ffmpeg() {
+    let probe = ffmpeg_probe();
+    match probe.healthy {
+        Some((path, version)) => {
+            let bundled = is_bundled_ffmpeg(&path, current_exe_dir().as_deref());
+            FfmpegStatus {
+                found: true,
+                bundled,
+                path: Some(path.to_string_lossy().into_owned()),
+                version: Some(version),
+                detail: if bundled {
+                    "FFmpeg bawaan siap.".to_string()
+                } else if probe.broken.is_empty() {
+                    "FFmpeg pendamping siap.".to_string()
+                } else {
+                    // Sehatnya dari kandidat berikutnya; kandidat
+                    // rusak yang dilewati tetap dilaporkan jujur.
+                    let (broken_path, reason) = &probe.broken[0];
+                    format!(
+                        "FFmpeg pendamping siap. Catatan: berkas di {} dilewati karena {reason}.",
+                        broken_path.to_string_lossy()
+                    )
+                },
+            }
+        }
+        None if !probe.broken.is_empty() => {
+            let (path, reason) = &probe.broken[0];
+            let others = if probe.broken.len() > 1 {
+                format!(
+                    " {} kandidat lain juga tidak bisa dipakai.",
+                    probe.broken.len() - 1
+                )
+            } else {
+                String::new()
+            };
+            FfmpegStatus {
+                found: false,
+                bundled: false,
+                path: Some(path.to_string_lossy().into_owned()),
+                version: None,
+                detail: format!(
+                    "FFmpeg ditemukan di {} tetapi tidak bisa dipakai: {reason}.{others} Pasang ulang FFmpeg lewat tombol di bawah, atau ganti berkas itu dengan FFmpeg lengkap (encoder libmp3lame dan libx264), lalu coba lagi.",
+                    path.to_string_lossy()
+                ),
+            }
+        }
         None => FfmpegStatus {
             found: false,
             bundled: false,
@@ -742,54 +1030,33 @@ pub fn ffmpeg_status() -> FfmpegStatus {
             version: None,
             detail: "FFmpeg belum ditemukan. Pasang lewat tombol di bawah, letakkan ffmpeg.exe di samping kalam.exe, atau pasang ulang Kalam dengan komponen FFmpeg pendamping tercentang.".to_string(),
         },
-        Some(path) => {
-            let version = hidden_command(&path)
-                .arg("-version")
-                .output()
-                .ok()
-                .and_then(|out| {
-                    String::from_utf8_lossy(&out.stdout)
-                        .lines()
-                        .next()
-                        .map(|l| l.trim().to_string())
-                });
-            let bundled = is_bundled_ffmpeg(&path, current_exe_dir().as_deref());
-            FfmpegStatus {
-                found: true,
-                bundled,
-                path: Some(path.to_string_lossy().into_owned()),
-                version,
-                detail: if bundled {
-                    "FFmpeg bawaan siap.".to_string()
-                } else {
-                    "FFmpeg pendamping siap.".to_string()
-                },
-            }
-        }
     }
 }
 
 /// Lokasi FFmpeg hasil pasang winget di bawah LOCALAPPDATA:
-/// alias perintah di Microsoft\WinGet\Links, atau berkas asli di
-/// Microsoft\WinGet\Packages\Gyan.FFmpeg…\…\bin\ffmpeg.exe.
-fn winget_ffmpeg_candidate(local_app_data: &Path) -> Option<PathBuf> {
+/// alias perintah di Microsoft\WinGet\Links lebih dulu, lalu
+/// berkas asli di Microsoft\WinGet\Packages\Gyan.FFmpeg…\…\bin.
+/// Semua kandidat dikembalikan agar yang korup bisa dilewati.
+fn winget_ffmpeg_candidates(local_app_data: &Path) -> Vec<PathBuf> {
     let winget = local_app_data.join("Microsoft").join("WinGet");
+    let mut candidates = Vec::new();
     let alias = winget.join("Links").join("ffmpeg.exe");
     if alias.is_file() {
-        return Some(alias);
+        candidates.push(alias);
     }
     let packages = winget.join("Packages");
-    let entries = fs::read_dir(&packages).ok()?;
-    for entry in entries.flatten() {
-        let name = entry.file_name().to_string_lossy().into_owned();
-        if !name.starts_with("Gyan.FFmpeg") {
-            continue;
-        }
-        if let Some(found) = find_named_file(&entry.path(), "ffmpeg.exe", 4) {
-            return Some(found);
+    if let Ok(entries) = fs::read_dir(&packages) {
+        for entry in entries.flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if !name.starts_with("Gyan.FFmpeg") {
+                continue;
+            }
+            if let Some(found) = find_named_file(&entry.path(), "ffmpeg.exe", 4) {
+                candidates.push(found);
+            }
         }
     }
-    None
+    candidates
 }
 
 /// Cari berkas bernama persis di bawah folder, kedalaman terbatas.
@@ -991,6 +1258,19 @@ fn redact(text: &str, secrets: &[&str]) -> String {
 }
 
 fn spawn_stderr_collector(child: &mut Child, secrets: Vec<String>, sink: Arc<Mutex<Vec<String>>>) {
+    spawn_stderr_collector_with(child, secrets, sink, None);
+}
+
+/// Sama seperti `spawn_stderr_collector`, plus callback per baris
+/// (dipakai RTMP membaca kemajuan `-progress` sebagai bukti
+/// aliran terkirim). Baris yang diteruskan ke callback sudah
+/// disensor rahasianya.
+fn spawn_stderr_collector_with(
+    child: &mut Child,
+    secrets: Vec<String>,
+    sink: Arc<Mutex<Vec<String>>>,
+    on_line: Option<Arc<dyn Fn(&str) + Send + Sync>>,
+) {
     if let Some(mut stderr) = child.stderr.take() {
         std::thread::spawn(move || {
             let mut buf = [0u8; 4096];
@@ -1005,10 +1285,19 @@ fn spawn_stderr_collector(child: &mut Child, secrets: Vec<String>, sink: Arc<Mut
                             let line = line.trim().to_string();
                             if !line.is_empty() {
                                 let refs: Vec<&str> = secrets.iter().map(|s| s.as_str()).collect();
-                                if let Ok(mut lines) = sink.lock() {
-                                    lines.push(redact(&line, &refs));
-                                    if lines.len() > 8 {
-                                        lines.remove(0);
+                                let line = redact(&line, &refs);
+                                if let Some(callback) = &on_line {
+                                    callback(&line);
+                                }
+                                // Baris kemajuan FFmpeg bukan pesan
+                                // kesalahan; jangan penuhi ekor log
+                                // yang dipakai menjelaskan kegagalan.
+                                if !line.contains('=') || line.contains(' ') {
+                                    if let Ok(mut lines) = sink.lock() {
+                                        lines.push(line);
+                                        if lines.len() > 8 {
+                                            lines.remove(0);
+                                        }
                                     }
                                 }
                             }
@@ -1031,6 +1320,27 @@ fn kill_child(child: &mut Child) {
 
 // ---------------------------------------------------------------- status cabang
 
+/// Ambang bukti aliran. Audio capture normal mengirim potongan
+/// tiap ±21 ms dan encoder mengeluarkan byte terus-menerus, jadi
+/// belasan detik tanpa byte berarti aliran benar-benar mati
+/// (mic dicabut, engine berhenti, encoder diam), bukan jeda sah.
+const FIRST_BYTE_DEADLINE: Duration = Duration::from_secs(20);
+const BYTE_SILENCE_LIMIT: Duration = Duration::from_secs(15);
+/// Live terbukti selama ini dianggap sesi stabil: penghitung
+/// retry berurutan direset, kegagalan berikutnya mulai dari awal
+/// lagi, bukan kumulatif selamanya.
+const STABLE_LIVE: Duration = Duration::from_secs(60);
+/// Batas kegagalan ambigu berurutan (mis. respons kosong
+/// Shoutcast) sebelum berhenti jujur meminta operator memeriksa.
+const BOUNDED_RETRY_LIMIT: u64 = 6;
+/// Batas menyambung ulang RTMP berurutan sebelum error.
+const RTMP_MAX_RETRIES: u64 = 5;
+/// Byte MP3 minimum sebelum status live: melewati header ID3
+/// semata, membuktikan audio benar-benar mengalir.
+const LIVE_MIN_MP3_BYTES: u64 = 4096;
+/// Byte total_size RTMP minimum sebelum status live.
+const LIVE_MIN_RTMP_BYTES: u64 = 32 * 1024;
+
 #[derive(Debug, Clone, Serialize)]
 pub struct BranchRuntime {
     /// "azura" atau id target Telegram.
@@ -1042,6 +1352,11 @@ pub struct BranchRuntime {
     pub bytes_sent: u64,
     pub reconnects: u64,
     pub dropped_chunks: u64,
+    /// Generasi worker pemilik status ini. Worker lama yang
+    /// masih membersihkan diri setelah stop+start tidak boleh
+    /// menimpa status worker baru. Tidak dikirim ke frontend.
+    #[serde(skip)]
+    pub generation: u64,
 }
 
 impl BranchRuntime {
@@ -1054,26 +1369,33 @@ impl BranchRuntime {
             bytes_sent: 0,
             reconnects: 0,
             dropped_chunks: 0,
+            generation: 0,
         }
     }
 }
 
 type StatusMap = Arc<Mutex<HashMap<String, BranchRuntime>>>;
 
-fn set_status(map: &StatusMap, key: &str, state: &str, detail: impl Into<String>) {
+/// Satu-satunya jalan mengubah status cabang: hanya worker
+/// generasi pemiliknya yang boleh menulis.
+fn set_status(map: &StatusMap, key: &str, generation: u64, state: &str, detail: impl Into<String>) {
     if let Ok(mut guard) = map.lock() {
         if let Some(entry) = guard.get_mut(key) {
-            entry.state = state.to_string();
-            entry.detail = detail.into();
+            if entry.generation == generation {
+                entry.state = state.to_string();
+                entry.detail = detail.into();
+            }
         }
     }
 }
 
-fn add_bytes(map: &StatusMap, key: &str, bytes: u64, dropped: &AtomicU64) {
+fn add_bytes(map: &StatusMap, key: &str, generation: u64, bytes: u64, dropped: &AtomicU64) {
     if let Ok(mut guard) = map.lock() {
         if let Some(entry) = guard.get_mut(key) {
-            entry.bytes_sent += bytes;
-            entry.dropped_chunks = dropped.load(Ordering::Relaxed);
+            if entry.generation == generation {
+                entry.bytes_sent += bytes;
+                entry.dropped_chunks = dropped.load(Ordering::Relaxed);
+            }
         }
     }
 }
@@ -1081,13 +1403,28 @@ fn add_bytes(map: &StatusMap, key: &str, bytes: u64, dropped: &AtomicU64) {
 struct Worker {
     stop: Arc<AtomicBool>,
     join: Option<JoinHandle<()>>,
+    generation: u64,
+    /// Kunci langganan hub unik per generasi, agar worker lama
+    /// yang masih membersihkan diri tidak mencabut langganan
+    /// worker baru untuk tujuan yang sama.
+    hub_key: String,
 }
 
 impl Worker {
-    fn stop(mut self) {
+    fn is_finished(&self) -> bool {
+        self.join.as_ref().is_some_and(|join| join.is_finished())
+    }
+
+    /// Berhenti tanpa memblokir pemanggil: set flag lalu serahkan
+    /// join ke thread pembersih. Worker yang sedang DNS/connect
+    /// (bisa 10+10 detik) tidak membekukan UI; ia keluar sendiri
+    /// begitu panggilan jaringannya selesai dan melihat flag.
+    fn stop_detached(mut self) {
         self.stop.store(true, Ordering::SeqCst);
         if let Some(join) = self.join.take() {
-            let _ = join.join();
+            std::thread::spawn(move || {
+                let _ = join.join();
+            });
         }
     }
 }
@@ -1108,105 +1445,233 @@ fn sleep_unless_stopped(stop: &AtomicBool, dur: Duration) {
     }
 }
 
-// ---------------------------------------------------------------- pekerja Icecast
+/// Kegagalan sesi yang layak dicoba lagi.
+struct RetryFailure {
+    msg: String,
+    /// Berapa lama sesi sempat live terbukti sebelum gagal.
+    live_for: Duration,
+    /// Kegagalan ambigu (respons kosong, respons tak dikenali):
+    /// retry dibatasi `BOUNDED_RETRY_LIMIT` kali berurutan lalu
+    /// berhenti jujur, bukan selamanya.
+    bounded: bool,
+}
 
-#[allow(clippy::too_many_arguments)]
-fn icecast_worker(
-    dest: Destination,
-    password: String,
-    ffmpeg: PathBuf,
-    sample_rate: u32,
-    channels: u16,
-    hub: AudioHub,
-    statuses: StatusMap,
-    stop: Arc<AtomicBool>,
-) {
-    let key_owned = dest.id.clone();
-    let key = key_owned.as_str();
-    let mut attempt: u64 = 0;
-    while !stop.load(Ordering::SeqCst) {
-        set_status(
-            &statuses,
-            key,
-            if attempt == 0 {
-                "connecting"
-            } else {
-                "reconnecting"
-            },
-            format!(
-                "Menyambung {} ke {}:{} mount {}…",
-                dest.name,
-                dest.host,
-                dest.port,
-                icecast_client::normalize_mount(&dest.mount)
-            ),
-        );
-        match icecast_session(
-            &dest,
-            &password,
-            &ffmpeg,
-            sample_rate,
-            channels,
-            &hub,
-            &statuses,
-            &stop,
-        ) {
-            Ok(()) => break, // dihentikan operator
-            Err(SessionError::Fatal(msg)) => {
-                set_status(&statuses, key, "error", msg);
-                break;
-            }
-            Err(SessionError::Retry(msg)) => {
-                if stop.load(Ordering::SeqCst) {
-                    break;
-                }
-                attempt += 1;
-                if let Ok(mut guard) = statuses.lock() {
-                    if let Some(entry) = guard.get_mut(key) {
-                        entry.reconnects = attempt;
-                    }
-                }
-                set_status(
-                    &statuses,
-                    key,
-                    "reconnecting",
-                    format!(
-                        "{msg} Menyambung ulang dalam {} detik…",
-                        backoff(attempt - 1).as_secs()
-                    ),
-                );
-                sleep_unless_stopped(&stop, backoff(attempt - 1));
-            }
+impl RetryFailure {
+    fn new(msg: String) -> Self {
+        Self {
+            msg,
+            live_for: Duration::ZERO,
+            bounded: false,
         }
     }
-    hub.unsubscribe(key);
-    if stop.load(Ordering::SeqCst) {
-        set_status(
-            &statuses,
-            key,
-            "off",
-            format!("{} dihentikan operator.", dest.name),
-        );
+    fn after_live(msg: String, live_for: Duration) -> Self {
+        Self {
+            msg,
+            live_for,
+            bounded: false,
+        }
+    }
+    fn bounded(msg: String) -> Self {
+        Self {
+            msg,
+            live_for: Duration::ZERO,
+            bounded: true,
+        }
     }
 }
 
 enum SessionError {
     Fatal(String),
-    Retry(String),
+    Retry(RetryFailure),
+}
+
+fn live_duration(live_since: Option<Instant>) -> Duration {
+    live_since
+        .map(|since| since.elapsed())
+        .unwrap_or(Duration::ZERO)
+}
+
+enum RetryDecision {
+    Retry {
+        attempt: u64,
+        bounded: u64,
+        delay: Duration,
+    },
+    GiveUp {
+        attempt: u64,
+        bounded: u64,
+    },
+}
+
+/// Keputusan retry murni agar teruji: live stabil mereset
+/// penghitung berurutan, kegagalan ambigu dibatasi, dan batas
+/// retry protokol (RTMP) hanya menghitung kegagalan berurutan
+/// sejak live stabil terakhir.
+fn decide_retry(
+    prev_attempt: u64,
+    prev_bounded: u64,
+    failure: &RetryFailure,
+    max_retries: Option<u64>,
+) -> RetryDecision {
+    let stable = failure.live_for >= STABLE_LIVE;
+    let attempt = if stable { 1 } else { prev_attempt + 1 };
+    let bounded = if failure.bounded && !stable {
+        prev_bounded + 1
+    } else {
+        0
+    };
+    if bounded >= BOUNDED_RETRY_LIMIT {
+        return RetryDecision::GiveUp { attempt, bounded };
+    }
+    if let Some(max) = max_retries {
+        if attempt > max {
+            return RetryDecision::GiveUp { attempt, bounded };
+        }
+    }
+    RetryDecision::Retry {
+        attempt,
+        bounded,
+        delay: backoff(attempt - 1),
+    }
+}
+
+/// Putaran worker satu cabang: sesi, klasifikasi gagal, backoff,
+/// status. Dipakai bersama Icecast/Shoutcast/RTMP agar perilaku
+/// reap/reset/batasnya sama. Sesi mengembalikan lama live
+/// terbukti bila dihentikan operator.
+#[allow(clippy::too_many_arguments)]
+fn run_worker(
+    key: &str,
+    name: &str,
+    hub_key: &str,
+    hub: &AudioHub,
+    statuses: &StatusMap,
+    stop: &Arc<AtomicBool>,
+    generation: u64,
+    max_retries: Option<u64>,
+    connecting_detail: String,
+    mut session: impl FnMut() -> Result<Duration, SessionError>,
+) {
+    let mut attempt: u64 = 0;
+    let mut bounded: u64 = 0;
+    let mut total_reconnects: u64 = 0;
+    while !stop.load(Ordering::SeqCst) {
+        set_status(
+            statuses,
+            key,
+            generation,
+            if total_reconnects == 0 {
+                "connecting"
+            } else {
+                "reconnecting"
+            },
+            connecting_detail.clone(),
+        );
+        match session() {
+            Ok(_) => break, // dihentikan operator
+            Err(SessionError::Fatal(msg)) => {
+                if !stop.load(Ordering::SeqCst) {
+                    set_status(statuses, key, generation, "error", msg);
+                }
+                break;
+            }
+            Err(SessionError::Retry(failure)) => {
+                if stop.load(Ordering::SeqCst) {
+                    break;
+                }
+                match decide_retry(attempt, bounded, &failure, max_retries) {
+                    RetryDecision::GiveUp {
+                        attempt: next_attempt,
+                        bounded: next_bounded,
+                    } => {
+                        attempt = next_attempt;
+                        bounded = next_bounded;
+                        let detail = if failure.bounded {
+                            format!(
+                                "{} Sudah dicoba {bounded} kali berturut-turut tanpa hasil, jadi Kalam berhenti menyambung ulang. Periksa pengaturan tujuan ini, lalu mulai lagi; tujuan lain dan rekaman lokal tidak terganggu.",
+                                failure.msg
+                            )
+                        } else {
+                            format!(
+                                "{} Sudah dicoba menyambung ulang {} kali. Periksa pengaturan tujuan ini lalu mulai lagi; tujuan lain dan rekaman lokal tidak terganggu.",
+                                failure.msg,
+                                max_retries.unwrap_or(attempt)
+                            )
+                        };
+                        set_status(statuses, key, generation, "error", detail);
+                        break;
+                    }
+                    RetryDecision::Retry {
+                        attempt: next_attempt,
+                        bounded: next_bounded,
+                        delay,
+                    } => {
+                        attempt = next_attempt;
+                        bounded = next_bounded;
+                        total_reconnects += 1;
+                        if let Ok(mut guard) = statuses.lock() {
+                            if let Some(entry) = guard.get_mut(key) {
+                                if entry.generation == generation {
+                                    entry.reconnects = total_reconnects;
+                                }
+                            }
+                        }
+                        set_status(
+                            statuses,
+                            key,
+                            generation,
+                            "reconnecting",
+                            format!(
+                                "{} Menyambung ulang dalam {} detik…",
+                                failure.msg,
+                                delay.as_secs()
+                            ),
+                        );
+                        sleep_unless_stopped(stop, delay);
+                    }
+                }
+            }
+        }
+    }
+    hub.unsubscribe(hub_key);
+    if stop.load(Ordering::SeqCst) {
+        set_status(
+            statuses,
+            key,
+            generation,
+            "off",
+            format!("{name} dihentikan operator."),
+        );
+    }
+}
+
+// ---------------------------------------------------------------- pipa MP3 bersama
+
+/// Encoder MP3 pendamping (PCM f32 hub -> MP3 stdout) beserta
+/// thread stdin/stdout-nya. `session_stop` menghentikan thread
+/// stdin saat sesi berakhir walau worker akan menyambung ulang,
+/// agar join tidak menggantung menunggu audio yang tidak datang.
+struct Mp3Pipeline {
+    child: Child,
+    stderr_lines: Arc<Mutex<Vec<String>>>,
+    dropped: Arc<AtomicU64>,
+    mp3_rx: Receiver<Vec<u8>>,
+    stdin_thread: Option<JoinHandle<()>>,
+    stdout_thread: Option<JoinHandle<()>>,
+    session_stop: Arc<AtomicBool>,
 }
 
 #[allow(clippy::too_many_arguments)]
-fn icecast_session(
+fn spawn_mp3_pipeline(
     dest: &Destination,
-    password: &str,
+    secret_for_redact: &str,
     ffmpeg: &Path,
     sample_rate: u32,
     channels: u16,
     hub: &AudioHub,
-    statuses: &StatusMap,
+    hub_key: &str,
     stop: &Arc<AtomicBool>,
-) -> Result<(), SessionError> {
-    // Encoder MP3 pendamping: PCM f32 dari hub -> MP3 stdout.
+) -> Result<Mp3Pipeline, SessionError> {
     let mut child = hidden_command(ffmpeg)
         .args([
             "-hide_banner",
@@ -1241,13 +1706,19 @@ fn icecast_session(
             ))
         })?;
     let stderr_lines = Arc::new(Mutex::new(Vec::new()));
-    spawn_stderr_collector(&mut child, vec![password.to_string()], stderr_lines.clone());
+    spawn_stderr_collector(
+        &mut child,
+        vec![secret_for_redact.to_string()],
+        stderr_lines.clone(),
+    );
 
-    let (rx, dropped) = hub.subscribe(&dest.id);
+    let session_stop = Arc::new(AtomicBool::new(false));
+    let (rx, dropped) = hub.subscribe(hub_key);
     let stdin_stop = stop.clone();
+    let stdin_session_stop = session_stop.clone();
     let mut stdin = child.stdin.take().expect("stdin ffmpeg");
     let stdin_thread = std::thread::spawn(move || {
-        while !stdin_stop.load(Ordering::SeqCst) {
+        while !stdin_stop.load(Ordering::SeqCst) && !stdin_session_stop.load(Ordering::SeqCst) {
             match rx.recv_timeout(Duration::from_millis(200)) {
                 Ok(chunk) => {
                     let mut bytes = Vec::with_capacity(chunk.len() * 4);
@@ -1264,6 +1735,266 @@ fn icecast_session(
         }
         let _ = stdin.flush();
     });
+
+    let mut stdout = child.stdout.take().expect("stdout ffmpeg");
+    let (mp3_tx, mp3_rx) = sync_channel::<Vec<u8>>(64);
+    let stdout_thread = std::thread::spawn(move || {
+        let mut buf = [0u8; 8192];
+        loop {
+            match stdout.read(&mut buf) {
+                Ok(0) | Err(_) => break,
+                Ok(n) => {
+                    if mp3_tx.send(buf[..n].to_vec()).is_err() {
+                        break;
+                    }
+                }
+            }
+        }
+    });
+
+    Ok(Mp3Pipeline {
+        child,
+        stderr_lines,
+        dropped,
+        mp3_rx,
+        stdin_thread: Some(stdin_thread),
+        stdout_thread: Some(stdout_thread),
+        session_stop,
+    })
+}
+
+fn finish_mp3_pipeline(mut pipe: Mp3Pipeline, hub: &AudioHub, hub_key: &str) {
+    pipe.session_stop.store(true, Ordering::SeqCst);
+    kill_child(&mut pipe.child);
+    hub.unsubscribe(hub_key);
+    if let Some(join) = pipe.stdin_thread.take() {
+        let _ = join.join();
+    }
+    if let Some(join) = pipe.stdout_thread.take() {
+        let _ = join.join();
+    }
+}
+
+/// Pelacak bukti live aliran MP3: live hanya setelah byte
+/// terkirim melewati header semata, dan kedaluwarsa bila byte
+/// berhenti mengalir. Murni agar teruji tanpa server.
+struct Mp3LiveTracker {
+    connected_at: Instant,
+    last_byte_at: Instant,
+    session_bytes: u64,
+    live_since: Option<Instant>,
+}
+
+impl Mp3LiveTracker {
+    fn new(now: Instant) -> Self {
+        Self {
+            connected_at: now,
+            last_byte_at: now,
+            session_bytes: 0,
+            live_since: None,
+        }
+    }
+    /// Catat byte terkirim; true hanya pada saat status
+    /// pertama kali terbukti live.
+    fn on_bytes(&mut self, bytes: u64, now: Instant) -> bool {
+        self.session_bytes += bytes;
+        self.last_byte_at = now;
+        if self.live_since.is_none() && self.session_bytes >= LIVE_MIN_MP3_BYTES {
+            self.live_since = Some(now);
+            return true;
+        }
+        false
+    }
+    fn is_live(&self) -> bool {
+        self.live_since.is_some()
+    }
+    fn live_for(&self) -> Duration {
+        live_duration(self.live_since)
+    }
+    fn startup_expired(&self, now: Instant) -> bool {
+        !self.is_live() && now.duration_since(self.connected_at) >= FIRST_BYTE_DEADLINE
+    }
+    fn silence_expired(&self, now: Instant) -> bool {
+        self.is_live() && now.duration_since(self.last_byte_at) >= BYTE_SILENCE_LIMIT
+    }
+}
+
+/// Bukti live RTMP: byte tujuan cukup dan naik berulang, audio
+/// benar-benar masuk, dan audio tidak basi. Proses FFmpeg yang
+/// sekadar hidup tidak memenuhi syarat ini.
+fn rtmp_live_proven(
+    total_size: u64,
+    progress_increases: u64,
+    audio_bytes: u64,
+    audio_age: Duration,
+) -> bool {
+    total_size >= LIVE_MIN_RTMP_BYTES
+        && progress_increases >= 2
+        && audio_bytes > 0
+        && audio_age <= BYTE_SILENCE_LIMIT
+}
+
+/// Alirkan MP3 encoder ke socket server. Status live HANYA
+/// setelah byte MP3 terbukti terkirim melewati header semata;
+/// watchdog menurunkan sesi ke retry bila byte berhenti mengalir
+/// (mic dicabut/engine mati/encoder diam) alih-alih tetap live
+/// tanpa audio. `on_tick(live)` dipanggil tiap putaran untuk
+/// pekerjaan sampingan seperti metadata judul.
+#[allow(clippy::too_many_arguments)]
+fn run_mp3_stream(
+    dest: &Destination,
+    socket: &mut TcpStream,
+    pipe: &mut Mp3Pipeline,
+    statuses: &StatusMap,
+    generation: u64,
+    stop: &Arc<AtomicBool>,
+    live_detail: String,
+    mut on_tick: impl FnMut(bool),
+) -> Result<Duration, SessionError> {
+    let mut tracker = Mp3LiveTracker::new(Instant::now());
+    let mut result = Ok(Duration::ZERO);
+    while !stop.load(Ordering::SeqCst) {
+        on_tick(tracker.is_live());
+        match pipe.mp3_rx.recv_timeout(Duration::from_millis(300)) {
+            Ok(bytes) => {
+                if let Err(e) = socket.write_all(&bytes).and_then(|_| socket.flush()) {
+                    result = Err(SessionError::Retry(RetryFailure::after_live(
+                        format!("Koneksi {} putus saat mengirim: {e}.", dest.name),
+                        tracker.live_for(),
+                    )));
+                    break;
+                }
+                let became_live = tracker.on_bytes(bytes.len() as u64, Instant::now());
+                add_bytes(
+                    statuses,
+                    &dest.id,
+                    generation,
+                    bytes.len() as u64,
+                    &pipe.dropped,
+                );
+                if became_live {
+                    set_status(statuses, &dest.id, generation, "live", live_detail.clone());
+                }
+            }
+            Err(RecvTimeoutError::Timeout) => {
+                if let Ok(Some(status)) = pipe.child.try_wait() {
+                    let detail = last_stderr(&pipe.stderr_lines)
+                        .unwrap_or_else(|| format!("encoder berhenti ({status})"));
+                    result = Err(SessionError::Retry(RetryFailure::after_live(
+                        format!("Encoder MP3 berhenti: {detail}."),
+                        tracker.live_for(),
+                    )));
+                    break;
+                }
+                if tracker.startup_expired(Instant::now()) {
+                    result = Err(SessionError::Retry(RetryFailure::new(format!(
+                        "{} tersambung ke server tetapi audio belum mengalir dalam {} detik (mic atau engine belum jalan, atau encoder diam), jadi status belum live.",
+                        dest.name,
+                        FIRST_BYTE_DEADLINE.as_secs()
+                    ))));
+                    break;
+                }
+                if tracker.silence_expired(Instant::now()) {
+                    result = Err(SessionError::Retry(RetryFailure::after_live(
+                        format!(
+                            "Aliran audio {} berhenti: tidak ada byte terkirim selama {} detik (mic mungkin dicabut, engine berhenti, atau encoder diam), jadi status diturunkan dari live.",
+                            dest.name,
+                            BYTE_SILENCE_LIMIT.as_secs()
+                        ),
+                        tracker.live_for(),
+                    )));
+                    break;
+                }
+            }
+            Err(RecvTimeoutError::Disconnected) => {
+                let detail = last_stderr(&pipe.stderr_lines)
+                    .unwrap_or_else(|| "encoder MP3 menutup aliran".to_string());
+                result = Err(SessionError::Retry(RetryFailure::after_live(
+                    format!("Encoder MP3 berhenti: {detail}."),
+                    tracker.live_for(),
+                )));
+                break;
+            }
+        }
+    }
+    if stop.load(Ordering::SeqCst) {
+        result = Ok(tracker.live_for());
+    }
+    result
+}
+
+// ---------------------------------------------------------------- pekerja Icecast
+
+#[allow(clippy::too_many_arguments)]
+fn icecast_worker(
+    dest: Destination,
+    password: String,
+    ffmpeg: PathBuf,
+    sample_rate: u32,
+    channels: u16,
+    hub: AudioHub,
+    statuses: StatusMap,
+    stop: Arc<AtomicBool>,
+    hub_key: String,
+    generation: u64,
+) {
+    let connecting = format!(
+        "Menyambung {} ke {}:{} mount {}…",
+        dest.name,
+        dest.host,
+        dest.port,
+        icecast_client::normalize_mount(&dest.mount)
+    );
+    run_worker(
+        &dest.id,
+        &dest.name,
+        &hub_key,
+        &hub,
+        &statuses,
+        &stop,
+        generation,
+        None,
+        connecting,
+        || {
+            icecast_session(
+                &dest,
+                &password,
+                &ffmpeg,
+                sample_rate,
+                channels,
+                &hub,
+                &hub_key,
+                &statuses,
+                generation,
+                &stop,
+            )
+        },
+    );
+}
+
+#[allow(clippy::too_many_arguments)]
+fn icecast_session(
+    dest: &Destination,
+    password: &str,
+    ffmpeg: &Path,
+    sample_rate: u32,
+    channels: u16,
+    hub: &AudioHub,
+    hub_key: &str,
+    statuses: &StatusMap,
+    generation: u64,
+    stop: &Arc<AtomicBool>,
+) -> Result<Duration, SessionError> {
+    let mut pipe = spawn_mp3_pipeline(
+        dest,
+        password,
+        ffmpeg,
+        sample_rate,
+        channels,
+        hub,
+        hub_key,
+        stop,
+    )?;
 
     // Koneksi source Icecast native.
     let mut config = icecast_client::IcecastConfig::new(
@@ -1281,91 +2012,50 @@ fn icecast_session(
     let mut socket = match icecast_client::connect_source(&config, password) {
         Ok(socket) => socket,
         Err(e) => {
-            kill_child(&mut child);
-            let _ = stdin_thread.join();
-            let msg = e.to_string();
-            // Penolakan kredensial/mount tidak akan sembuh dengan retry.
-            if msg.contains("401") || msg.contains("403") || msg.contains("404") {
-                return Err(SessionError::Fatal(format!(
-                    "Server {} menolak koneksi: {msg}. Periksa host, port, mount, nama pengguna, dan kata sandi source pada informasi koneksi server stream kamu.",
+            finish_mp3_pipeline(pipe, hub, hub_key);
+            use icecast_client::FailureClass;
+            return Err(match e.failure_class() {
+                // 401/404 tidak akan sembuh dengan retry.
+                FailureClass::Fatal => SessionError::Fatal(format!(
+                    "Server {} menolak koneksi: {e}. Periksa host, port, mount, nama pengguna, dan kata sandi source pada informasi koneksi server stream kamu.",
                     dest.name
-                )));
-            }
-            return Err(SessionError::Retry(format!(
-                "{} belum tersambung: {msg}.",
-                dest.name
-            )));
+                )),
+                // 403 bisa mount dipakai AutoDJ/sumber lain.
+                FailureClass::RetryMountPossiblyBusy => {
+                    SessionError::Retry(RetryFailure::new(format!(
+                        "{} belum bisa mengambil mount: {e}. Mount mungkin sedang dipakai AutoDJ atau sumber lain; Kalam menyambung ulang sendiri begitu mount bebas. Bila AutoDJ memang mati, periksa juga nama pengguna dan kata sandi source.",
+                        dest.name
+                    )))
+                }
+                FailureClass::RetryBounded => {
+                    SessionError::Retry(RetryFailure::bounded(format!(
+                        "{} belum tersambung: {e}. Periksa host dan port; port ini mungkin layanan lain atau port TLS, bukan port source Icecast.",
+                        dest.name
+                    )))
+                }
+                FailureClass::Retry => SessionError::Retry(RetryFailure::new(format!(
+                    "{} belum tersambung: {e}.",
+                    dest.name
+                ))),
+            });
         }
     };
 
-    set_status(
+    let result = run_mp3_stream(
+        dest,
+        &mut socket,
+        &mut pipe,
         statuses,
-        &dest.id,
-        "live",
+        generation,
+        stop,
         format!(
             "Terhubung ke {}, MP3 {} kbps. Rekaman lokal tetap jalan bila internet putus.",
             dest.name, dest.bitrate_kbps
         ),
+        |_live| {},
     );
-
-    let mut stdout = child.stdout.take().expect("stdout ffmpeg");
-    // Baca stdout di thread agar bisa berhenti walau encoder diam.
-    let (mp3_tx, mp3_rx) = sync_channel::<Vec<u8>>(64);
-    let stdout_thread = std::thread::spawn(move || {
-        let mut buf = [0u8; 8192];
-        loop {
-            match stdout.read(&mut buf) {
-                Ok(0) | Err(_) => break,
-                Ok(n) => {
-                    if mp3_tx.send(buf[..n].to_vec()).is_err() {
-                        break;
-                    }
-                }
-            }
-        }
-    });
-
-    let mut result = Ok(());
-    while !stop.load(Ordering::SeqCst) {
-        match mp3_rx.recv_timeout(Duration::from_millis(300)) {
-            Ok(bytes) => {
-                if let Err(e) = socket.write_all(&bytes).and_then(|_| socket.flush()) {
-                    result = Err(SessionError::Retry(format!(
-                        "Koneksi {} putus saat mengirim: {e}.",
-                        dest.name
-                    )));
-                    break;
-                }
-                add_bytes(statuses, &dest.id, bytes.len() as u64, &dropped);
-            }
-            Err(RecvTimeoutError::Timeout) => {
-                if let Ok(Some(status)) = child.try_wait() {
-                    let detail = last_stderr(&stderr_lines)
-                        .unwrap_or_else(|| format!("encoder berhenti ({status})"));
-                    result = Err(SessionError::Retry(format!(
-                        "Encoder MP3 berhenti: {detail}."
-                    )));
-                    break;
-                }
-            }
-            Err(RecvTimeoutError::Disconnected) => {
-                let detail = last_stderr(&stderr_lines)
-                    .unwrap_or_else(|| "encoder MP3 menutup aliran".to_string());
-                result = Err(SessionError::Retry(format!(
-                    "Encoder MP3 berhenti: {detail}."
-                )));
-                break;
-            }
-        }
-    }
-    if stop.load(Ordering::SeqCst) {
-        result = Ok(());
-    }
     drop(socket);
-    kill_child(&mut child);
-    hub.unsubscribe(&dest.id);
-    let _ = stdin_thread.join();
-    let _ = stdout_thread.join();
+    finish_mp3_pipeline(pipe, hub, hub_key);
     result
 }
 
@@ -1382,76 +2072,43 @@ fn shoutcast_worker(
     hub: AudioHub,
     statuses: StatusMap,
     stop: Arc<AtomicBool>,
+    hub_key: String,
+    generation: u64,
 ) {
-    let key_owned = dest.id.clone();
-    let key = key_owned.as_str();
-    let mut attempt: u64 = 0;
-    while !stop.load(Ordering::SeqCst) {
-        set_status(
-            &statuses,
-            key,
-            if attempt == 0 {
-                "connecting"
-            } else {
-                "reconnecting"
-            },
-            format!(
-                "Menyambung {} ke {}:{} stream {} (sumber ke port {})…",
-                dest.name,
-                dest.host,
-                dest.port,
-                dest.stream_id,
-                dest.port.saturating_add(1)
-            ),
-        );
-        match shoutcast_session(
-            &dest,
-            &password,
-            &ffmpeg,
-            sample_rate,
-            channels,
-            &now_playing,
-            &hub,
-            &statuses,
-            &stop,
-        ) {
-            Ok(()) => break, // dihentikan operator
-            Err(SessionError::Fatal(msg)) => {
-                set_status(&statuses, key, "error", msg);
-                break;
-            }
-            Err(SessionError::Retry(msg)) => {
-                if stop.load(Ordering::SeqCst) {
-                    break;
-                }
-                attempt += 1;
-                if let Ok(mut guard) = statuses.lock() {
-                    if let Some(entry) = guard.get_mut(key) {
-                        entry.reconnects = attempt;
-                    }
-                }
-                set_status(
-                    &statuses,
-                    key,
-                    "reconnecting",
-                    format!(
-                        "{msg} Menyambung ulang dalam {} detik…",
-                        backoff(attempt - 1).as_secs()
-                    ),
-                );
-                sleep_unless_stopped(&stop, backoff(attempt - 1));
-            }
-        }
-    }
-    hub.unsubscribe(key);
-    if stop.load(Ordering::SeqCst) {
-        set_status(
-            &statuses,
-            key,
-            "off",
-            format!("{} dihentikan operator.", dest.name),
-        );
-    }
+    let connecting = format!(
+        "Menyambung {} ke {}:{} stream {} (sumber ke port {})…",
+        dest.name,
+        dest.host,
+        dest.port,
+        dest.stream_id,
+        dest.port.saturating_add(1)
+    );
+    run_worker(
+        &dest.id,
+        &dest.name,
+        &hub_key,
+        &hub,
+        &statuses,
+        &stop,
+        generation,
+        None,
+        connecting,
+        || {
+            shoutcast_session(
+                &dest,
+                &password,
+                &ffmpeg,
+                sample_rate,
+                channels,
+                &now_playing,
+                &hub,
+                &hub_key,
+                &statuses,
+                generation,
+                &stop,
+            )
+        },
+    );
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1463,68 +2120,21 @@ fn shoutcast_session(
     channels: u16,
     now_playing: &Arc<Mutex<Option<String>>>,
     hub: &AudioHub,
+    hub_key: &str,
     statuses: &StatusMap,
+    generation: u64,
     stop: &Arc<AtomicBool>,
-) -> Result<(), SessionError> {
-    // Encoder MP3 pendamping: PCM f32 dari hub -> MP3 stdout,
-    // sama seperti cabang Icecast.
-    let mut child = hidden_command(ffmpeg)
-        .args([
-            "-hide_banner",
-            "-loglevel",
-            "warning",
-            "-f",
-            "f32le",
-            "-ar",
-            &sample_rate.to_string(),
-            "-ac",
-            &channels.to_string(),
-            "-i",
-            "pipe:0",
-            "-vn",
-            "-c:a",
-            "libmp3lame",
-            "-b:a",
-            &format!("{}k", dest.bitrate_kbps),
-            "-ar",
-            "44100",
-            "-f",
-            "mp3",
-            "pipe:1",
-        ])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|e| {
-            SessionError::Fatal(format!(
-                "FFmpeg pendamping gagal dijalankan ({e}). Pasang FFmpeg atau letakkan ffmpeg.exe di samping kalam.exe."
-            ))
-        })?;
-    let stderr_lines = Arc::new(Mutex::new(Vec::new()));
-    spawn_stderr_collector(&mut child, vec![password.to_string()], stderr_lines.clone());
-
-    let (rx, dropped) = hub.subscribe(&dest.id);
-    let stdin_stop = stop.clone();
-    let mut stdin = child.stdin.take().expect("stdin ffmpeg");
-    let stdin_thread = std::thread::spawn(move || {
-        while !stdin_stop.load(Ordering::SeqCst) {
-            match rx.recv_timeout(Duration::from_millis(200)) {
-                Ok(chunk) => {
-                    let mut bytes = Vec::with_capacity(chunk.len() * 4);
-                    for sample in chunk.iter() {
-                        bytes.extend_from_slice(&sample.clamp(-1.0, 1.0).to_le_bytes());
-                    }
-                    if stdin.write_all(&bytes).is_err() {
-                        break;
-                    }
-                }
-                Err(RecvTimeoutError::Timeout) => {}
-                Err(RecvTimeoutError::Disconnected) => break,
-            }
-        }
-        let _ = stdin.flush();
-    });
+) -> Result<Duration, SessionError> {
+    let mut pipe = spawn_mp3_pipeline(
+        dest,
+        password,
+        ffmpeg,
+        sample_rate,
+        channels,
+        hub,
+        hub_key,
+        stop,
+    )?;
 
     // Koneksi source Shoutcast native (DNAS 1 dan 2).
     let mut config = shoutcast_client::ShoutcastConfig::new(
@@ -1537,160 +2147,136 @@ fn shoutcast_session(
     config.stream_name = Some(dest.name.clone());
     let mut socket = match shoutcast_client::connect_source(&config, password) {
         Ok(socket) => socket,
-        Err(shoutcast_client::ShoutcastError::InvalidPassword) => {
-            kill_child(&mut child);
-            let _ = stdin_thread.join();
-            return Err(SessionError::Fatal(format!(
-                "Kata sandi sumber {} ditolak server. Periksa host, port pendengar, Stream ID, nama pengguna DJ (kosongkan bila server hanya memberi kata sandi), dan kata sandi sumber pada panel server kamu.",
-                dest.name
-            )));
-        }
-        Err(shoutcast_client::ShoutcastError::SourceBusy(detail)) => {
-            kill_child(&mut child);
-            let _ = stdin_thread.join();
-            return Err(SessionError::Retry(format!(
-                "{} belum bisa mengambil alih stream {}: {detail}. Bila putaran harian masih menyala, jeda atau hentikan dulu putaran itu, atau masuk dengan login DJ prioritas dari panel; Kalam menyambung ulang sendiri begitu stream bebas.",
-                dest.name, dest.stream_id
-            )));
-        }
         Err(e) => {
-            kill_child(&mut child);
-            let _ = stdin_thread.join();
-            return Err(SessionError::Retry(format!(
-                "{} belum tersambung: {e}. Periksa host dan pastikan port pendengar {} serta port sumber {} terbuka.",
-                dest.name,
-                dest.port,
-                dest.port.saturating_add(1)
-            )));
+            finish_mp3_pipeline(pipe, hub, hub_key);
+            use shoutcast_client::ShoutcastError;
+            return Err(match e {
+                ShoutcastError::InvalidPassword => SessionError::Fatal(format!(
+                    "Kata sandi sumber {} ditolak server. Periksa host, port pendengar, Stream ID, nama pengguna DJ (kosongkan bila server hanya memberi kata sandi), dan kata sandi sumber pada panel server kamu.",
+                    dest.name
+                )),
+                ShoutcastError::SourceBusy(detail) => {
+                    SessionError::Retry(RetryFailure::new(format!(
+                        "{} belum bisa mengambil alih stream {}: {detail}. Bila putaran harian masih menyala, jeda atau hentikan dulu putaran itu, atau masuk dengan login DJ prioritas dari panel; Kalam menyambung ulang sendiri begitu stream bebas.",
+                        dest.name, dest.stream_id
+                    )))
+                }
+                // Respons kosong ambigu: bukan bukti pasti sibuk.
+                // Retry dibatasi; sesudah batasnya berhenti jujur
+                // menyebut kemungkinan port/kata sandi salah.
+                ShoutcastError::EmptyResponse => {
+                    SessionError::Retry(RetryFailure::bounded(format!(
+                        "{} belum tersambung: {e}. Bila putaran harian masih menyala, jeda atau hentikan dulu; bila tidak, periksa port pendengar {} (sumber menyambung ke {}), Stream ID, dan kata sandi sumber.",
+                        dest.name,
+                        dest.port,
+                        dest.port.saturating_add(1)
+                    )))
+                }
+                ShoutcastError::Rejected(_) | ShoutcastError::InvalidResponse(_) => {
+                    SessionError::Fatal(format!(
+                        "{} ditolak server: {e}. Periksa host, port pendengar {} (sumber menyambung ke {}), Stream ID, dan kata sandi sumber pada panel server kamu.",
+                        dest.name,
+                        dest.port,
+                        dest.port.saturating_add(1)
+                    ))
+                }
+                ShoutcastError::Io(_) => SessionError::Retry(RetryFailure::new(format!(
+                    "{} belum tersambung: {e}. Periksa host dan pastikan port pendengar {} serta port sumber {} terbuka.",
+                    dest.name,
+                    dest.port,
+                    dest.port.saturating_add(1)
+                ))),
+            });
         }
     };
 
-    set_status(
+    // Metadata judul kajian: hanya setelah audio terbukti live,
+    // kirim saat judul berubah dan segarkan berkala supaya judul
+    // tidak kembali ke judul putaran harian. Thread metadata
+    // memeriksa `session_live` sebelum menulis status agar tidak
+    // menghidupkan lagi status sesi yang sudah berakhir.
+    let session_live = Arc::new(AtomicBool::new(false));
+    let mut last_title: Option<String> = None;
+    let mut last_metadata_at = Instant::now() - Duration::from_secs(3600);
+    let mut metadata_warned = false;
+    let config_for_meta = config.clone();
+    let session_live_tick = session_live.clone();
+    let result = run_mp3_stream(
+        dest,
+        &mut socket,
+        &mut pipe,
         statuses,
-        &dest.id,
-        "live",
+        generation,
+        stop,
         format!(
             "Terhubung ke {}, MP3 {} kbps, stream {}. Rekaman lokal tetap jalan bila internet putus.",
             dest.name, dest.bitrate_kbps, dest.stream_id
         ),
-    );
-
-    // Metadata judul kajian: kirim saat tersambung, kirim lagi
-    // setiap judul berubah di aplikasi, dan segarkan berkala
-    // supaya judul tidak kembali ke judul putaran harian.
-    let mut last_title: Option<String> = None;
-    let mut last_metadata_at = Instant::now() - Duration::from_secs(3600);
-    let mut metadata_warned = false;
-
-    let mut stdout = child.stdout.take().expect("stdout ffmpeg");
-    let (mp3_tx, mp3_rx) = sync_channel::<Vec<u8>>(64);
-    let stdout_thread = std::thread::spawn(move || {
-        let mut buf = [0u8; 8192];
-        loop {
-            match stdout.read(&mut buf) {
-                Ok(0) | Err(_) => break,
-                Ok(n) => {
-                    if mp3_tx.send(buf[..n].to_vec()).is_err() {
-                        break;
-                    }
-                }
+        |live| {
+            session_live_tick.store(live, Ordering::SeqCst);
+            if !live {
+                return;
             }
-        }
-    });
-
-    let mut result = Ok(());
-    while !stop.load(Ordering::SeqCst) {
-        // Judul berubah atau penyegaran berkala: kirim metadata
-        // di thread terpisah supaya aliran audio tidak tertahan.
-        let title_now = now_playing
-            .lock()
-            .ok()
-            .and_then(|guard| guard.clone())
-            .map(|t| t.trim().to_string())
-            .filter(|t| !t.is_empty());
-        let title_changed = title_now.is_some() && title_now != last_title;
-        if title_changed
-            || (title_now.is_some() && last_metadata_at.elapsed() >= Duration::from_secs(60))
-        {
-            if let Some(title) = title_now.clone() {
-                last_title = Some(title.clone());
-                last_metadata_at = Instant::now();
-                let cfg = config.clone();
-                let pass = password.to_string();
-                let dest_name = dest.name.clone();
-                let statuses_meta = statuses.clone();
-                let dest_id = dest.id.clone();
-                let bitrate = dest.bitrate_kbps;
-                let stream_id = dest.stream_id;
-                let warned = metadata_warned;
-                std::thread::spawn(move || {
-                    match shoutcast_client::update_title(&cfg, &pass, &title) {
-                        Ok(()) => {
-                            set_status(
-                                &statuses_meta,
-                                &dest_id,
-                                "live",
-                                format!(
-                                    "Terhubung ke {dest_name}, MP3 {bitrate} kbps, stream {stream_id}. Judul terkirim: {title}"
-                                ),
-                            );
-                        }
-                        Err(e) => {
-                            if !warned {
-                                set_status(
-                                    &statuses_meta,
-                                    &dest_id,
-                                    "live",
-                                    format!(
-                                        "Terhubung ke {dest_name}, MP3 {bitrate} kbps, stream {stream_id}. Audio jalan, tetapi judul belum terkirim: {e}."
-                                    ),
-                                );
+            let title_now = now_playing
+                .lock()
+                .ok()
+                .and_then(|guard| guard.clone())
+                .map(|t| t.trim().to_string())
+                .filter(|t| !t.is_empty());
+            let title_changed = title_now.is_some() && title_now != last_title;
+            if title_changed
+                || (title_now.is_some() && last_metadata_at.elapsed() >= Duration::from_secs(60))
+            {
+                if let Some(title) = title_now.clone() {
+                    last_title = Some(title.clone());
+                    last_metadata_at = Instant::now();
+                    let cfg = config_for_meta.clone();
+                    let pass = password.to_string();
+                    let dest_name = dest.name.clone();
+                    let statuses_meta = statuses.clone();
+                    let dest_id = dest.id.clone();
+                    let bitrate = dest.bitrate_kbps;
+                    let stream_id = dest.stream_id;
+                    let warned = metadata_warned;
+                    let live_flag = session_live_tick.clone();
+                    std::thread::spawn(move || {
+                        match shoutcast_client::update_title(&cfg, &pass, &title) {
+                            Ok(()) => {
+                                if live_flag.load(Ordering::SeqCst) {
+                                    set_status(
+                                        &statuses_meta,
+                                        &dest_id,
+                                        generation,
+                                        "live",
+                                        format!(
+                                            "Terhubung ke {dest_name}, MP3 {bitrate} kbps, stream {stream_id}. Judul terkirim: {title}"
+                                        ),
+                                    );
+                                }
+                            }
+                            Err(e) => {
+                                if !warned && live_flag.load(Ordering::SeqCst) {
+                                    set_status(
+                                        &statuses_meta,
+                                        &dest_id,
+                                        generation,
+                                        "live",
+                                        format!(
+                                            "Terhubung ke {dest_name}, MP3 {bitrate} kbps, stream {stream_id}. Audio jalan, tetapi judul belum terkirim: {e}."
+                                        ),
+                                    );
+                                }
                             }
                         }
-                    }
-                });
-                metadata_warned = true;
-            }
-        }
-        match mp3_rx.recv_timeout(Duration::from_millis(300)) {
-            Ok(bytes) => {
-                if let Err(e) = socket.write_all(&bytes).and_then(|_| socket.flush()) {
-                    result = Err(SessionError::Retry(format!(
-                        "Koneksi {} putus saat mengirim: {e}.",
-                        dest.name
-                    )));
-                    break;
-                }
-                add_bytes(statuses, &dest.id, bytes.len() as u64, &dropped);
-            }
-            Err(RecvTimeoutError::Timeout) => {
-                if let Ok(Some(status)) = child.try_wait() {
-                    let detail = last_stderr(&stderr_lines)
-                        .unwrap_or_else(|| format!("encoder berhenti ({status})"));
-                    result = Err(SessionError::Retry(format!(
-                        "Encoder MP3 berhenti: {detail}."
-                    )));
-                    break;
+                    });
+                    metadata_warned = true;
                 }
             }
-            Err(RecvTimeoutError::Disconnected) => {
-                let detail = last_stderr(&stderr_lines)
-                    .unwrap_or_else(|| "encoder MP3 menutup aliran".to_string());
-                result = Err(SessionError::Retry(format!(
-                    "Encoder MP3 berhenti: {detail}."
-                )));
-                break;
-            }
-        }
-    }
-    if stop.load(Ordering::SeqCst) {
-        result = Ok(());
-    }
+        },
+    );
+    session_live.store(false, Ordering::SeqCst);
     drop(socket);
-    kill_child(&mut child);
-    hub.unsubscribe(&dest.id);
-    let _ = stdin_thread.join();
-    let _ = stdout_thread.join();
+    finish_mp3_pipeline(pipe, hub, hub_key);
     result
 }
 
@@ -1706,78 +2292,35 @@ fn rtmp_worker(
     hub: AudioHub,
     statuses: StatusMap,
     stop: Arc<AtomicBool>,
+    hub_key: String,
+    generation: u64,
 ) {
-    let key = dest.id.clone();
-    let mut attempt: u64 = 0;
-    while !stop.load(Ordering::SeqCst) {
-        set_status(
-            &statuses,
-            &key,
-            if attempt == 0 {
-                "connecting"
-            } else {
-                "reconnecting"
-            },
-            format!("Menyambung ke {}…", dest.name),
-        );
-        match rtmp_session(
-            &dest,
-            &stream_key,
-            &ffmpeg,
-            sample_rate,
-            channels,
-            &hub,
-            &statuses,
-            &stop,
-        ) {
-            Ok(()) => break,
-            Err(SessionError::Fatal(msg)) => {
-                set_status(&statuses, &key, "error", msg);
-                break;
-            }
-            Err(SessionError::Retry(msg)) => {
-                if stop.load(Ordering::SeqCst) {
-                    break;
-                }
-                attempt += 1;
-                if attempt > 5 {
-                    set_status(
-                        &statuses,
-                        &key,
-                        "error",
-                        format!(
-                            "{msg} Sudah dicoba menyambung ulang 5 kali. Periksa Stream Key sesi ini lalu mulai lagi; tujuan lain dan rekaman lokal tidak terganggu."
-                        ),
-                    );
-                    break;
-                }
-                if let Ok(mut guard) = statuses.lock() {
-                    if let Some(entry) = guard.get_mut(&key) {
-                        entry.reconnects = attempt;
-                    }
-                }
-                set_status(
-                    &statuses,
-                    &key,
-                    "reconnecting",
-                    format!(
-                        "{msg} Menyambung ulang dalam {} detik…",
-                        backoff(attempt - 1).as_secs()
-                    ),
-                );
-                sleep_unless_stopped(&stop, backoff(attempt - 1));
-            }
-        }
-    }
-    hub.unsubscribe(&key);
-    if stop.load(Ordering::SeqCst) {
-        set_status(
-            &statuses,
-            &key,
-            "off",
-            format!("{} dihentikan operator.", dest.name),
-        );
-    }
+    let connecting = format!("Menyambung ke {}…", dest.name);
+    run_worker(
+        &dest.id,
+        &dest.name,
+        &hub_key,
+        &hub,
+        &statuses,
+        &stop,
+        generation,
+        Some(RTMP_MAX_RETRIES),
+        connecting,
+        || {
+            rtmp_session(
+                &dest,
+                &stream_key,
+                &ffmpeg,
+                sample_rate,
+                channels,
+                &hub,
+                &hub_key,
+                &statuses,
+                generation,
+                &stop,
+            )
+        },
+    );
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1788,9 +2331,11 @@ fn rtmp_session(
     sample_rate: u32,
     channels: u16,
     hub: &AudioHub,
+    hub_key: &str,
     statuses: &StatusMap,
+    generation: u64,
     stop: &Arc<AtomicBool>,
-) -> Result<(), SessionError> {
+) -> Result<Duration, SessionError> {
     let poster = resolve_poster(dest)?;
     let mut config = telegram_rtmp::TelegramRtmpConfig::new(dest.server_url.trim(), poster);
     config.audio_bitrate_kbps = dest.bitrate_kbps;
@@ -1810,17 +2355,47 @@ fn rtmp_session(
             ))
         })?;
     let stderr_lines = Arc::new(Mutex::new(Vec::new()));
-    spawn_stderr_collector(
+
+    // Bukti aliran: total_size kemajuan FFmpeg yang naik (byte
+    // benar-benar ditulis ke tujuan RTMP) DAN audio yang benar-
+    // benar masuk dari hub. Proses yang sekadar hidup bukan bukti.
+    let started = Instant::now();
+    let progress_total = Arc::new(AtomicU64::new(0));
+    let progress_increases = Arc::new(AtomicU64::new(0));
+    let last_progress_ms = Arc::new(AtomicU64::new(0));
+    let on_line: Arc<dyn Fn(&str) + Send + Sync> = {
+        let progress_total = progress_total.clone();
+        let progress_increases = progress_increases.clone();
+        let last_progress_ms = last_progress_ms.clone();
+        Arc::new(move |line: &str| {
+            if let Some(total) = telegram_rtmp::parse_progress_total_size(line) {
+                let prev = progress_total.load(Ordering::SeqCst);
+                if total > prev {
+                    progress_total.store(total, Ordering::SeqCst);
+                    progress_increases.fetch_add(1, Ordering::SeqCst);
+                    last_progress_ms.store(started.elapsed().as_millis() as u64, Ordering::SeqCst);
+                }
+            }
+        })
+    };
+    spawn_stderr_collector_with(
         &mut child,
         vec![stream_key.to_string()],
         stderr_lines.clone(),
+        Some(on_line),
     );
 
-    let (rx, dropped) = hub.subscribe(&dest.id);
+    let session_stop = Arc::new(AtomicBool::new(false));
+    let audio_bytes = Arc::new(AtomicU64::new(0));
+    let last_audio_ms = Arc::new(AtomicU64::new(0));
+    let (rx, dropped) = hub.subscribe(hub_key);
     let stdin_stop = stop.clone();
+    let stdin_session_stop = session_stop.clone();
+    let stdin_audio_bytes = audio_bytes.clone();
+    let stdin_last_audio_ms = last_audio_ms.clone();
     let mut stdin = child.stdin.take().expect("stdin ffmpeg");
     let stdin_thread = std::thread::spawn(move || {
-        while !stdin_stop.load(Ordering::SeqCst) {
+        while !stdin_stop.load(Ordering::SeqCst) && !stdin_session_stop.load(Ordering::SeqCst) {
             match rx.recv_timeout(Duration::from_millis(200)) {
                 Ok(chunk) => {
                     let mut bytes = Vec::with_capacity(chunk.len() * 2);
@@ -1831,6 +2406,9 @@ fn rtmp_session(
                     if stdin.write_all(&bytes).is_err() {
                         break;
                     }
+                    stdin_audio_bytes.fetch_add(bytes.len() as u64, Ordering::SeqCst);
+                    stdin_last_audio_ms
+                        .store(started.elapsed().as_millis() as u64, Ordering::SeqCst);
                 }
                 Err(RecvTimeoutError::Timeout) => {}
                 Err(RecvTimeoutError::Disconnected) => break,
@@ -1839,28 +2417,50 @@ fn rtmp_session(
         let _ = stdin.flush();
     });
 
-    // Beri FFmpeg waktu membuka RTMP; bila langsung mati, laporkan
-    // alasannya apa adanya (Stream Key disensor).
-    let started = Instant::now();
-    let mut announced_live = false;
-    let mut result = Ok(());
+    let mut live_since: Option<Instant> = None;
+    let mut reported_bytes: u64 = 0;
+    let mut result = Ok(Duration::ZERO);
     while !stop.load(Ordering::SeqCst) {
         match child.try_wait() {
             Ok(Some(status)) => {
                 let detail = last_stderr(&stderr_lines)
                     .unwrap_or_else(|| format!("FFmpeg berhenti ({status})"));
-                result = Err(SessionError::Retry(format!(
-                    "Siaran RTMP {} putus: {detail}.",
-                    dest.name
+                result = Err(SessionError::Retry(RetryFailure::after_live(
+                    format!("Siaran RTMP {} putus: {detail}.", dest.name),
+                    live_duration(live_since),
                 )));
                 break;
             }
             Ok(None) => {
-                if !announced_live && started.elapsed() >= Duration::from_secs(3) {
-                    announced_live = true;
+                let now_ms = started.elapsed().as_millis() as u64;
+                let total = progress_total.load(Ordering::SeqCst);
+                let audio_age = if audio_bytes.load(Ordering::SeqCst) > 0 {
+                    Duration::from_millis(
+                        now_ms.saturating_sub(last_audio_ms.load(Ordering::SeqCst)),
+                    )
+                } else {
+                    started.elapsed()
+                };
+                let progress_age = if total > 0 {
+                    Duration::from_millis(
+                        now_ms.saturating_sub(last_progress_ms.load(Ordering::SeqCst)),
+                    )
+                } else {
+                    started.elapsed()
+                };
+                if live_since.is_none()
+                    && rtmp_live_proven(
+                        total,
+                        progress_increases.load(Ordering::SeqCst),
+                        audio_bytes.load(Ordering::SeqCst),
+                        audio_age,
+                    )
+                {
+                    live_since = Some(Instant::now());
                     set_status(
                         statuses,
                         &dest.id,
+                        generation,
                         "live",
                         format!(
                             "Live ke {} dengan poster, audio AAC {} kbps.",
@@ -1868,27 +2468,55 @@ fn rtmp_session(
                         ),
                     );
                 }
-                if announced_live {
-                    // Perkiraan byte terkirim dari bitrate, untuk
-                    // indikator hidup saja, bukan angka pasti.
-                    let approx = ((dest.bitrate_kbps + 300) as u64 * 1000 / 8) / 2;
-                    add_bytes(statuses, &dest.id, approx, &dropped);
+                if live_since.is_some() {
+                    // Byte terkirim dari total_size sebenarnya,
+                    // bukan perkiraan bitrate.
+                    if total > reported_bytes {
+                        add_bytes(
+                            statuses,
+                            &dest.id,
+                            generation,
+                            total - reported_bytes,
+                            &dropped,
+                        );
+                        reported_bytes = total;
+                    }
+                    if audio_age >= BYTE_SILENCE_LIMIT || progress_age >= BYTE_SILENCE_LIMIT {
+                        result = Err(SessionError::Retry(RetryFailure::after_live(
+                            format!(
+                                "Aliran RTMP {} berhenti terbukti: audio atau byte terkirim diam selama {} detik (mic mungkin dicabut, engine berhenti, atau koneksi RTMP macet), jadi status diturunkan dari live.",
+                                dest.name,
+                                BYTE_SILENCE_LIMIT.as_secs()
+                            ),
+                            live_duration(live_since),
+                        )));
+                        break;
+                    }
+                } else if started.elapsed() >= FIRST_BYTE_DEADLINE {
+                    result = Err(SessionError::Retry(RetryFailure::new(format!(
+                        "FFmpeg RTMP {} jalan tetapi aliran belum terbukti terkirim dalam {} detik (audio belum masuk dari mic/engine, atau server belum menerima aliran), jadi status belum live. Periksa mic, poster, alamat server, dan Stream Key sesi ini.",
+                        dest.name,
+                        FIRST_BYTE_DEADLINE.as_secs()
+                    ))));
+                    break;
                 }
-                std::thread::sleep(Duration::from_millis(500));
+                std::thread::sleep(Duration::from_millis(250));
             }
             Err(e) => {
-                result = Err(SessionError::Retry(format!(
-                    "Proses FFmpeg RTMP tidak bisa dipantau: {e}."
+                result = Err(SessionError::Retry(RetryFailure::after_live(
+                    format!("Proses FFmpeg RTMP tidak bisa dipantau: {e}."),
+                    live_duration(live_since),
                 )));
                 break;
             }
         }
     }
     if stop.load(Ordering::SeqCst) {
-        result = Ok(());
+        result = Ok(live_duration(live_since));
     }
+    session_stop.store(true, Ordering::SeqCst);
     kill_child(&mut child);
-    hub.unsubscribe(&dest.id);
+    hub.unsubscribe(hub_key);
     let _ = stdin_thread.join();
     result
 }
@@ -1928,6 +2556,10 @@ pub struct BroadcastManager {
     pub store: SettingsStore,
     workers: Mutex<HashMap<String, Worker>>,
     statuses: StatusMap,
+    /// Generasi worker berikutnya; tiap start mendapat generasi
+    /// baru agar sisa worker lama tidak menimpa status/kunci hub
+    /// worker baru untuk tujuan yang sama.
+    next_generation: AtomicU64,
     /// Judul kajian yang sedang berjalan, dibaca cabang Shoutcast
     /// untuk metadata. Berubah kapan pun operator mengubah judul.
     now_playing: Arc<Mutex<Option<String>>>,
@@ -1940,6 +2572,7 @@ impl BroadcastManager {
             store,
             workers: Mutex::new(HashMap::new()),
             statuses: Arc::new(Mutex::new(HashMap::new())),
+            next_generation: AtomicU64::new(1),
             now_playing: Arc::new(Mutex::new(None)),
         }
     }
@@ -1972,7 +2605,33 @@ impl BroadcastManager {
         }
     }
 
+    /// Buang worker yang thread-nya sudah selesai (gagal fatal,
+    /// retry habis, atau berhenti) dari peta. Tanpa ini tujuan
+    /// yang gagal fatal tercatat "berjalan" selamanya dan start
+    /// berikutnya mengembalikan Ok palsu. Status error-nya tetap
+    /// tersimpan sebagai satu sumber kebenaran untuk UI sampai
+    /// operator memulai lagi. Join worker selesai tidak memblokir.
+    fn reap_finished(&self) {
+        let finished: Vec<Worker> = match self.workers.lock() {
+            Ok(mut workers) => {
+                let keys: Vec<String> = workers
+                    .iter()
+                    .filter(|(_, worker)| worker.is_finished())
+                    .map(|(key, _)| key.clone())
+                    .collect();
+                keys.iter().filter_map(|key| workers.remove(key)).collect()
+            }
+            Err(_) => Vec::new(),
+        };
+        for mut worker in finished {
+            if let Some(join) = worker.join.take() {
+                let _ = join.join();
+            }
+        }
+    }
+
     pub fn statuses(&self) -> Vec<BranchRuntime> {
+        self.reap_finished();
         let settings = self.store.settings();
         for dest in &settings.destinations {
             self.ensure_status(&dest.id, &dest.name);
@@ -2003,6 +2662,7 @@ impl BroadcastManager {
     }
 
     pub fn is_running(&self, key: &str) -> bool {
+        self.reap_finished();
         self.workers
             .lock()
             .map(|w| w.contains_key(key))
@@ -2016,6 +2676,8 @@ impl BroadcastManager {
         channels: u16,
         now_playing: Option<String>,
     ) -> Result<(), String> {
+        // Worker mati dibersihkan dulu: tujuan gagal fatal bisa
+        // dimulai lagi, bukan Ok palsu.
         if self.is_running(destination_id) {
             return Ok(());
         }
@@ -2028,6 +2690,19 @@ impl BroadcastManager {
             .ok_or_else(|| "tujuan siaran tidak ditemukan".to_string())?;
         dest.validate()?;
         if !dest.protocol.is_implemented() {
+            // SRT/tidak terimplementasi tidak pernah dihitung
+            // dimulai: error jujur + status not_configured.
+            self.ensure_status(&dest.id, &dest.name);
+            if let Ok(mut guard) = self.statuses.lock() {
+                if let Some(entry) = guard.get_mut(&dest.id) {
+                    entry.state = "not_configured".to_string();
+                    entry.detail = format!(
+                        "Protokol {} untuk {} sudah disiapkan strukturnya, mesin siarannya belum diaktifkan di versi ini.",
+                        dest.protocol.label(),
+                        dest.name
+                    );
+                }
+            }
             return Err(format!(
                 "protokol {} untuk {} sudah disiapkan strukturnya, mesin siarannya belum diaktifkan di versi ini",
                 dest.protocol.label(),
@@ -2050,11 +2725,43 @@ impl BroadcastManager {
         }
         let now_playing = self.now_playing.clone();
         self.ensure_status(&dest.id, &dest.name);
+
+        // Kunci peta worker selama cek-terakhir + spawn + sisip
+        // agar dua start bersamaan tidak melahirkan dua worker,
+        // dan start sesudah stop tidak bentrok worker lama:
+        // generasi + kunci hub selalu baru.
+        let mut workers = self
+            .workers
+            .lock()
+            .map_err(|_| "manajer siaran tidak bisa dikunci".to_string())?;
+        if let Some(existing) = workers.get(destination_id) {
+            if !existing.is_finished() {
+                return Ok(());
+            }
+            if let Some(mut dead) = workers.remove(destination_id) {
+                if let Some(join) = dead.join.take() {
+                    let _ = join.join();
+                }
+            }
+        }
+        let generation = self.next_generation.fetch_add(1, Ordering::SeqCst);
+        let hub_key = format!("{}#{generation}", dest.id);
+        if let Ok(mut guard) = self.statuses.lock() {
+            if let Some(entry) = guard.get_mut(&dest.id) {
+                entry.generation = generation;
+                entry.state = "connecting".to_string();
+                entry.detail = format!("Memulai {}…", dest.name);
+                entry.bytes_sent = 0;
+                entry.reconnects = 0;
+                entry.dropped_chunks = 0;
+            }
+        }
         let stop = Arc::new(AtomicBool::new(false));
         let worker_stop = stop.clone();
         let hub = self.hub.clone();
         let statuses = self.statuses.clone();
         let protocol = dest.protocol;
+        let worker_hub_key = hub_key.clone();
         let join = std::thread::spawn(move || match protocol {
             Protocol::Icecast => icecast_worker(
                 dest,
@@ -2065,6 +2772,8 @@ impl BroadcastManager {
                 hub,
                 statuses,
                 worker_stop,
+                worker_hub_key,
+                generation,
             ),
             Protocol::Rtmp => rtmp_worker(
                 dest,
@@ -2075,6 +2784,8 @@ impl BroadcastManager {
                 hub,
                 statuses,
                 worker_stop,
+                worker_hub_key,
+                generation,
             ),
             Protocol::Shoutcast => shoutcast_worker(
                 dest,
@@ -2086,23 +2797,27 @@ impl BroadcastManager {
                 hub,
                 statuses,
                 worker_stop,
+                worker_hub_key,
+                generation,
             ),
             Protocol::Srt => {}
         });
-        if let Ok(mut workers) = self.workers.lock() {
-            workers.insert(
-                destination_id.to_string(),
-                Worker {
-                    stop,
-                    join: Some(join),
-                },
-            );
-        }
+        workers.insert(
+            destination_id.to_string(),
+            Worker {
+                stop,
+                join: Some(join),
+                generation,
+                hub_key,
+            },
+        );
         Ok(())
     }
 
     /// Mulai semua tujuan bersaklar aktif, optionally hanya satu
-    /// protokol. Kegagalan satu tujuan tidak menghentikan yang lain.
+    /// protokol. Kegagalan satu tujuan tidak menghentikan yang
+    /// lain; tujuan tidak terimplementasi (SRT) masuk daftar
+    /// error jujur, tidak dihitung dimulai.
     pub fn start_enabled(
         &self,
         protocol: Option<Protocol>,
@@ -2123,22 +2838,58 @@ impl BroadcastManager {
         errors
     }
 
+    /// Berhenti tanpa memblokir: flag diset, langganan hub dicabut,
+    /// status langsung off, join diserahkan ke thread pembersih.
+    /// Worker yang sedang connecting (DNS/connect lama) keluar
+    /// sendiri; start ulang sesudahnya memakai generasi baru dan
+    /// tidak bentrok dengannya.
     pub fn stop(&self, key: &str) {
         let worker = self.workers.lock().ok().and_then(|mut w| w.remove(key));
-        if let Some(worker) = worker {
-            worker.stop();
+        match worker {
+            Some(worker) => {
+                let generation = worker.generation;
+                self.hub.unsubscribe(&worker.hub_key);
+                set_status(
+                    &self.statuses,
+                    key,
+                    generation,
+                    "off",
+                    "Dihentikan operator.".to_string(),
+                );
+                worker.stop_detached();
+            }
+            None => {
+                self.hub.unsubscribe(key);
+            }
         }
-        self.hub.unsubscribe(key);
     }
 
     pub fn stop_all(&self) {
-        let keys: Vec<String> = self
-            .workers
-            .lock()
-            .map(|w| w.keys().cloned().collect())
-            .unwrap_or_default();
-        for key in keys {
-            self.stop(&key);
+        let workers: Vec<(String, Worker)> = match self.workers.lock() {
+            Ok(mut guard) => guard.drain().collect(),
+            Err(_) => Vec::new(),
+        };
+        let mut joins = Vec::new();
+        for (key, mut worker) in workers {
+            worker.stop.store(true, Ordering::SeqCst);
+            self.hub.unsubscribe(&worker.hub_key);
+            set_status(
+                &self.statuses,
+                &key,
+                worker.generation,
+                "off",
+                "Dihentikan operator.".to_string(),
+            );
+            if let Some(join) = worker.join.take() {
+                joins.push(join);
+            }
+        }
+        if !joins.is_empty() {
+            std::thread::spawn(move || {
+                for join in joins {
+                    let _ = join.join();
+                }
+            });
         }
     }
 }
@@ -2426,6 +3177,12 @@ mod tests {
             dir.join("settings.json"),
             Arc::new(MemorySecretStore::default()),
         )
+    }
+
+    fn status_map(key: &str, label: &str, generation: u64) -> StatusMap {
+        let mut entry = BranchRuntime::new(key, label);
+        entry.generation = generation;
+        Arc::new(Mutex::new(HashMap::from([(key.to_string(), entry)])))
     }
 
     fn dest_icecast() -> Destination {
@@ -2760,14 +3517,16 @@ mod tests {
             .join("bin");
         fs::create_dir_all(&bin).unwrap();
         fs::write(bin.join("ffmpeg.exe"), b"tiruan").unwrap();
-        assert_eq!(winget_ffmpeg_candidate(&dir), Some(bin.join("ffmpeg.exe")));
+        assert_eq!(winget_ffmpeg_candidates(&dir), vec![bin.join("ffmpeg.exe")]);
         // Alias Links didahulukan bila ada.
         let links = dir.join("Microsoft").join("WinGet").join("Links");
         fs::create_dir_all(&links).unwrap();
         fs::write(links.join("ffmpeg.exe"), b"alias").unwrap();
+        // Alias Links didahulukan, kandidat paket tetap menyusul
+        // agar alias korup tidak menutupi berkas sehatnya.
         assert_eq!(
-            winget_ffmpeg_candidate(&dir),
-            Some(links.join("ffmpeg.exe"))
+            winget_ffmpeg_candidates(&dir),
+            vec![links.join("ffmpeg.exe"), bin.join("ffmpeg.exe")]
         );
         let _ = fs::remove_dir_all(&dir);
     }
@@ -2861,10 +3620,7 @@ mod tests {
             (head_text, body)
         });
         let hub = AudioHub::new();
-        let statuses: StatusMap = Arc::new(Mutex::new(HashMap::from([(
-            "dest-uji".to_string(),
-            BranchRuntime::new("dest-uji", "Radio Uji"),
-        )])));
+        let statuses = status_map("dest-uji", "Radio Uji", 1);
         let stop = Arc::new(AtomicBool::new(false));
         let dest = Destination {
             id: "dest-uji".into(),
@@ -2893,10 +3649,16 @@ mod tests {
                 worker_hub,
                 worker_statuses,
                 worker_stop,
+                "dest-uji#1".into(),
+                1,
             )
         });
         // Kirim nada 440 Hz selama ±3 detik waktu-nyata dipercepat.
+        let mut saw_live = false;
         for frame in 0..140 {
+            if statuses.lock().unwrap()["dest-uji"].state == "live" {
+                saw_live = true;
+            }
             let chunk: Vec<f32> = (0..1024)
                 .map(|i| {
                     let t = (frame * 1024 + i) as f32 / 48000.0;
@@ -2907,6 +3669,10 @@ mod tests {
             std::thread::sleep(Duration::from_millis(10));
         }
         let (head, body) = server.join().unwrap();
+        // Live hanya sesudah byte MP3 terbukti terkirim (server
+        // tiruan menutup sesudah 4096 byte, jadi sesudahnya status
+        // wajar turun ke reconnecting).
+        assert!(saw_live, "status tidak pernah live saat byte mengalir");
         stop.store(true, Ordering::SeqCst);
         worker.join().unwrap();
         assert!(head.starts_with("PUT / HTTP/1.1"), "handshake: {head}");
@@ -2987,10 +3753,7 @@ mod tests {
             (auth, headers, body)
         });
         let hub = AudioHub::new();
-        let statuses: StatusMap = Arc::new(Mutex::new(HashMap::from([(
-            "dest-shout".to_string(),
-            BranchRuntime::new("dest-shout", "Radio Uji"),
-        )])));
+        let statuses = status_map("dest-shout", "Radio Uji", 1);
         let stop = Arc::new(AtomicBool::new(false));
         let now_playing: Arc<Mutex<Option<String>>> =
             Arc::new(Mutex::new(Some("Judul Pertama".to_string())));
@@ -3023,6 +3786,8 @@ mod tests {
                 worker_hub,
                 worker_statuses,
                 worker_stop,
+                "dest-shout#1".into(),
+                1,
             )
         });
         // Nada 440 Hz; di tengah jalan judul kajian berubah.
@@ -3049,6 +3814,7 @@ mod tests {
             }
             std::thread::sleep(Duration::from_millis(100));
         }
+        assert_eq!(statuses.lock().unwrap()["dest-shout"].state, "live");
         stop.store(true, Ordering::SeqCst);
         worker.join().unwrap();
         let (auth, headers, body) = server.join().unwrap();
@@ -3106,6 +3872,427 @@ mod tests {
         assert_eq!(count(rx_a), 50);
         assert_eq!(count(rx_b), 50);
         let _ = script;
+    }
+
+    #[test]
+    fn live_mp3_hanya_setelah_byte_terbukti_dan_watchdog_diam() {
+        let t0 = Instant::now();
+        let mut tracker = Mp3LiveTracker::new(t0);
+        // Header ID3 semata belum live.
+        assert!(!tracker.on_bytes(128, t0));
+        assert!(!tracker.is_live());
+        assert!(tracker.startup_expired(t0 + FIRST_BYTE_DEADLINE));
+        // Byte audio melewati ambang: baru live.
+        assert!(tracker.on_bytes(LIVE_MIN_MP3_BYTES, t0 + Duration::from_secs(1)));
+        assert!(tracker.is_live());
+        assert!(!tracker.on_bytes(1024, t0 + Duration::from_secs(2)));
+        // Diam sesudah live: watchdog kedaluwarsa dari byte terakhir.
+        assert!(!tracker.silence_expired(
+            t0 + Duration::from_secs(2) + BYTE_SILENCE_LIMIT - Duration::from_secs(1)
+        ));
+        assert!(tracker.silence_expired(t0 + Duration::from_secs(2) + BYTE_SILENCE_LIMIT));
+    }
+
+    #[test]
+    fn live_rtmp_butuh_bukti_byte_dan_audio() {
+        // FFmpeg hidup 3 detik tanpa bukti apa pun: belum live.
+        assert!(!rtmp_live_proven(0, 0, 0, Duration::from_secs(3)));
+        // Byte naik tetapi audio belum masuk: belum live.
+        assert!(!rtmp_live_proven(LIVE_MIN_RTMP_BYTES, 3, 0, Duration::ZERO));
+        // Audio masuk tetapi byte tujuan belum cukup/naik: belum live.
+        assert!(!rtmp_live_proven(1024, 1, 48_000, Duration::ZERO));
+        // Audio basi (mic dicabut): belum/tidak lagi terbukti.
+        assert!(!rtmp_live_proven(
+            LIVE_MIN_RTMP_BYTES,
+            3,
+            48_000,
+            BYTE_SILENCE_LIMIT + Duration::from_secs(1)
+        ));
+        assert!(rtmp_live_proven(
+            LIVE_MIN_RTMP_BYTES,
+            2,
+            48_000,
+            Duration::from_secs(1)
+        ));
+    }
+
+    #[test]
+    fn retry_reset_setelah_live_stabil_dan_ambigu_dibatasi() {
+        // RTMP: 5 gagal berurutan lalu live stabil 61 detik,
+        // kegagalan berikutnya mulai hitungan baru, bukan habis.
+        let stable = RetryFailure::after_live("putus".into(), Duration::from_secs(61));
+        match decide_retry(5, 0, &stable, Some(RTMP_MAX_RETRIES)) {
+            RetryDecision::Retry { attempt, .. } => assert_eq!(attempt, 1),
+            RetryDecision::GiveUp { .. } => panic!("live stabil harus mereset retry"),
+        }
+        // Tanpa live stabil, kegagalan ke-6 menghabiskan batas 5.
+        let brief = RetryFailure::after_live("putus".into(), Duration::from_secs(10));
+        match decide_retry(5, 0, &brief, Some(RTMP_MAX_RETRIES)) {
+            RetryDecision::GiveUp { attempt, .. } => assert_eq!(attempt, 6),
+            RetryDecision::Retry { .. } => panic!("batas RTMP harus berhenti"),
+        }
+        // Respons kosong ambigu: dibatasi, bukan selamanya.
+        let empty = RetryFailure::bounded("kosong".into());
+        match decide_retry(4, 4, &empty, None) {
+            RetryDecision::Retry { bounded, .. } => assert_eq!(bounded, 5),
+            RetryDecision::GiveUp { .. } => panic!("masih dalam batas ambigu"),
+        }
+        match decide_retry(5, 5, &empty, None) {
+            RetryDecision::GiveUp { bounded, .. } => assert_eq!(bounded, BOUNDED_RETRY_LIMIT),
+            RetryDecision::Retry { .. } => panic!("ambigu harus berhenti di batas"),
+        }
+    }
+
+    #[test]
+    fn ffmpeg_korup_dilewati_ke_kandidat_sehat() {
+        let probe = probe_ffmpeg_candidates(
+            vec![
+                (PathBuf::from("/kalam/ffmpeg.exe"), false),
+                (PathBuf::from("/sehat/ffmpeg.exe"), false),
+            ],
+            |path| {
+                if path.to_string_lossy().contains("sehat") {
+                    Ok("ffmpeg version 7.0".to_string())
+                } else {
+                    Err(FfmpegCandidateError::Broken("rusak".into()))
+                }
+            },
+        );
+        assert_eq!(
+            probe.healthy.map(|(path, _)| path),
+            Some(PathBuf::from("/sehat/ffmpeg.exe"))
+        );
+        assert_eq!(probe.broken.len(), 1);
+        // Kandidat tunjukan operator yang hilang dilaporkan;
+        // kandidat opsional yang hilang tidak.
+        let probe = probe_ffmpeg_candidates(
+            vec![
+                (PathBuf::from("/env/ffmpeg.exe"), true),
+                (PathBuf::from("/tools/ffmpeg.exe"), false),
+            ],
+            |_| Err(FfmpegCandidateError::Missing),
+        );
+        assert!(probe.healthy.is_none());
+        assert_eq!(probe.broken.len(), 1);
+        assert!(probe.broken[0].1.contains("tidak ditemukan"));
+    }
+
+    #[test]
+    fn ffmpeg_berkas_palsu_ditolak_dan_encoder_wajib() {
+        assert_eq!(
+            parse_ffmpeg_version("ffmpeg version 7.0 Copyright\n"),
+            Some("ffmpeg version 7.0 Copyright".to_string())
+        );
+        assert_eq!(parse_ffmpeg_version("bukan ffmpeg"), None);
+        let encoders = " A....D libmp3lame MP3\n V....D libx264 H.264\n";
+        assert!(missing_ffmpeg_encoders(encoders).is_empty());
+        assert_eq!(
+            missing_ffmpeg_encoders(" A....D libmp3lame MP3\n"),
+            vec!["libx264"]
+        );
+        // Berkas teks bukan executable: tidak dinyatakan siap.
+        let dir = std::env::temp_dir().join(format!("kalam-ffmpeg-palsu-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let fake = dir.join("ffmpeg-palsu");
+        fs::write(&fake, b"ini bukan ffmpeg").unwrap();
+        assert!(matches!(
+            validate_ffmpeg_candidate(&fake),
+            Err(FfmpegCandidateError::Broken(_))
+        ));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    fn dest_rtmp_poster_hilang() -> Destination {
+        Destination {
+            id: String::new(),
+            name: "Channel Uji".into(),
+            protocol: Protocol::Rtmp,
+            enabled: true,
+            host: String::new(),
+            port: 0,
+            mount: String::new(),
+            username: String::new(),
+            stream_id: 1,
+            server_url: "rtmps://dc4-1.rtmp.t.me/s/".into(),
+            poster_path: "/tidak/ada/poster-uji.jpg".into(),
+            bitrate_kbps: 128,
+        }
+    }
+
+    fn tunggu_status(manager: &BroadcastManager, id: &str, state: &str) -> BranchRuntime {
+        for _ in 0..100 {
+            if let Some(status) = manager.statuses().into_iter().find(|s| s.key == id) {
+                if status.state == state {
+                    return status;
+                }
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        panic!("status {id} tidak menjadi {state}");
+    }
+
+    #[test]
+    fn worker_gagal_fatal_direap_dan_bisa_dimulai_lagi() {
+        if find_ffmpeg().is_none() {
+            return;
+        }
+        let store = temp_store("reap-fatal");
+        let dest = store
+            .save_destination(dest_rtmp_poster_hilang(), Some("stream-key-uji"))
+            .unwrap();
+        let manager = BroadcastManager::new(AudioHub::new(), store);
+        manager.start_destination(&dest.id, 48000, 1, None).unwrap();
+        let status = tunggu_status(&manager, &dest.id, "error");
+        assert!(status.detail.contains("poster"), "{}", status.detail);
+        // Worker mati tidak lagi tercatat berjalan...
+        assert!(!manager.is_running(&dest.id));
+        // ...dan start berikutnya benar-benar memulai worker baru
+        // (gagal fatal lagi), bukan Ok palsu dengan status lama.
+        manager.start_destination(&dest.id, 48000, 1, None).unwrap();
+        let status = tunggu_status(&manager, &dest.id, "error");
+        assert!(status.detail.contains("poster"), "{}", status.detail);
+        assert!(!manager.is_running(&dest.id));
+    }
+
+    #[test]
+    fn stop_saat_connecting_tidak_memblokir_dan_generasi_baru_aman() {
+        if find_ffmpeg().is_none() {
+            return;
+        }
+        let store = temp_store("stop-connecting");
+        let dest = store
+            .save_destination(dest_rtmp_poster_hilang(), Some("stream-key-uji"))
+            .unwrap();
+        let manager = BroadcastManager::new(AudioHub::new(), store);
+        manager.ensure_status(&dest.id, &dest.name);
+        // Worker tiruan yang "connecting" 3 detik tanpa peduli flag.
+        let join = std::thread::spawn(|| std::thread::sleep(Duration::from_secs(3)));
+        manager.workers.lock().unwrap().insert(
+            dest.id.clone(),
+            Worker {
+                stop: Arc::new(AtomicBool::new(false)),
+                join: Some(join),
+                generation: 1,
+                hub_key: format!("{}#1", dest.id),
+            },
+        );
+        if let Ok(mut guard) = manager.statuses.lock() {
+            let entry = guard.get_mut(&dest.id).unwrap();
+            entry.generation = 1;
+            entry.state = "connecting".to_string();
+        }
+        let started = Instant::now();
+        manager.stop(&dest.id);
+        assert!(
+            started.elapsed() < Duration::from_secs(1),
+            "stop memblokir {:?}",
+            started.elapsed()
+        );
+        assert!(!manager.is_running(&dest.id));
+        assert_eq!(tunggu_status(&manager, &dest.id, "off").state, "off");
+        // Start ulang langsung: generasi baru, tidak bentrok.
+        manager.start_destination(&dest.id, 48000, 1, None).unwrap();
+        // Tulisan worker lama (generasi 1) tidak menimpa status baru.
+        set_status(&manager.statuses, &dest.id, 1, "live", "sisa worker lama");
+        let status = tunggu_status(&manager, &dest.id, "error");
+        assert!(status.detail.contains("poster"), "{}", status.detail);
+    }
+
+    #[test]
+    fn start_enabled_srt_error_jujur_tidak_dihitung_dimulai() {
+        let store = temp_store("srt-start-enabled");
+        let dest = store
+            .save_destination(
+                Destination {
+                    id: String::new(),
+                    name: "SRT Uji".into(),
+                    protocol: Protocol::Srt,
+                    enabled: true,
+                    host: String::new(),
+                    port: 0,
+                    mount: String::new(),
+                    username: String::new(),
+                    stream_id: 1,
+                    server_url: "srt://server.contoh.id:9000".into(),
+                    poster_path: String::new(),
+                    bitrate_kbps: 128,
+                },
+                Some("rahasia-uji"),
+            )
+            .unwrap();
+        let manager = BroadcastManager::new(AudioHub::new(), store);
+        let errors = manager.start_enabled(None, 48000, 1, None);
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert!(errors[0].contains("SRT"), "{errors:?}");
+        assert!(errors[0].contains("belum diaktifkan"), "{errors:?}");
+        assert!(!manager.is_running(&dest.id));
+        assert_eq!(
+            tunggu_status(&manager, &dest.id, "not_configured").state,
+            "not_configured"
+        );
+    }
+
+    #[test]
+    fn icecast_403_retry_menyebut_autodj_401_fatal() {
+        let Some(ffmpeg) = find_ffmpeg() else { return };
+        use std::net::TcpListener;
+        for (code, expect_state, expect_text) in
+            [(403, "reconnecting", "AutoDJ"), (401, "error", "menolak")]
+        {
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let port = listener.local_addr().unwrap().port();
+            let stop = Arc::new(AtomicBool::new(false));
+            let server_stop = stop.clone();
+            let server = std::thread::spawn(move || {
+                // Terima beberapa percobaan retry.
+                listener.set_nonblocking(true).unwrap();
+                while !server_stop.load(Ordering::SeqCst) {
+                    match listener.accept() {
+                        Ok((mut socket, _)) => {
+                            let mut buf = [0u8; 4096];
+                            let _ = socket.read(&mut buf);
+                            let _ = socket
+                                .write_all(format!("HTTP/1.1 {code} Ditolak\r\n\r\n").as_bytes());
+                        }
+                        Err(_) => std::thread::sleep(Duration::from_millis(50)),
+                    }
+                }
+            });
+            let hub = AudioHub::new();
+            let statuses = status_map("dest-uji", "Radio Uji", 1);
+            let dest = Destination {
+                id: "dest-uji".into(),
+                name: "Radio Uji".into(),
+                protocol: Protocol::Icecast,
+                enabled: true,
+                host: "127.0.0.1".into(),
+                port,
+                mount: "/".into(),
+                username: "dj".into(),
+                stream_id: 1,
+                server_url: String::new(),
+                poster_path: String::new(),
+                bitrate_kbps: 96,
+            };
+            let worker = {
+                let hub = hub.clone();
+                let statuses = statuses.clone();
+                let stop = stop.clone();
+                let ffmpeg = ffmpeg.clone();
+                std::thread::spawn(move || {
+                    icecast_worker(
+                        dest,
+                        "sandi-uji".into(),
+                        ffmpeg,
+                        48000,
+                        1,
+                        hub,
+                        statuses,
+                        stop,
+                        "dest-uji#1".into(),
+                        1,
+                    )
+                })
+            };
+            let mut found = None;
+            for _ in 0..100 {
+                let guard = statuses.lock().unwrap();
+                let entry = &guard["dest-uji"];
+                if entry.state == expect_state && entry.detail.contains(expect_text) {
+                    found = Some(entry.detail.clone());
+                    break;
+                }
+                drop(guard);
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            stop.store(true, Ordering::SeqCst);
+            worker.join().unwrap();
+            let _ = server.join();
+            assert!(
+                found.is_some(),
+                "kode {code}: status tidak menjadi {expect_state} berisi {expect_text}"
+            );
+        }
+    }
+
+    #[test]
+    fn sesi_rtmp_live_setelah_progress_dan_audio_terbukti() {
+        // FFmpeg tiruan: konsumsi stdin, laporkan total_size naik
+        // lewat -progress. Live hanya sesudah keduanya terbukti.
+        if !cfg!(unix) {
+            return;
+        }
+        let dir = std::env::temp_dir().join(format!("kalam-rtmp-progress-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let script = dir.join("ffmpeg-tiruan.sh");
+        fs::write(
+            &script,
+            "#!/bin/sh\ncat >/dev/null &\ni=0\nwhile true; do i=$((i+16384)); echo \"total_size=$i\" >&2; sleep 0.2; done\n",
+        )
+        .unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let poster = dir.join("poster.jpg");
+        fs::write(&poster, b"poster-tiruan").unwrap();
+        let hub = AudioHub::new();
+        let statuses = status_map("dest-rtmp", "Channel Uji", 1);
+        let stop = Arc::new(AtomicBool::new(false));
+        let dest = Destination {
+            id: "dest-rtmp".into(),
+            name: "Channel Uji".into(),
+            protocol: Protocol::Rtmp,
+            enabled: true,
+            host: String::new(),
+            port: 0,
+            mount: String::new(),
+            username: String::new(),
+            stream_id: 1,
+            server_url: "rtmp://127.0.0.1/live".into(),
+            poster_path: poster.to_string_lossy().into_owned(),
+            bitrate_kbps: 128,
+        };
+        let worker = {
+            let hub = hub.clone();
+            let statuses = statuses.clone();
+            let stop = stop.clone();
+            std::thread::spawn(move || {
+                rtmp_worker(
+                    dest,
+                    "stream-key-uji".into(),
+                    script,
+                    48000,
+                    1,
+                    hub,
+                    statuses,
+                    stop,
+                    "dest-rtmp#1".into(),
+                    1,
+                )
+            })
+        };
+        // Sebelum audio masuk status tidak boleh live walau
+        // total_size sudah naik.
+        std::thread::sleep(Duration::from_millis(700));
+        assert_ne!(statuses.lock().unwrap()["dest-rtmp"].state, "live");
+        let mut saw_live = false;
+        for _ in 0..100 {
+            hub.publish(Arc::new(vec![0.25f32; 1024]));
+            if statuses.lock().unwrap()["dest-rtmp"].state == "live" {
+                saw_live = true;
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        stop.store(true, Ordering::SeqCst);
+        worker.join().unwrap();
+        assert!(saw_live, "RTMP tidak live sesudah progress + audio");
+        assert!(statuses.lock().unwrap()["dest-rtmp"].bytes_sent > 0);
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]

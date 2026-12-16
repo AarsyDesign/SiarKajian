@@ -1129,6 +1129,7 @@
     line-height:1.5;color:var(--muted)}
   .dest-enabled-row .switch{margin-inline-start:auto}
   .dest-enabled-row .switch.busy{opacity:.55;pointer-events:none}
+  .live-dest-switch .switch.busy{opacity:.55;pointer-events:none}
   /* ---------- ux15: strip Penanda Sesi tengah vertikal ---------- */
   /* Isi strip tidak lagi terdorong margin atas; label, teks kosong, dan
      chip penanda sejajar di tengah strip, kosong maupun berisi. */
@@ -1446,12 +1447,12 @@
       <div class="glass tr-card">
         <div class="tr-status">
           <span class="dot" id="tr-dot"></span>
-          <h3 id="tr-title">Memeriksa transkrip…</h3>
+          <h3 id="tr-title">Memeriksa model transkripsi…</h3>
           <span class="spacer"></span>
-          <button class="btn lime" id="btn-tr-download" hidden>Unduh Transkrip</button>
-          <button class="btn" id="btn-tr-remove" hidden>Hapus Unduhan</button>
+          <button class="btn lime" id="btn-tr-download" hidden>Pasang Model</button>
+          <button class="btn" id="btn-tr-remove" hidden>Hapus Model</button>
         </div>
-        <p class="wave-hint" id="tr-detail">Model bahasa Indonesia hanya diunduh bila kamu ingin memakai transkrip. Tanpa unduhan, aplikasi tetap ringan.</p>
+        <p class="wave-hint" id="tr-detail">Model bahasa Indonesia hanya dipasang bila kamu ingin memakai transkrip. Tanpa model, aplikasi tetap ringan.</p>
         <div class="tr-bar" id="tr-bar-wrap" hidden><i id="tr-bar"></i></div>
         <p class="wave-hint" id="tr-progress" hidden></p>
         <div class="form-field">
@@ -1750,7 +1751,7 @@
       <div class="rail-card glass">
         <div class="tag">[ <b>Cara Memakai</b> ]</div>
         <ul>
-          <li>Unduh transkrip sekali, hanya bila ingin memakai</li>
+          <li>Pasang model sekali, hanya bila ingin memakai</li>
           <li>Pilih rekaman M4A, MP3, FLAC, atau WAV</li>
           <li>Tekan <b>Buat Catatan</b>, proses berjalan di latar</li>
           <li>Edit catatan, simpan, atau ekspor dokumen teks</li>
@@ -1759,12 +1760,12 @@
       <div class="rail-card glass">
         <div class="tag">[ <b>Privasi</b> ]</div>
         <h3>Semua di laptop ini</h3>
-        <p>Transkrip bekerja lokal tanpa internet sesudah unduhan. Rekaman dan catatan tidak dikirim ke server mana pun.</p>
+        <p>Transkrip bekerja lokal tanpa internet sesudah model terpasang. Rekaman dan catatan tidak dikirim ke server mana pun.</p>
       </div>
       <div class="rail-card glass">
         <div class="tag">[ <b>Ukuran</b> ]</div>
         <h3>±273 MB, hanya bila dipakai</h3>
-        <p>Model bahasa Indonesia ±264 MB dan mesin transkrip ±9 MB. Installer Kalam tidak bertambah besar, dan unduhan bisa dihapus lagi.</p>
+        <p>Model bahasa Indonesia ±264 MB dan mesin transkrip ±9 MB. Installer Kalam tidak bertambah besar, dan model bisa dihapus lagi.</p>
       </div>
     </div>
 
@@ -1940,24 +1941,10 @@
 
   /* sakelar ditangani blok interaktif di bawah */
 
-  /* ---------- nama berkas mengikuti judul ---------- */
-  var nowPlayingTimer = null;
-  function pushNowPlaying(){
-    if(!invoke) return;
-    clearTimeout(nowPlayingTimer);
-    nowPlayingTimer = setTimeout(function(){
-      invoke("set_now_playing", { title: nowPlayingText() }).catch(function(){});
-    }, 600);
-  }
-  $("#title-input").addEventListener("input", pushNowPlaying);
-  $("#speaker-input").addEventListener("input", pushNowPlaying);
-  $("#title-input").addEventListener("input", function(e){
-    var slug = e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "kajian";
-    var name = "2026-12-14_" + slug + ".wav";
-    $("#file-name").textContent = name;
-    $("#bottom-title").textContent = e.target.value || "Kajian";
-    $("#bottom-file").firstChild.textContent = name + " · ";
-  });
+  /* judul/pemateri, pratinjau nama berkas, dan judul Shoutcast
+     ditangani blok jembatan aplikasi nyata di bawah (elemennya
+     di-clone di sana, jadi listener di blok demo ini akan terbuang
+     dan variabel backend tidak dikenal di scope ini). */
 
   /* ---------- meter ---------- */
   var SEG = 44, segEls = [], segWrap = $("#segments");
@@ -2433,19 +2420,40 @@
     if(invoke) invoke("set_gain", { gainDb: gainDb() }).catch(function(){});
   });
 
-  /* judul/pemateri -> nama berkas pratinjau */
+  /* judul/pemateri -> nama berkas pratinjau + judul Shoutcast */
   var titleEl = clone($("#title-input"));
   var speakerEl = $("#speaker-input");
+  /* format rekaman terpilih dari backend; pratinjau nama berkas
+     mengikutinya, bukan selalu .wav */
+  var recordingFormat = "m4a";
   function paintFilePreview(){
     if(recording) return;
     var d = new Date();
     var stamp = d.getFullYear() + "-" + ("0"+(d.getMonth()+1)).slice(-2) + "-" + ("0"+d.getDate()).slice(-2);
-    $("#file-name").textContent = stamp + "_" + slug(titleEl.value) + ".wav";
+    $("#file-name").textContent = stamp + "_" + slug(titleEl.value) + "." + recordingFormat;
     $("#bottom-title").textContent = titleEl.value || "Kajian";
     $("#bottom-speaker").textContent = speakerEl.value || "—";
   }
+  /* Judul yang sedang diputar untuk cabang Shoutcast: perubahan
+     judul/pemateri diteruskan ke backend dengan debounce, tanpa
+     memutus audio. Judul kosong dikirim sebagai null agar judul
+     lama tidak tertinggal di server. */
+  var nowPlayingTimer = null;
+  function pushNowPlayingNow(){
+    clearTimeout(nowPlayingTimer);
+    nowPlayingTimer = null;
+    if(!invoke) return;
+    invoke("set_now_playing", { title: nowPlayingText() }).catch(function(){});
+  }
+  function pushNowPlaying(){
+    if(!invoke) return;
+    clearTimeout(nowPlayingTimer);
+    nowPlayingTimer = setTimeout(pushNowPlayingNow, 600);
+  }
   titleEl.addEventListener("input", paintFilePreview);
   speakerEl.addEventListener("input", paintFilePreview);
+  titleEl.addEventListener("input", pushNowPlaying);
+  speakerEl.addEventListener("input", pushNowPlaying);
   paintFilePreview();
 
   function setSide(key, text, dotCls){
@@ -3019,6 +3027,10 @@
   /* mulai / berhenti rekam nyata */
   var recording = null, statusTimer = null, markCount = 0, lastError = "", sessionMarks = [];
   var recElapsedBase = 0, recElapsedAt = 0, recTickTimer = null;
+  /* penanda untuk membedakan rekaman yang benar-benar berhenti di
+     backend dari status yang belum sempat tersinkron sesaat
+     setelah mulai */
+  var recStartedAtUi = 0, recMissingPolls = 0;
   function recordingElapsed(){
     if(!recording) return 0;
     return recElapsedBase + Math.max(0, (Date.now() - recElapsedAt) / 1000);
@@ -3052,15 +3064,36 @@
       $("#bottom-file").firstChild.textContent = info.file_name + " · ";
     }
   }
+  /* Rekaman berakhir di luar tombol Berhenti (gagal di backend,
+     perangkat terputus, atau stop yang gagal difinalisasi): buka
+     kunci UI apa adanya, hentikan timer, dan tampilkan alasannya.
+     Tidak pernah mengklaim berkas tersimpan. */
+  function finishRecordingUi(message){
+    var wasRecording = !!recording;
+    recording = null;
+    recMissingPolls = 0;
+    clearInterval(statusTimer);
+    clearInterval(recTickTimer);
+    setRecordingUi(false, null);
+    if(message){
+      $("#detail-rec").textContent = message;
+      toast(message);
+      addLog("<b>Rekaman berhenti:</b> " + esc(message));
+    }
+    paintFilePreview();
+    if(wasRecording) refreshRecordings();
+  }
   function pollStatus(){
     if(!invoke) return;
     invoke("engine_status").then(function(s){
-      if(s && s.error && s.error !== lastError){
-        lastError = s.error;
-        toast(s.error);
-        addLog("<b>Peringatan:</b> " + esc(s.error));
-      }
-      if(s && s.recording){
+      if(!s) return;
+      /* field kegagalan rekaman bersifat opsional: backend bisa
+         menambahkannya sebagai recording_error di status mesin
+         atau error di status rekaman */
+      var recError = s.recording_error || s.recordingError ||
+        (s.recording && (s.recording.recording_error || s.recording.error)) || null;
+      if(s.recording){
+        recMissingPolls = 0;
         recording = s.recording;
         recElapsedBase = s.recording.elapsed_seconds || 0;
         recElapsedAt = Date.now();
@@ -3068,7 +3101,34 @@
         $("#bottom-size").textContent = fmtMB(s.recording.size_bytes) +
           (s.recording.dropped_chunks ? " · " + s.recording.dropped_chunks + " potongan hilang" : "");
         $("#bottom-progress-fill").style.width = "0%";
+        var warn = recError || s.error || s.disk_warning ||
+          s.recording.disk_warning || s.recording.warning;
+        if(warn && warn !== lastError){
+          lastError = warn;
+          toast(warn);
+          addLog("<b>Peringatan:</b> " + esc(warn));
+        }
+        return;
       }
+      if(!recording){
+        if(s.error && s.error !== lastError){
+          lastError = s.error;
+          toast(s.error);
+          addLog("<b>Peringatan:</b> " + esc(s.error));
+        }
+        return;
+      }
+      /* UI merasa merekam, backend tidak: rekaman gagal/berhenti.
+         Beri jeda singkat sesudah mulai karena status backend
+         tersinkron berkala, kecuali backend menyebut kegagalannya
+         secara eksplisit. */
+      recMissingPolls++;
+      if(!recError && Date.now() - recStartedAtUi < 1500) return;
+      if(!recError && recMissingPolls < 3) return;
+      var reason = recError || s.error ||
+        "Rekaman berhenti di aplikasi sebelum tombol Berhenti ditekan. Periksa daftar rekaman; berkas terakhir mungkin tidak lengkap.";
+      lastError = reason;
+      finishRecordingUi(reason);
     }).catch(function(){});
   }
   function startRecording(){
@@ -3080,6 +3140,7 @@
       speaker: speakerEl.value || ""
     }).then(function(info){
       recording = info; markCount = 0; sessionMarks = []; peakHold = -Infinity;
+      recStartedAtUi = Date.now(); recMissingPolls = 0; lastError = "";
       recElapsedBase = info.elapsed_seconds || 0; recElapsedAt = Date.now();
       $("#timer").textContent = "00:00"; $("#timer-sec").textContent = ":00";
       $("#bottom-progress-fill").style.width = "0%";
@@ -3089,10 +3150,21 @@
       setRecordingUi(true, info);
       addLog("<b>Rekaman lokal dimulai:</b> " + esc(info.file_name));
       toast("Merekam ke " + info.file_name);
+      if(info.disk_warning || info.warning){
+        toast(info.disk_warning || info.warning);
+        addLog("<b>Peringatan:</b> " + esc(info.disk_warning || info.warning));
+      }
       clearInterval(statusTimer);
       statusTimer = setInterval(pollStatus, 500);
       pollStatus();
-    }).catch(function(e){ toast("Gagal mulai rekam: " + e); });
+    }).catch(function(e){
+      recording = null;
+      clearInterval(statusTimer);
+      clearInterval(recTickTimer);
+      setRecordingUi(false, null);
+      paintFilePreview();
+      toast("Gagal mulai rekam: " + e);
+    });
   }
   var modalOk = clone($("#modal-ok"));
   var modalCancel = clone($("#modal-cancel"));
@@ -3148,9 +3220,16 @@
         openModal("Ringkasan Sesi", "Rekaman tersimpan",
           "Berkas <b style='color:var(--ink)'>" + esc(sum.file_name) + "</b><br>Durasi " +
           fmtDur(sum.duration_seconds) + " · " + fmtMB(sum.size_bytes) +
-          (sum.dropped_chunks ? "<br><b style='color:var(--amber)'>" + sum.dropped_chunks + " potongan audio hilang.</b>" : "<br>Tidak ada potongan audio hilang."),
+          (sum.dropped_chunks ? "<br><b style='color:var(--amber)'>" + sum.dropped_chunks + " potongan audio hilang.</b>" : "<br>Tidak ada potongan audio hilang.") +
+          (sum.warning ? "<br><b style='color:var(--amber)'>" + esc(sum.warning) + "</b>" : ""),
           "Lihat Rekaman", "Tutup");
-      }).catch(function(e){ toast("Gagal berhenti: " + e); });
+      }).catch(function(e){
+        /* Stop gagal difinalisasi di backend: jangan kunci UI
+           selamanya. Buka kembali dan arahkan memeriksa daftar
+           rekaman, tanpa mengklaim berkas tersimpan utuh. */
+        finishRecordingUi("Gagal berhenti merekam: " + e +
+          " Tombol rekam dibuka kembali; periksa daftar rekaman untuk berkas terakhir.");
+      });
     } else if(modalMode === "summary"){
       closeModal();
       var nav = document.querySelector('.nav-item[data-page="rekaman"]');
@@ -3206,6 +3285,39 @@
     if(!settingsView) return null;
     return (settingsView.statuses || []).filter(function(x){ return x.key === id; })[0] || null;
   }
+  var destBusy = {};
+  function destActiveState(st){
+    return !!st && ["live","connecting","reconnecting"].indexOf(st.state) >= 0;
+  }
+  /* Keadaan tujuan menurut view backend terakhir: benar-benar
+     dimulai hanya bila worker-nya jalan atau statusnya aktif. */
+  function destInView(view, id){
+    if(!view) return { dest:null, status:null, started:false };
+    var d = (view.destinations || []).filter(function(x){ return x.id === id; })[0] || null;
+    var st = (view.statuses || []).filter(function(x){ return x.key === id; })[0] || null;
+    return { dest:d, status:st, started: !!(d && d.running) || destActiveState(st) };
+  }
+  function stopDestination(id){
+    if(!invoke){ toast("Buka lewat aplikasi Kalam untuk menghentikan siaran."); return; }
+    if(destBusy[id]) return;
+    destBusy[id] = true;
+    var d0 = settingsView
+      ? settingsView.destinations.filter(function(x){ return x.id === id; })[0] : null;
+    var name = d0 ? d0.name : "Tujuan";
+    invoke("stop_destination", { id:id })
+      .then(function(view){
+        applySettings(view);
+        var chk = destInView(view, id);
+        toast(chk.started
+          ? name + " masih berjalan; coba berhenti sekali lagi."
+          : name + " dihentikan.");
+      })
+      .catch(function(e){ toast(String(e)); refreshSettings(); })
+      .then(function(){
+        delete destBusy[id];
+        if(settingsView) renderDestinations();
+      });
+  }
   function stateText(st){
     return {
       off:"Belum dimulai", not_configured:"Belum aktif", connecting:"Menghubungkan…",
@@ -3248,6 +3360,8 @@
       $("#ffmpeg-manual-wrap").hidden = !!ff.found;
     }
     var recFormat = view.recording_format || "m4a";
+    recordingFormat = recFormat;
+    if(!recording && !playerRec) paintFilePreview();
     var recFormatLabel = { m4a:"M4A", mp3:"MP3", flac:"FLAC", wav:"WAV" }[recFormat] || "M4A";
     var formatSel = $("#recording-format-select");
     if(formatSel) formatSel.value = recFormat;
@@ -3296,7 +3410,7 @@
       list.innerHTML = dests.map(function(d){
         var st = statusOf(d.id) || { state:"off", detail:"Belum dimulai." };
         var soon = d.protocol === "srt";
-        return '<div class="dest-card' + (d.enabled ? "" : " is-skipped") + '" data-dest-card="' + esc(d.id) + '">' +
+        return '<div class="dest-card' + ((d.enabled && !soon) || d.running ? "" : " is-skipped") + '" data-dest-card="' + esc(d.id) + '">' +
           '<div class="dest-head"><span class="dot ' + (st.state === "live" ? "on" : st.state === "connecting" || st.state === "reconnecting" ? "wait" : "") + '"></span>' +
           '<b>' + esc(d.name) + '</b><span class="proto-chip' + (soon ? " soon" : "") + '">' + protoLabel[d.protocol] + (soon ? " · belum aktif" : "") + '</span>' +
           '<span style="margin-inline-start:auto;font-size:13.5px;color:var(--muted)">' + stateText(st.state) + '</span></div>' +
@@ -3304,7 +3418,11 @@
           '<br>Rahasia: ' + (d.has_secret ? "tersimpan di brankas sistem" : "belum disimpan") + '</div>' +
           '<div class="dest-enabled-row">' +
             '<div class="dest-enabled-text"><b>Ikut disiarkan</b>' +
-            '<small>' + (d.enabled
+            '<small>' + (soon
+              ? "Belum aktif di versi ini; tidak ikut disiarkan."
+              : d.running
+              ? "Sedang disiarkan sekarang."
+              : d.enabled
               ? "Ikut menyala saat siaran dimulai."
               : "Tersimpan, tetapi dilewati saat siaran dimulai.") + '</small></div>' +
             '<span class="switch' + (d.enabled ? " on" : "") + '" data-dest-enabled-switch="' + esc(d.id) +
@@ -3334,9 +3452,11 @@
         invoke("set_destination_enabled", { id:id, enabled:next })
           .then(function(view){
             applySettings(view);
-            toast(d.name + (next
-              ? " ikut disiarkan."
-              : " dilewati saat siaran dimulai."));
+            toast(d.protocol === "srt" && next
+              ? d.name + " tersimpan, tetapi SRT belum aktif dan tidak ikut disiarkan di versi ini."
+              : d.name + (next
+                ? " ikut disiarkan."
+                : " dilewati saat siaran dimulai."));
           })
           .catch(function(e){ el.classList.remove("busy"); toast(String(e)); });
       }
@@ -3344,13 +3464,15 @@
       el.addEventListener("keydown", function(e){ if(e.key === "Enter" || e.key === " "){ e.preventDefault(); flip(); } });
     });
     $$("[data-dest-start]").forEach(function(btn){
-      btn.addEventListener("click", function(){ startDestination(btn.getAttribute("data-dest-start")); });
+      btn.addEventListener("click", function(){
+        btn.disabled = true;
+        startDestination(btn.getAttribute("data-dest-start"));
+      });
     });
     $$("[data-dest-stop]").forEach(function(btn){
       btn.addEventListener("click", function(){
-        invoke("stop_destination", { id: btn.getAttribute("data-dest-stop") })
-          .then(function(view){ applySettings(view); toast("Tujuan dihentikan."); })
-          .catch(function(e){ toast(String(e)); });
+        btn.disabled = true;
+        stopDestination(btn.getAttribute("data-dest-stop"));
       });
     });
     $$("[data-dest-edit]").forEach(function(btn){
@@ -3380,7 +3502,9 @@
     var wrap = $("#dest-switches");
     var count = $("#live-dest-count");
     if(count){
-      var ikut = dests.filter(function(d){ return d.enabled; }).length;
+      var ikut = dests.filter(function(d){
+        return d.enabled && d.protocol !== "srt";
+      }).length;
       count.innerHTML = dests.length
         ? dests.length + '&nbsp;<span>tujuan</span>&nbsp;·&nbsp;' + ikut + '&nbsp;<span>ikut disiarkan</span>'
         : "";
@@ -3402,7 +3526,7 @@
         var cardClass = "live-dest-card" +
           (st.state === "live" ? " is-live"
             : (st.state === "connecting" || st.state === "reconnecting") ? " is-wait" : "") +
-          (!d.enabled && !on ? " is-skipped" : "");
+          ((soon || !d.enabled) && !on ? " is-skipped" : "");
         return '<div class="' + cardClass + '">' +
           '<div class="live-dest-main">' +
             '<div class="live-dest-name" data-no-translate title="' + esc(d.name) + '">' + esc(d.name) + '</div>' +
@@ -3412,11 +3536,13 @@
                 (soon ? "Belum aktif" : stateText(st.state)) + '</span>' +
             '</div></div>' +
           '<div class="live-dest-switch">' +
-            '<span class="switch' + (on ? " on" : "") + '" data-dest-switch="' + esc(d.id) +
+            '<span class="switch' + (on ? " on" : "") + (destBusy[d.id] ? " busy" : "") + '" data-dest-switch="' + esc(d.id) +
               '" tabindex="0" role="switch" aria-checked="' + on +
               '" aria-label="' + (on ? "Hentikan siaran " : "Mulai siaran ") + esc(d.name) + '"></span>' +
-            '<small class="' + (d.enabled ? "yes" : "") + '">' +
-              (d.enabled ? "Ikut disiarkan" : "Dilewati") + '</small>' +
+            '<small class="' + (on || (d.enabled && !soon) ? "yes" : "") + '">' +
+              (on ? "Ikut disiarkan"
+                : soon ? "Belum aktif"
+                : d.enabled ? "Ikut disiarkan" : "Dilewati") + '</small>' +
           '</div></div>';
       }).join("");
     $$("[data-dest-switch]").forEach(function(el){
@@ -3428,9 +3554,12 @@
           toast(protoLabel[d.protocol] + " belum aktif di tahap ini.");
           return;
         }
-        if(d.running){
-          invoke("stop_destination", { id:id }).then(applySettings).catch(function(e){ toast(String(e)); });
+        var st = statusOf(id);
+        if(d.running || destActiveState(st)){
+          el.classList.add("busy");
+          stopDestination(id);
         } else {
+          el.classList.add("busy");
           startDestination(id);
         }
       }
@@ -3463,8 +3592,12 @@
       var detail = $("#detail-" + key);
       var allBtn = $("#btn-" + (proto === "radio" ? "icecast" : "rtmp") + "-all");
       if(allBtn){
-        allBtn.disabled = !group.length;
-        allBtn.textContent = group.length ? "Mulai tujuan aktif" : "Belum ada tujuan aktif";
+        var bisaMulai = group.filter(function(d){
+          return d.enabled && d.protocol !== "srt";
+        }).length;
+        allBtn.disabled = !bisaMulai;
+        allBtn.textContent = bisaMulai ? "Mulai tujuan aktif"
+          : group.length ? "Tidak ada tujuan aktif" : "Belum ada tujuan aktif";
       }
       if(!group.length){
         title.textContent = proto === "radio" ? "Tujuan Radio" : "Tujuan RTMP";
@@ -3506,34 +3639,134 @@
     $("#app-sublabel").textContent = anyLive ? "Siaran berjalan" : "Tujuan siaran belum dimulai";
   }
   function nowPlayingText(){
-    var title = ($("#title-input").value || "").trim();
-    var speaker = ($("#speaker-input").value || "").trim();
+    var title = (titleEl.value || "").trim();
+    var speaker = (speakerEl.value || "").trim();
     if(title && speaker) return title + " — " + speaker;
     return title || speaker || null;
   }
   function startDestination(id){
     if(!invoke){ toast("Buka lewat aplikasi Kalam untuk memulai siaran."); return; }
-    invoke("start_destination", { id:id, nowPlaying: nowPlayingText() })
-      .then(function(view){
-        applySettings(view);
-        var d = view.destinations.filter(function(x){ return x.id === id; })[0];
-        toast("Menyambung " + (d ? d.name : "tujuan") + "…");
-        addLog("Tujuan <b>" + esc(d ? d.name : id) + "</b> dimulai.");
-      })
-      .catch(function(e){ toast(String(e)); refreshSettings(); });
+    if(destBusy[id]) return;
+    var d0 = settingsView
+      ? settingsView.destinations.filter(function(x){ return x.id === id; })[0] : null;
+    if(d0 && d0.protocol === "srt"){
+      toast(d0.name + " belum aktif di tahap ini dan tidak ikut disiarkan.");
+      return;
+    }
+    var prevStatus = statusOf(id);
+    var prevState = prevStatus ? prevStatus.state : null;
+    destBusy[id] = true;
+    /* judul terbaru dikirim sekarang juga, termasuk mengosongkan
+       judul lama, sebelum cabang Shoutcast menyambung */
+    pushNowPlayingNow();
+    var chain = Promise.resolve();
+    if(d0 && !d0.enabled){
+      /* Memulai tujuan berlabel Dilewati berarti tujuan itu ikut
+         disiarkan: nyalakan saklarnya dulu di backend supaya
+         label di semua tempat berubah konsisten, bukan memulai
+         diam-diam di belakang label Dilewati. */
+      chain = invoke("set_destination_enabled", { id:id, enabled:true })
+        .then(function(view){ applySettings(view); });
+    }
+    chain.then(function(){
+      return invoke("start_destination", { id:id, nowPlaying: nowPlayingText() });
+    }).then(function(view){
+      applySettings(view);
+      var chk = destInView(view, id);
+      var name = chk.dest ? chk.dest.name : (d0 ? d0.name : "tujuan");
+      var st = chk.status;
+      if(st && st.state === "error" && prevState !== "error"){
+        toast(name + " gagal dimulai: " + (st.detail || "status tujuan gagal."));
+        addLog("Tujuan <b>" + esc(name) + "</b> gagal dimulai: " + esc(st.detail || ""));
+      } else if(chk.started){
+        toast(st && st.state === "live" ? name + " terhubung." : "Menyambung " + name + "…");
+        addLog("Tujuan <b>" + esc(name) + "</b> dimulai.");
+      } else {
+        toast(name + " belum dimulai." + (st && st.detail ? " " + st.detail : ""));
+      }
+    }).catch(function(e){ toast(String(e)); refreshSettings(); })
+    .then(function(){
+      delete destBusy[id];
+      if(settingsView) renderDestinations();
+    });
   }
-  function startEnabled(protocol){
+  function startEnabled(protocols){
     if(!invoke){ toast("Buka lewat aplikasi Kalam untuk memulai siaran."); return; }
-    invoke("start_enabled_destinations", { protocol: protocol, nowPlaying: nowPlayingText() })
-      .then(function(view){ applySettings(view); toast("Tujuan aktif dimulai."); })
-      .catch(function(e){ toast(String(e)); refreshSettings(); });
+    var dests = settingsView ? settingsView.destinations : [];
+    var candidates = dests.filter(function(d){
+      return d.enabled && d.protocol !== "srt" && protocols.indexOf(d.protocol) >= 0;
+    });
+    if(!candidates.length){
+      var adaKelompok = dests.some(function(d){ return protocols.indexOf(d.protocol) >= 0; });
+      toast(adaKelompok
+        ? "Tidak ada tujuan aktif yang bisa dimulai; tujuan di kelompok ini dilewati atau belum aktif."
+        : "Belum ada tujuan di kelompok ini. Tambahkan di Pengaturan.");
+      return;
+    }
+    pushNowPlayingNow();
+    var prevState = {};
+    candidates.forEach(function(d){
+      var st = statusOf(d.id);
+      prevState[d.id] = st ? st.state : null;
+    });
+    var errors = [];
+    var chain = Promise.resolve();
+    protocols.forEach(function(proto){
+      if(!candidates.some(function(d){ return d.protocol === proto; })) return;
+      chain = chain.then(function(){
+        return invoke("start_enabled_destinations",
+          { protocol: proto, nowPlaying: nowPlayingText() })
+          .catch(function(e){
+            String(e).split("\n").forEach(function(line){
+              if(line.trim()) errors.push(line.trim());
+            });
+          });
+      });
+    });
+    chain.then(function(){
+      /* backend menolak keseluruhan panggilan bila ada yang gagal,
+         jadi keadaan akhir selalu dibaca ulang dari pengaturan */
+      return invoke("get_settings").catch(function(){ return settingsView; });
+    }).then(function(view){
+      if(view) applySettings(view);
+      var started = [], failed = [];
+      candidates.forEach(function(d){
+        var chk = destInView(view, d.id);
+        var st = chk.status;
+        if(st && st.state === "error" && prevState[d.id] !== "error"){
+          failed.push(d.name + ": " + (st.detail || "gagal dimulai."));
+        } else if(chk.started){
+          started.push(d.name);
+        } else {
+          var dariBackend = errors.filter(function(e){
+            return e.indexOf(d.name + ":") >= 0;
+          })[0];
+          failed.push(dariBackend ||
+            (d.name + ": belum dimulai." + (st && st.detail ? " " + st.detail : "")));
+        }
+      });
+      errors.forEach(function(e){
+        var sudah = failed.some(function(f){ return e.indexOf(f) >= 0 || f.indexOf(e) >= 0; });
+        if(!sudah) failed.push(e);
+      });
+      if(started.length && !failed.length){
+        toast("Menyambung tujuan aktif: " + started.join(", ") + "…");
+        addLog("Tujuan aktif dimulai: <b>" + esc(started.join(", ")) + "</b>.");
+      } else if(started.length){
+        toast("Menyambung " + started.join(", ") + ". Gagal: " + failed.join(" "));
+        addLog("Sebagian tujuan gagal dimulai: " + esc(failed.join(" ")));
+      } else {
+        toast("Tidak ada tujuan aktif yang berhasil dimulai. " + failed.join(" "));
+        addLog("Tidak ada tujuan aktif yang berhasil dimulai: " + esc(failed.join(" ")));
+      }
+    });
   }
   var btnIce = clone($("#btn-icecast-all"));
   if(btnIce) btnIce.addEventListener("click", function(){
-    startEnabled("icecast"); startEnabled("shoutcast");
+    startEnabled(["icecast", "shoutcast"]);
   });
   var btnRtmp = clone($("#btn-rtmp-all"));
-  if(btnRtmp) btnRtmp.addEventListener("click", function(){ startEnabled("rtmp"); });
+  if(btnRtmp) btnRtmp.addEventListener("click", function(){ startEnabled(["rtmp"]); });
 
   function paintDestFormFields(){
     var proto = $("#dest-protocol").value;
@@ -3846,6 +4079,20 @@
     if(ffmpegInstalling && ev && ev.payload) ffmpegLog(String(ev.payload));
   }).catch(function(){});
 
+  /* Tautan keluar dibuka di browser sistem lewat perintah backend
+     (window.open di dalam WebView Tauri tidak membuka browser).
+     Di pratinjau browser biasa, window.open tetap dipakai. */
+  function openExternal(url){
+    if(!url) return;
+    if(invoke){
+      invoke("open_external_url", { url: url }).catch(function(e){
+        toast("Tautan gagal dibuka: " + e + " Alamatnya: " + url);
+      });
+    } else {
+      window.open(url, "_blank", "noopener");
+    }
+  }
+
   /* ---------- pemeriksa update ---------- */
   var updateDownloadUrl = null;
   $("#btn-check-update").addEventListener("click", function(){
@@ -3870,18 +4117,18 @@
       .catch(function(e){ $("#update-detail").textContent = String(e); });
   });
   $("#btn-download-update").addEventListener("click", function(){
-    if(updateDownloadUrl) window.open(updateDownloadUrl, "_blank", "noopener");
+    if(updateDownloadUrl) openExternal(updateDownloadUrl);
   });
 
   /* panel Tentang: tautan repo publik dan rilis */
   $("#btn-about-repo").addEventListener("click", function(){
-    window.open("https://github.com/AarsyDesign/kalam", "_blank", "noopener");
+    openExternal("https://github.com/AarsyDesign/kalam");
   });
   $("#btn-about-releases").addEventListener("click", function(){
-    window.open("https://github.com/AarsyDesign/kalam/releases/latest", "_blank", "noopener");
+    openExternal("https://github.com/AarsyDesign/kalam/releases/latest");
   });
   $("#btn-about-contributing").addEventListener("click", function(){
-    window.open("https://github.com/AarsyDesign/kalam/blob/main/CONTRIBUTING.md", "_blank", "noopener");
+    openExternal("https://github.com/AarsyDesign/kalam/blob/main/CONTRIBUTING.md");
   });
 
   /* status cabang berkala */
@@ -4001,10 +4248,10 @@
     trReady = !!(st && st.ready);
     var dot = trEl("tr-dot"), title = trEl("tr-title"), detail = trEl("tr-detail");
     if(dot) dot.className = "dot" + (trReady ? " on" : "");
-    if(title) title.textContent = trReady ? "Transkrip siap" : "Transkrip belum diunduh";
+    if(title) title.textContent = trReady ? "Model siap" : "Model belum terpasang";
     if(detail) detail.textContent = trReady
       ? "Model bahasa Indonesia tersimpan di laptop ini dan bekerja tanpa internet."
-      : "Model bahasa Indonesia hanya diunduh bila kamu ingin memakai transkrip. Tanpa unduhan, aplikasi tetap ringan.";
+      : "Model bahasa Indonesia hanya dipasang bila kamu ingin memakai transkrip. Tanpa model, aplikasi tetap ringan.";
     var dl = trEl("btn-tr-download"), rm = trEl("btn-tr-remove");
     if(dl) dl.hidden = trReady || trBusy;
     if(rm) rm.hidden = !trReady || trBusy;
@@ -4028,24 +4275,24 @@
   function startTranscriptDownload(){
     if(!invoke || trBusy) return;
     trSetBusy(true);
-    trStatusText("Mengunduh transkrip…");
+    trStatusText("Memasang model…");
     invoke("transcript_download").then(function(st){
       trSetBusy(false);
       trPaintStatus(st);
-      trStatusText("Transkrip siap. Pilih rekaman, lalu tekan Buat Catatan.");
-      toast("Transkrip siap dipakai.");
+      trStatusText("Model siap. Pilih rekaman, lalu tekan Buat Catatan.");
+      toast("Model siap dipakai.");
     }).catch(function(e){
       trSetBusy(false);
-      trStatusText("Unduhan transkrip gagal: " + e);
-      toast("Unduhan transkrip gagal: " + e);
+      trStatusText("Pemasangan model gagal: " + e);
+      toast("Pemasangan model gagal: " + e);
     });
   }
   function confirmTranscriptDownload(){
-    if(!invoke){ toast("Buka lewat aplikasi Kalam untuk mengunduh transkrip."); return; }
+    if(!invoke){ toast("Buka lewat aplikasi Kalam untuk memasang model."); return; }
     modalMode = "transcript-download";
-    openModal("Transkrip", "Unduh transkrip sekarang?",
-      "Kalam akan mengunduh model bahasa Indonesia <b style='color:var(--ink)'>±264 MB</b> dan mesin transkrip <b style='color:var(--ink)'>±9 MB</b> dari sumber resminya, lalu memeriksa checksum-nya. Perlu internet sekali ini; sesudah itu transkrip bekerja lokal tanpa internet. Tidak ada yang diunduh sebelum kamu menyetujui, dan unduhan bisa dibatalkan serta dihapus lagi.",
-      "Ya, unduh transkrip", "Batal");
+    openModal("Transkrip", "Pasang model sekarang?",
+      "Kalam akan memasang model bahasa Indonesia <b style='color:var(--ink)'>±264 MB</b> dan mesin transkrip <b style='color:var(--ink)'>±9 MB</b> dari sumber resminya, lalu memeriksa checksum-nya. Perlu internet sekali ini; sesudah itu transkrip bekerja lokal tanpa internet. Tidak ada yang dipasang sebelum kamu menyetujui, dan pemasangan bisa dibatalkan serta model dihapus lagi.",
+      "Ya, pasang model", "Batal");
   }
   function trLoadNote(){
     var sel = trEl("tr-select");
@@ -4083,8 +4330,8 @@
       if(!invoke) return;
       invoke("transcript_remove").then(function(st){
         trPaintStatus(st);
-        trStatusText("Unduhan transkrip dihapus. Catatan yang sudah dibuat tetap ada.");
-      }).catch(function(e){ toast("Gagal menghapus unduhan: " + e); });
+        trStatusText("Model dihapus. Catatan yang sudah dibuat tetap ada.");
+      }).catch(function(e){ toast("Gagal menghapus model: " + e); });
     });
     var run = trEl("btn-tr-run");
     if(run) run.addEventListener("click", trRun);
@@ -4120,7 +4367,7 @@
         var bar = trEl("tr-bar"), prog = trEl("tr-progress");
         var pct = p.total_bytes ? Math.min(100, Math.round(p.downloaded_bytes / p.total_bytes * 100)) : 0;
         if(bar) bar.style.width = pct + "%";
-        if(prog) prog.textContent = (p.stage === "engine" ? "Mengunduh mesin transkrip" : p.stage === "verify" ? "Memeriksa checksum" : "Mengunduh model bahasa Indonesia") +
+        if(prog) prog.textContent = (p.stage === "engine" ? "Memasang mesin transkrip" : p.stage === "verify" ? "Memeriksa checksum" : "Memasang model bahasa Indonesia") +
           " · " + fmtMB(p.downloaded_bytes || 0) + (p.total_bytes ? " dari " + fmtMB(p.total_bytes) : "") + " · " + pct + "%";
       }).catch(function(){});
       listen("kalam://transcript-progress", function(ev){
@@ -4368,7 +4615,7 @@
     "Status tujuan Icecast":"حالة وجهات Icecast","Status tujuan RTMP":"حالة وجهات RTMP",
     "Rekam lokal dengan satu tombol, lalu siarkan ke tujuan Icecast atau RTMP yang kamu beri nama sendiri.":"سجِّل محليًا بزرّ واحد، ثم بثّ إلى وجهات Icecast أو RTMP تسمّيها بنفسك.",
     "Server stream pilihanmu":"خادم البثّ الذي تختاره","Multi-stream beberapa channel":"بثّ متزامن لعدة قنوات",
-    "Belum ada tujuan":"لا وجهات بعد","Mulai tujuan aktif":"ابدأ الوجهات النشطة",
+    "Belum ada tujuan":"لا وجهات بعد","Mulai tujuan aktif":"ابدأ الوجهات النشطة","Tidak ada tujuan aktif":"لا وجهات نشطة","Belum ada tujuan aktif":"لا وجهات نشطة بعد",
     "Tambahkan di Pengaturan, misalnya untuk server AzuraCast.":"أضفها في الإعدادات، لخادم AzuraCast مثلًا.",
     "Tambahkan di Pengaturan, misalnya untuk Live Stream Telegram. Bisa beberapa sekaligus.":"أضفها في الإعدادات، لبثّ تيليغرام المباشر مثلًا. ويمكن تشغيل عدة وجهات معًا.",
     "Tujuan server stream":"وجهة خادم البثّ","Tujuan channel":"وجهة القناة",
@@ -4563,35 +4810,35 @@
 "Rekaman diubah jadi catatan teks bahasa Indonesia di laptop ini. Audio tidak dikirim ke mana pun.":"يُحوَّل التسجيل إلى ملاحظات نصية باللغة الإندونيسية على هذا الحاسوب. لا يُرسَل الصوت إلى أي مكان.",
 "Buat Catatan":"إنشاء الملاحظات",
 "Batalkan":"إلغاء",
-"Memeriksa transkrip…":"جارٍ فحص التفريغ…",
-"Unduh Transkrip":"تنزيل التفريغ",
-"Hapus Unduhan":"حذف التنزيل",
-"Model bahasa Indonesia hanya diunduh bila kamu ingin memakai transkrip. Tanpa unduhan, aplikasi tetap ringan.":"لا يُنزَّل نموذج اللغة الإندونيسية إلا إذا أردت استخدام التفريغ. دون التنزيل يبقى التطبيق خفيفًا.",
+"Memeriksa model transkripsi…":"جارٍ فحص نموذج التفريغ…",
+"Pasang Model":"تثبيت النموذج",
+"Hapus Model":"حذف النموذج",
+"Model bahasa Indonesia hanya dipasang bila kamu ingin memakai transkrip. Tanpa model, aplikasi tetap ringan.":"لا يُثبَّت نموذج اللغة الإندونيسية إلا إذا أردت استخدام التفريغ. دون النموذج يبقى التطبيق خفيفًا.",
 "Simpan Catatan":"حفظ الملاحظات",
 "Ekspor Dokumen Teks":"تصدير مستند نصي",
 "Pilih rekaman, lalu tekan Buat Catatan. Bab catatan mengikuti penanda sesi.":"اختر تسجيلًا ثم اضغط «إنشاء الملاحظات». تتبع فصول الملاحظات علامات الجلسة.",
 "Cara Memakai":"طريقة الاستخدام",
-"Unduh transkrip sekali, hanya bila ingin memakai":"نزِّل التفريغ مرة واحدة، فقط إذا أردت استخدامه",
+"Pasang model sekali, hanya bila ingin memakai":"ثبِّت النموذج مرة واحدة، فقط إذا أردت استخدامه",
 "Pilih rekaman M4A, MP3, FLAC, atau WAV":"اختر تسجيل M4A أو MP3 أو FLAC أو WAV",
 "Tekan":"اضغط",
 "proses berjalan di latar":"يعمل في الخلفية",
 "Edit catatan, simpan, atau ekspor dokumen teks":"حرِّر الملاحظات واحفظها أو صدِّرها مستندًا نصيًا",
 "Privasi":"الخصوصية",
 "Semua di laptop ini":"كل شيء على هذا الحاسوب",
-"Transkrip bekerja lokal tanpa internet sesudah unduhan. Rekaman dan catatan tidak dikirim ke server mana pun.":"يعمل التفريغ محليًا دون إنترنت بعد التنزيل. لا تُرسَل التسجيلات والملاحظات إلى أي خادم.",
+"Transkrip bekerja lokal tanpa internet sesudah model terpasang. Rekaman dan catatan tidak dikirim ke server mana pun.":"يعمل التفريغ محليًا دون إنترنت بعد تثبيت النموذج. لا تُرسَل التسجيلات والملاحظات إلى أي خادم.",
 "Ukuran":"الحجم",
 "±273 MB, hanya bila dipakai":"±273 ميغابايت، فقط عند الاستخدام",
-"Model bahasa Indonesia ±264 MB dan mesin transkrip ±9 MB. Installer Kalam tidak bertambah besar, dan unduhan bisa dihapus lagi.":"نموذج اللغة الإندونيسية ±264 ميغابايت ومحرِّك التفريغ ±9 ميغابايت. لا يكبر مثبِّت كلام، ويمكن حذف التنزيل لاحقًا.",
-"Transkrip siap":"التفريغ جاهز",
-"Transkrip belum diunduh":"لم يُنزَّل التفريغ بعد",
+"Model bahasa Indonesia ±264 MB dan mesin transkrip ±9 MB. Installer Kalam tidak bertambah besar, dan model bisa dihapus lagi.":"نموذج اللغة الإندونيسية ±264 ميغابايت ومحرِّك التفريغ ±9 ميغابايت. لا يكبر مثبِّت كلام، ويمكن حذف النموذج لاحقًا.",
+"Model siap":"النموذج جاهز",
+"Model belum terpasang":"لم يُثبَّت النموذج بعد",
 "Model bahasa Indonesia tersimpan di laptop ini dan bekerja tanpa internet.":"نموذج اللغة الإندونيسية محفوظ على هذا الحاسوب ويعمل دون إنترنت.",
-"Mengunduh transkrip…":"جارٍ تنزيل التفريغ…",
-"Transkrip siap. Pilih rekaman, lalu tekan Buat Catatan.":"التفريغ جاهز. اختر تسجيلًا ثم اضغط «إنشاء الملاحظات».",
-"Transkrip siap dipakai.":"التفريغ جاهز للاستخدام.",
-"Unduhan transkrip gagal:":"فشل تنزيل التفريغ:",
-"Buka lewat aplikasi Kalam untuk mengunduh transkrip.":"افتح عبر تطبيق كلام لتنزيل التفريغ.",
-"Unduh transkrip sekarang?":"تنزيل التفريغ الآن؟",
-"Ya, unduh transkrip":"نعم، نزِّل التفريغ",
+"Memasang model…":"جارٍ تثبيت النموذج…",
+"Model siap. Pilih rekaman, lalu tekan Buat Catatan.":"النموذج جاهز. اختر تسجيلًا ثم اضغط «إنشاء الملاحظات».",
+"Model siap dipakai.":"النموذج جاهز للاستخدام.",
+"Pemasangan model gagal:":"فشل تثبيت النموذج:",
+"Buka lewat aplikasi Kalam untuk memasang model.":"افتح عبر تطبيق كلام لتثبيت النموذج.",
+"Pasang model sekarang?":"تثبيت النموذج الآن؟",
+"Ya, pasang model":"نعم، ثبِّت النموذج",
 "Catatan tersimpan dimuat. Bisa diedit lalu disimpan lagi.":"حُمِّلت الملاحظات المحفوظة. يمكن تحريرها وحفظها مجددًا.",
 "Buka lewat aplikasi Kalam untuk membuat catatan.":"افتح عبر تطبيق كلام لإنشاء الملاحظات.",
 "Belum ada rekaman untuk ditranskrip.":"لا تسجيل بعد لتفريغه.",
@@ -4599,17 +4846,17 @@
 "Catatan selesai dan tersimpan di samping rekaman. Periksa istilah dan kutipan sebelum dibagikan.":"اكتملت الملاحظات وحُفظت بجانب التسجيل. تحقّق من المصطلحات والاقتباسات قبل مشاركتها.",
 "Catatan kajian selesai.":"اكتملت ملاحظات الدرس.",
 "Transkrip gagal:":"فشل التفريغ:",
-"Unduhan transkrip dihapus. Catatan yang sudah dibuat tetap ada.":"حُذف تنزيل التفريغ. تبقى الملاحظات المنشأة.",
-"Gagal menghapus unduhan:":"فشل حذف التنزيل:",
+"Model dihapus. Catatan yang sudah dibuat tetap ada.":"حُذف تثبيت النموذج. تبقى الملاحظات المنشأة.",
+"Gagal menghapus model:":"فشل حذف النموذج:",
 "Membatalkan…":"جارٍ الإلغاء…",
 "Catatan tersimpan di samping rekaman.":"حُفظت الملاحظات بجانب التسجيل.",
 "Catatan gagal disimpan:":"فشل حفظ الملاحظات:",
 "Dokumen teks tersimpan di samping rekaman.":"حُفظ المستند النصي بجانب التسجيل.",
 "Dokumen teks catatan tersimpan.":"حُفظ مستند الملاحظات النصي.",
 "Ekspor gagal:":"فشل التصدير:",
-"Mengunduh mesin transkrip":"جارٍ تنزيل محرِّك التفريغ",
+"Memasang mesin transkrip":"جارٍ تثبيت محرِّك التفريغ",
 "Memeriksa checksum":"جارٍ فحص المجموع الاختباري",
-"Mengunduh model bahasa Indonesia":"جارٍ تنزيل نموذج اللغة الإندونيسية",
+"Memasang model bahasa Indonesia":"جارٍ تثبيت نموذج اللغة الإندونيسية",
 "dari":"من",
 "Membaca rekaman…":"جارٍ قراءة التسجيل…",
 "Mentranskrip bahasa Indonesia":"جارٍ تفريغ اللغة الإندونيسية",

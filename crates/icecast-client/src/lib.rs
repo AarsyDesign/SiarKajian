@@ -105,6 +105,45 @@ impl fmt::Display for IcecastError {
 
 impl std::error::Error for IcecastError {}
 
+/// Klasifikasi kegagalan handshake untuk keputusan retry pemanggil.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FailureClass {
+    /// 401/404: kredensial atau mount salah; retry tidak menyembuhkan.
+    Fatal,
+    /// 403: bisa mount sedang dipakai AutoDJ/sumber lain (sembuh
+    /// setelah sumber itu berhenti), bisa juga izin ditolak.
+    /// Layak retry, pesan ke operator harus menyebut kedua
+    /// kemungkinan itu.
+    RetryMountPossiblyBusy,
+    /// Kegagalan jaringan/respons lain yang mungkin sementara.
+    Retry,
+    /// Respons tidak dikenali (mis. port layanan lain/TLS):
+    /// retry terbatas saja, jangan selamanya.
+    RetryBounded,
+}
+
+impl IcecastError {
+    /// Kode HTTP dari penolakan server, bila ada.
+    pub fn http_status(&self) -> Option<u16> {
+        match self {
+            IcecastError::Rejected(status_line) => parse_status_code(status_line),
+            _ => None,
+        }
+    }
+
+    pub fn failure_class(&self) -> FailureClass {
+        match self {
+            IcecastError::Rejected(_) => match self.http_status() {
+                Some(401) | Some(404) => FailureClass::Fatal,
+                Some(403) => FailureClass::RetryMountPossiblyBusy,
+                _ => FailureClass::Retry,
+            },
+            IcecastError::InvalidResponse(_) => FailureClass::RetryBounded,
+            IcecastError::Io(_) => FailureClass::Retry,
+        }
+    }
+}
+
 impl From<io::Error> for IcecastError {
     fn from(e: io::Error) -> Self {
         IcecastError::Io(e)
@@ -334,6 +373,33 @@ mod tests {
         cfg.method = SourceMethod::Source;
         let req = build_source_request(&cfg, "x");
         assert!(req.starts_with("SOURCE /radio.mp3 HTTP/1.1\r\n"));
+    }
+
+    #[test]
+    fn klasifikasi_penolakan_401_404_fatal_403_retry() {
+        let err = |line: &str| IcecastError::Rejected(line.to_string());
+        assert_eq!(err("HTTP/1.1 401 Unauthorized").http_status(), Some(401));
+        assert_eq!(
+            err("HTTP/1.1 401 Unauthorized").failure_class(),
+            FailureClass::Fatal
+        );
+        assert_eq!(
+            err("HTTP/1.1 404 Not Found").failure_class(),
+            FailureClass::Fatal
+        );
+        // 403 bisa mount dipakai AutoDJ: retry, bukan fatal.
+        assert_eq!(
+            err("HTTP/1.1 403 Forbidden").failure_class(),
+            FailureClass::RetryMountPossiblyBusy
+        );
+        assert_eq!(
+            err("HTTP/1.1 500 Internal Server Error").failure_class(),
+            FailureClass::Retry
+        );
+        assert_eq!(
+            IcecastError::InvalidResponse("kosong".into()).failure_class(),
+            FailureClass::RetryBounded
+        );
     }
 
     #[test]

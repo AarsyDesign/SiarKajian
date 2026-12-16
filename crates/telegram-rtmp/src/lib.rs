@@ -66,6 +66,12 @@ pub fn build_ffmpeg_args(config: &TelegramRtmpConfig, stream_key: &str) -> Vec<S
         "-hide_banner".into(),
         "-loglevel".into(),
         "warning".into(),
+        // Kemajuan terstruktur ke stderr: pemanggil membuktikan
+        // aliran benar-benar terkirim dari total_size yang naik,
+        // bukan dari proses yang sekadar masih hidup.
+        "-nostats".into(),
+        "-progress".into(),
+        "pipe:2".into(),
         // Poster diam sebagai video.
         "-loop".into(),
         "1".into(),
@@ -114,6 +120,16 @@ pub fn build_ffmpeg_args(config: &TelegramRtmpConfig, stream_key: &str) -> Vec<S
     ]
 }
 
+/// Ambil `total_size` (byte yang sudah ditulis muxer ke tujuan
+/// RTMP) dari satu baris keluaran `-progress pipe:2`. `None`
+/// untuk baris lain. Nilai yang naik antar laporan adalah bukti
+/// aliran terkirim; proses FFmpeg yang hidup tanpa kenaikan
+/// total_size bukan bukti live.
+pub fn parse_progress_total_size(line: &str) -> Option<u64> {
+    let value = line.trim().strip_prefix("total_size=")?;
+    value.trim().parse().ok()
+}
+
 /// Perintah yang aman ditampilkan ke operator/log: Stream Key
 /// diganti penanda sensor.
 pub fn redacted_command(config: &TelegramRtmpConfig) -> String {
@@ -151,6 +167,22 @@ mod tests {
         assert!(joined.contains("libx264"));
         assert!(joined.contains("-c:a aac"));
         assert_eq!(args.last().unwrap(), "rtmps://dc4-1.rtmp.t.me/s/kunci-uji");
+    }
+
+    #[test]
+    fn argumen_meminta_progress_untuk_bukti_live() {
+        let joined = build_ffmpeg_args(&cfg(), "kunci-uji").join(" ");
+        assert!(joined.contains("-progress pipe:2"), "{joined}");
+        assert!(joined.contains("-nostats"), "{joined}");
+    }
+
+    #[test]
+    fn parse_total_size_dari_progress() {
+        assert_eq!(parse_progress_total_size("total_size=123456"), Some(123456));
+        assert_eq!(parse_progress_total_size(" total_size=0 "), Some(0));
+        assert_eq!(parse_progress_total_size("frame=42"), None);
+        assert_eq!(parse_progress_total_size("total_size=N/A"), None);
+        assert_eq!(parse_progress_total_size(""), None);
     }
 
     #[test]

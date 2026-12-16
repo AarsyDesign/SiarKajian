@@ -123,6 +123,16 @@ pub struct RecordingStatus {
     pub dropped_chunks: u64,
     /// Label format rekaman berjalan: M4A, MP3, FLAC, atau WAV.
     pub format: String,
+    /// Ruang bebas disk folder rekaman saat terakhir diperiksa
+    /// (sebelum mulai, lalu berkala). None bila tidak bisa
+    /// diperiksa di platform ini.
+    pub disk_free_bytes: Option<u64>,
+    /// Peringatan ruang disk menipis untuk format ini, bila ada.
+    pub disk_warning: Option<String>,
+    /// Peringatan lain yang tidak boleh ditelan selama rekaman
+    /// berjalan (potongan audio hilang, penanda sesi gagal
+    /// disimpan). UI wajib menampilkannya.
+    pub warning: Option<String>,
 }
 
 /// Ringkasan setelah rekaman dihentikan dan berkas difinalisasi.
@@ -133,6 +143,9 @@ pub struct RecordingSummary {
     pub duration_seconds: f64,
     pub size_bytes: u64,
     pub dropped_chunks: u64,
+    /// Peringatan nonfatal sesudah berhenti (mis. penanda sesi
+    /// gagal diperbarui padahal audionya tersimpan).
+    pub warning: Option<String>,
 }
 
 /// Keadaan mesin untuk ditampilkan UI.
@@ -146,6 +159,17 @@ pub struct EngineStatus {
     pub gain_db: f32,
     pub recording: Option<RecordingStatus>,
     pub error: Option<String>,
+    /// Kegagalan rekaman terakhir (writer/encoder mati, disk
+    /// penuh, stream putus). Bila terisi, `recording` sudah
+    /// None: UI wajib membuka kunci tombol rekam dan
+    /// menampilkan pesan ini, bukan tetap menunjukkan
+    /// "Merekam". Dibersihkan saat rekaman berikutnya berhasil
+    /// dimulai.
+    pub recording_error: Option<String>,
+    /// Ruang bebas disk folder rekaman saat terakhir diperiksa.
+    pub disk_free_bytes: Option<u64>,
+    /// Peringatan ruang disk menipis, bila ada.
+    pub disk_warning: Option<String>,
 }
 
 impl Default for EngineStatus {
@@ -159,6 +183,9 @@ impl Default for EngineStatus {
             gain_db: 0.0,
             recording: None,
             error: None,
+            recording_error: None,
+            disk_free_bytes: None,
+            disk_warning: None,
         }
     }
 }
@@ -285,7 +312,11 @@ impl Engine {
         self.cmd
             .send(Command::StopRecording { reply })
             .map_err(|_| "mesin audio sudah berhenti".to_string())?;
-        rx.recv_timeout(Duration::from_secs(15))
+        // Batas ini wajib lebih panjang dari batas finalisasi
+        // FFmpeg (20 detik di FfmpegWriter::finalize); bila lebih
+        // pendek, UI mengira berhenti gagal padahal mesin masih
+        // memfinalisasi dan keadaan tidak pernah bersih di layar.
+        rx.recv_timeout(Duration::from_secs(35))
             .map_err(|_| "mesin audio tidak menjawab perintah berhenti".to_string())?
     }
 
@@ -314,7 +345,7 @@ impl RecordingWriter {
             RecordingWriter::Wav(w) => w
                 .write_f32(samples)
                 .map(|_| ())
-                .map_err(|e| format!("gagal menulis rekaman: {e}")),
+                .map_err(|e| format!("gagal menulis rekaman (disk penuh?): {e}")),
             RecordingWriter::Ffmpeg(w) => w.write_f32(samples),
         }
     }
@@ -343,6 +374,18 @@ impl RecordingWriter {
             RecordingWriter::Ffmpeg(w) => w.finalize(),
         }
     }
+
+    /// Periksa kesehatan writer tanpa menulis audio. FFmpeg
+    /// yang sudah mati (encoder tidak ada, disk penuh, crash)
+    /// ketahuan di sini sesegera mungkin, bukan menunggu pipa
+    /// penuh lalu audio dibuang diam-diam. WAV melaporkan galat
+    /// pada penulisan itu sendiri (flush tiap potongan).
+    fn check_health(&mut self) -> Result<(), String> {
+        match self {
+            RecordingWriter::Wav(_) => Ok(()),
+            RecordingWriter::Ffmpeg(w) => w.check_alive(),
+        }
+    }
 }
 
 /// Penulis format terkompresi lewat FFmpeg: sampel f32 diubah
@@ -356,6 +399,10 @@ struct FfmpegWriter {
     frames_written: u64,
     channels: u16,
     failed: bool,
+    /// Pesan kegagalan pertama, dikembalikan pada setiap
+    /// penulisan berikutnya agar audio tidak pernah dibuang
+    /// diam-diam seolah rekaman masih jalan.
+    failure: Option<String>,
     stderr_tail: Arc<Mutex<String>>,
 }
 
@@ -430,6 +477,8 @@ impl FfmpegWriter {
             cmd.arg("-metadata")
                 .arg(format!("artist={}", speaker.trim()));
         }
+        // Tanggal metadata memakai tanggal lokal operator,
+        // bukan UTC.
         let date = chrono::Local::now().format("%Y-%m-%d").to_string();
         cmd.arg("-metadata").arg(format!("date={date}"));
         cmd.arg(path)
@@ -464,20 +513,105 @@ impl FfmpegWriter {
                 }
             });
         }
-        Ok(Self {
+        let mut writer = Self {
             child,
             stdin,
             frames_written: 0,
             channels,
             failed: false,
+            failure: None,
             stderr_tail,
-        })
+        };
+        // Encoder yang tidak ada / berkas tujuan tidak bisa
+        // dibuat membuat FFmpeg mati nyaris seketika; beri
+        // kesempatan singkat agar kegagalan itu dilaporkan saat
+        // mulai, bukan sesudah operator mengira rekaman jalan.
+        // Proses sehat tidak menunggu: pemeriksaan hanya
+        // menunggu bila prosesnya memang sudah berhenti.
+        for _ in 0..10 {
+            match writer.child.try_wait() {
+                Ok(Some(_)) => {
+                    if let Err(e) = writer.check_alive() {
+                        drop(writer.stdin.take());
+                        let _ = writer.child.kill();
+                        let _ = writer.child.wait();
+                        // Berkas tujuan kosong/setengah jadi dari
+                        // kegagalan saat mulai tidak ditinggalkan
+                        // di arsip seolah rekaman.
+                        let _ = fs::remove_file(path);
+                        return Err(e);
+                    }
+                    break;
+                }
+                Ok(None) => std::thread::sleep(Duration::from_millis(10)),
+                Err(_) => break,
+            }
+        }
+        Ok(writer)
+    }
+
+    /// Baris terakhir stderr FFmpeg, ringkas untuk pesan galat.
+    fn stderr_last_line(&self) -> String {
+        self.stderr_tail
+            .lock()
+            .map(|t| {
+                t.lines()
+                    .map(str::trim)
+                    .filter(|l| !l.is_empty())
+                    .last()
+                    .unwrap_or("")
+                    .to_string()
+            })
+            .unwrap_or_default()
+    }
+
+    fn mark_failed(&mut self, message: String) -> String {
+        self.failed = true;
+        if self.failure.is_none() {
+            self.failure = Some(message);
+        }
+        self.failure.clone().unwrap_or_default()
+    }
+
+    /// FFmpeg yang sudah berhenti di tengah rekaman adalah
+    /// kegagalan rekaman, dilaporkan sekarang juga dengan
+    /// status proses dan baris stderr terakhirnya.
+    fn check_alive(&mut self) -> Result<(), String> {
+        if self.failed {
+            return Err(self
+                .failure
+                .clone()
+                .unwrap_or_else(|| "FFmpeg rekaman sudah gagal".to_string()));
+        }
+        match self.child.try_wait() {
+            Ok(Some(status)) => {
+                // Beri thread penampung stderr kesempatan
+                // menguras pipa sebelum membaca ekornya.
+                std::thread::sleep(Duration::from_millis(20));
+                let tail = self.stderr_last_line();
+                let message = if tail.is_empty() {
+                    format!(
+                        "FFmpeg rekaman berhenti di tengah jalan ({status}); berkas sebagian tersimpan, siaran tetap jalan"
+                    )
+                } else {
+                    format!(
+                        "FFmpeg rekaman berhenti di tengah jalan ({status}): {tail}; berkas sebagian tersimpan, siaran tetap jalan"
+                    )
+                };
+                Err(self.mark_failed(message))
+            }
+            Ok(None) => Ok(()),
+            Err(e) => {
+                Err(self.mark_failed(format!("keadaan FFmpeg rekaman tidak bisa diperiksa: {e}")))
+            }
+        }
     }
 
     fn write_f32(&mut self, samples: &[f32]) -> Result<(), String> {
-        if self.failed {
-            return Ok(());
-        }
+        // Periksa dulu sebelum menulis: menulis ke pipa proses
+        // yang sudah mati bisa terlihat berhasil selama buffer
+        // pipa belum penuh, dan audio hilang diam-diam.
+        self.check_alive()?;
         let channels = self.channels.max(1) as usize;
         let frames = samples.len() / channels;
         let mut buf = Vec::with_capacity(frames * channels * 2);
@@ -486,33 +620,53 @@ impl FfmpegWriter {
             buf.extend_from_slice(&v.to_le_bytes());
         }
         let Some(stdin) = self.stdin.as_mut() else {
-            self.failed = true;
-            return Err("pipa FFmpeg rekaman sudah tertutup".to_string());
+            return Err(self.mark_failed("pipa FFmpeg rekaman sudah tertutup".to_string()));
         };
-        match stdin.write_all(&buf) {
+        match stdin.write_all(&buf).and_then(|()| stdin.flush()) {
             Ok(()) => {
                 self.frames_written += frames as u64;
                 Ok(())
             }
             Err(e) => {
-                self.failed = true;
-                Err(format!(
-                    "FFmpeg rekaman berhenti di tengah jalan ({e}); siaran tetap jalan, berkas sebagian tersimpan"
-                ))
+                let tail = self.stderr_last_line();
+                let message = if tail.is_empty() {
+                    format!(
+                        "FFmpeg rekaman berhenti di tengah jalan ({e}); siaran tetap jalan, berkas sebagian tersimpan"
+                    )
+                } else {
+                    format!(
+                        "FFmpeg rekaman berhenti di tengah jalan ({e}): {tail}; siaran tetap jalan, berkas sebagian tersimpan"
+                    )
+                };
+                Err(self.mark_failed(message))
             }
         }
     }
 
     fn finalize(mut self) -> Result<(), String> {
+        if self.failed {
+            // Sudah gagal: jangan menunggu batas finalisasi
+            // penuh, hentikan prosesnya dan laporkan penyebab
+            // pertamanya. Keadaan pemanggil tetap dibersihkan.
+            drop(self.stdin.take());
+            let _ = self.child.kill();
+            let _ = self.child.wait();
+            return Err(self.failure.clone().unwrap_or_else(|| {
+                "rekaman gagal difinalisasi oleh FFmpeg; berkas sebagian tetap tersimpan"
+                    .to_string()
+            }));
+        }
         // Tutup pipa: FFmpeg menyelesaikan enkode dan menulis
         // penutup berkasnya sendiri.
         drop(self.stdin.take());
         let deadline = Instant::now() + Duration::from_secs(20);
+        let mut timed_out = false;
         let status = loop {
             match self.child.try_wait() {
                 Ok(Some(status)) => break Some(status),
                 Ok(None) => {
                     if Instant::now() >= deadline {
+                        timed_out = true;
                         let _ = self.child.kill();
                         break self.child.wait().ok();
                     }
@@ -522,14 +676,16 @@ impl FfmpegWriter {
             }
         };
         match status {
-            Some(s) if s.success() && !self.failed => Ok(()),
+            Some(s) if s.success() && !timed_out => Ok(()),
             _ => {
-                let tail = self
-                    .stderr_tail
-                    .lock()
-                    .map(|t| t.trim().lines().last().unwrap_or("").to_string())
-                    .unwrap_or_default();
-                if tail.is_empty() {
+                std::thread::sleep(Duration::from_millis(20));
+                let tail = self.stderr_last_line();
+                if timed_out {
+                    Err(
+                        "rekaman gagal difinalisasi: FFmpeg tidak selesai dalam 20 detik dan dihentikan; berkas sebagian tetap tersimpan"
+                            .to_string(),
+                    )
+                } else if tail.is_empty() {
                     Err(
                         "rekaman gagal difinalisasi oleh FFmpeg; berkas sebagian tetap tersimpan"
                             .to_string(),
@@ -540,6 +696,111 @@ impl FfmpegWriter {
             }
         }
     }
+}
+
+/// Ruang bebas minimum untuk berani memulai rekaman. Di bawah
+/// ini rekaman ditolak dengan pesan jujur sebelum berkas dibuat,
+/// bukan gagal di tengah kajian.
+pub const MIN_DISK_FREE_TO_START_BYTES: u64 = 50 * 1024 * 1024;
+/// Selama rekaman berjalan, ruang bebas di bawah ini memicu
+/// penghentian jujur dan finalisasi berkas sebagian selagi
+/// masih ada ruang untuk penutup berkasnya.
+pub const CRITICAL_DISK_FREE_BYTES: u64 = 10 * 1024 * 1024;
+
+/// Ruang bebas (byte) pada disk yang memuat `dir`, tanpa crate
+/// tambahan: Windows memakai GetDiskFreeSpaceExW lewat FFI
+/// sistem, Unix membaca keluaran `df -kP`. None bila tidak bisa
+/// diperiksa; pemanggil tidak boleh mengarang angka.
+pub fn disk_free_bytes(dir: &Path) -> Option<u64> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::OsStrExt;
+        extern "system" {
+            fn GetDiskFreeSpaceExW(
+                directory_name: *const u16,
+                free_bytes_available_to_caller: *mut u64,
+                total_number_of_bytes: *mut u64,
+                total_number_of_free_bytes: *mut u64,
+            ) -> i32;
+        }
+        let wide: Vec<u16> = dir
+            .as_os_str()
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect();
+        let mut free_to_caller: u64 = 0;
+        let ok = unsafe {
+            GetDiskFreeSpaceExW(
+                wide.as_ptr(),
+                &mut free_to_caller,
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+            )
+        };
+        if ok != 0 {
+            return Some(free_to_caller);
+        }
+        None
+    }
+    #[cfg(not(windows))]
+    {
+        let output = std::process::Command::new("df")
+            .arg("-kP")
+            .arg(dir)
+            .output()
+            .ok()?;
+        if !output.status.success() {
+            return None;
+        }
+        parse_df_available_bytes(&String::from_utf8_lossy(&output.stdout))
+    }
+}
+
+/// Ambil kolom Available (blok 1K) dari keluaran `df -kP`.
+/// Kolom kapasitas berbentuk `NN%`; kolom tepat sebelumnya
+/// adalah ruang bebas, jadi nama filesystem/mount yang
+/// mengandung spasi tidak menggeser hasil.
+#[cfg(not(windows))]
+fn parse_df_available_bytes(text: &str) -> Option<u64> {
+    let line = text.lines().filter(|l| !l.trim().is_empty()).last()?;
+    let fields: Vec<&str> = line.split_whitespace().collect();
+    let capacity_at = fields.iter().position(|f| f.ends_with('%'))?;
+    if capacity_at == 0 {
+        return None;
+    }
+    let available_kb: u64 = fields[capacity_at - 1].parse().ok()?;
+    Some(available_kb.saturating_mul(1024))
+}
+
+/// Keputusan ruang disk sebelum mulai rekaman: galat bila
+/// terlalu sempit untuk memulai, peringatan bila kira-kira
+/// tidak cukup satu jam untuk format terpilih, None bila lega
+/// atau ruang bebas tidak diketahui.
+fn disk_space_verdict(
+    free_bytes: Option<u64>,
+    format: RecordingFormat,
+    sample_rate: u32,
+    channels: u16,
+) -> Result<Option<String>, String> {
+    let Some(free) = free_bytes else {
+        return Ok(None);
+    };
+    let free_mb = free as f64 / (1024.0 * 1024.0);
+    if free < MIN_DISK_FREE_TO_START_BYTES {
+        return Err(format!(
+            "Ruang disk folder rekaman tinggal {free_mb:.0} MB, terlalu sempit untuk memulai rekaman {}. Kosongkan ruang atau pilih folder lain di Pengaturan. Rekaman tidak dimulai.",
+            format.label()
+        ));
+    }
+    let per_hour = format.approx_bytes_per_hour(sample_rate, channels);
+    if free < per_hour {
+        let menit = free as f64 / per_hour.max(1) as f64 * 60.0;
+        return Ok(Some(format!(
+            "Ruang disk tinggal {free_mb:.0} MB; format {} kira-kira hanya cukup {menit:.0} menit. Kosongkan ruang atau ganti format yang lebih ramping.",
+            format.label()
+        )));
+    }
+    Ok(None)
 }
 
 struct ActiveRecording {
@@ -553,7 +814,18 @@ struct ActiveRecording {
     channels: u16,
     sample_rate: u32,
     format: RecordingFormat,
-    write_error_reported: bool,
+    /// Tanggal lokal (bukan UTC) saat rekaman dimulai, untuk
+    /// penanda sesi pendamping.
+    date: String,
+    /// Potongan hilang capture saat rekaman ini dimulai, agar
+    /// angka yang dilaporkan adalah milik rekaman ini saja.
+    dropped_at_start: u64,
+    disk_free_bytes: Option<u64>,
+    disk_warning: Option<String>,
+    /// Gagal simpan penanda sesi terakhir, bila ada.
+    meta_warning: Option<String>,
+    last_disk_check: Instant,
+    last_meta_sync: Instant,
 }
 
 impl ActiveRecording {
@@ -566,6 +838,16 @@ impl ActiveRecording {
             }
             RecordingFormat::Flac => on_disk,
         };
+        let dropped_here = dropped.saturating_sub(self.dropped_at_start);
+        let mut warnings: Vec<String> = Vec::new();
+        if dropped_here > 0 {
+            warnings.push(format!(
+                "{dropped_here} potongan audio hilang selama rekaman ini (penerima terlalu lambat); hasil rekaman berlubang di titik itu"
+            ));
+        }
+        if let Some(w) = &self.meta_warning {
+            warnings.push(w.clone());
+        }
         RecordingStatus {
             path: self.path.to_string_lossy().into_owned(),
             file_name: self.file_name.clone(),
@@ -574,9 +856,86 @@ impl ActiveRecording {
             started_unix: self.started_unix,
             elapsed_seconds: self.started.elapsed().as_secs_f64(),
             size_bytes: on_disk.max(estimate),
-            dropped_chunks: dropped,
+            dropped_chunks: dropped_here,
             format: self.format.label().to_string(),
+            disk_free_bytes: self.disk_free_bytes,
+            disk_warning: self.disk_warning.clone(),
+            warning: if warnings.is_empty() {
+                None
+            } else {
+                Some(warnings.join(" "))
+            },
         }
+    }
+}
+
+/// Catat kegagalan rekaman ke status bersama: rekaman dianggap
+/// tidak berjalan lagi (UI membuka kunci), penyebabnya jujur di
+/// `error` dan `recording_error`.
+fn note_recording_failure(status: &Arc<Mutex<EngineStatus>>, message: &str) {
+    if let Ok(mut s) = status.lock() {
+        s.recording = None;
+        s.error = Some(message.to_string());
+        s.recording_error = Some(message.to_string());
+    }
+}
+
+/// Hentikan rekaman aktif karena kegagalan (writer/encoder mati,
+/// disk kritis, stream putus): berkas sebagian dicoba
+/// difinalisasi, keadaan SELALU dibersihkan sehingga operator
+/// bisa mulai rekaman lagi, dan penyebabnya masuk status.
+/// Mengembalikan pesan kegagalan lengkapnya.
+fn fail_active_recording(
+    recording: &mut Option<ActiveRecording>,
+    status: &Arc<Mutex<EngineStatus>>,
+    dropped: u64,
+    cause: String,
+) -> String {
+    let Some(rec) = recording.take() else {
+        note_recording_failure(status, &cause);
+        return cause;
+    };
+    let message = match finalize_recording(rec, dropped) {
+        Ok(summary) => format!(
+            "{cause} Rekaman sebagian tersimpan sebagai {} ({:.0} detik).",
+            summary.file_name, summary.duration_seconds
+        ),
+        Err(e) if e == cause => cause,
+        Err(e) => format!("{cause} Finalisasi berkas sebagian juga gagal: {e}"),
+    };
+    note_recording_failure(status, &message);
+    message
+}
+
+/// Perintah berhenti dari operator. Keadaan dibersihkan dan
+/// status disinkronkan SEBELUM jawaban dikirim, berhasil atau
+/// gagal finalisasi, jadi UI tidak pernah terkunci di keadaan
+/// "Merekam" dan rekaman berikutnya bisa langsung dimulai.
+fn stop_active_recording(
+    recording: &mut Option<ActiveRecording>,
+    status: &Arc<Mutex<EngineStatus>>,
+    dropped: u64,
+) -> Result<RecordingSummary, String> {
+    match recording.take() {
+        None => {
+            if let Ok(mut s) = status.lock() {
+                s.recording = None;
+            }
+            Err("tidak ada rekaman yang berjalan".to_string())
+        }
+        Some(rec) => match finalize_recording(rec, dropped) {
+            Ok(summary) => {
+                if let Ok(mut s) = status.lock() {
+                    s.recording = None;
+                    s.recording_error = None;
+                }
+                Ok(summary)
+            }
+            Err(e) => {
+                note_recording_failure(status, &e);
+                Err(e)
+            }
+        },
     }
 }
 
@@ -598,6 +957,7 @@ fn run_engine<F>(
     let mut agg_count = 0usize;
     let mut last_level_emit = Instant::now();
     let mut last_status_sync = Instant::now();
+    let mut stream_error_reported = false;
 
     'outer: loop {
         // Perintah operator didahulukan, tidak memblokir capture.
@@ -625,19 +985,30 @@ fn run_engine<F>(
                             sample_rate,
                             channels,
                         )
-                        .map(|rec| {
+                        .map(|mut rec| {
+                            rec.dropped_at_start = capture.dropped_chunks();
                             let st = rec.status(capture.dropped_chunks());
+                            if let Ok(mut s) = status.lock() {
+                                s.recording = Some(st.clone());
+                                s.recording_error = None;
+                                s.error = None;
+                                s.disk_free_bytes = rec.disk_free_bytes;
+                                s.disk_warning = rec.disk_warning.clone();
+                            }
                             recording = Some(rec);
                             st
                         })
                     };
+                    if let Err(e) = &result {
+                        if recording.is_none() {
+                            note_recording_failure(&status, e);
+                        }
+                    }
                     let _ = reply.send(result);
                 }
                 Ok(Command::StopRecording { reply }) => {
-                    let result = match recording.take() {
-                        None => Err("tidak ada rekaman yang berjalan".to_string()),
-                        Some(rec) => finalize_recording(rec, capture.dropped_chunks()),
-                    };
+                    let result =
+                        stop_active_recording(&mut recording, &status, capture.dropped_chunks());
                     let _ = reply.send(result);
                 }
                 Ok(Command::SetGainDb(db)) => {
@@ -663,15 +1034,15 @@ fn run_engine<F>(
                 agg_peak = agg_peak.max(level.peak);
                 agg_rms_sq += (level.rms as f64).powi(2) * scaled.len() as f64;
                 agg_count += scaled.len();
-                if let Some(rec) = recording.as_mut() {
-                    if let Err(e) = rec.writer.write_f32(&scaled) {
-                        if !rec.write_error_reported {
-                            rec.write_error_reported = true;
-                            if let Ok(mut s) = status.lock() {
-                                s.error = Some(e);
-                            }
-                        }
-                    }
+                // Kegagalan tulis membuka kunci UI seketika:
+                // rekaman dihentikan jujur, berkas sebagian
+                // difinalisasi, audio tidak dibuang diam-diam
+                // di belakang tampilan "Merekam".
+                let write_error = recording
+                    .as_mut()
+                    .and_then(|rec| rec.writer.write_f32(&scaled).err());
+                if let Some(e) = write_error {
+                    fail_active_recording(&mut recording, &status, capture.dropped_chunks(), e);
                 }
                 // Cabang siaran menerima potongan yang sama; hub
                 // tidak pernah memblokir thread rekaman.
@@ -680,8 +1051,12 @@ fn run_engine<F>(
             }
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => {
-                if let Ok(mut s) = status.lock() {
-                    s.error = Some("stream audio terputus (perangkat dicabut?)".to_string());
+                let cause =
+                    "stream audio terputus (perangkat dicabut?); rekaman dihentikan".to_string();
+                if recording.is_some() {
+                    fail_active_recording(&mut recording, &status, capture.dropped_chunks(), cause);
+                } else if let Ok(mut s) = status.lock() {
+                    s.error = Some(cause);
                 }
                 break;
             }
@@ -705,6 +1080,78 @@ fn run_engine<F>(
         }
 
         if last_status_sync.elapsed() >= Duration::from_millis(250) {
+            // Galat stream perangkat: bisa berhenti mengirim
+            // sampel tanpa menutup kanal, jadi diperiksa berkala.
+            if !stream_error_reported {
+                if let Some(err) = capture.stream_error() {
+                    stream_error_reported = true;
+                    if recording.is_some() {
+                        fail_active_recording(
+                            &mut recording,
+                            &status,
+                            capture.dropped_chunks(),
+                            format!("{err}; rekaman dihentikan agar tidak terlihat jalan padahal audio tidak masuk"),
+                        );
+                    } else if let Ok(mut s) = status.lock() {
+                        s.error = Some(err);
+                    }
+                }
+            }
+            // Encoder mati ketahuan walau tidak ada potongan
+            // audio yang masuk untuk ditulis.
+            let health_error = recording
+                .as_mut()
+                .and_then(|rec| rec.writer.check_health().err());
+            if let Some(e) = health_error {
+                fail_active_recording(&mut recording, &status, capture.dropped_chunks(), e);
+            }
+            // Ruang disk diperiksa berkala selama rekaman:
+            // peringatan menipis masuk status, ruang kritis
+            // menghentikan rekaman jujur selagi berkas sebagian
+            // masih bisa difinalisasi.
+            let disk_critical = match recording.as_mut() {
+                Some(rec) if rec.last_disk_check.elapsed() >= Duration::from_secs(5) => {
+                    rec.last_disk_check = Instant::now();
+                    if let Some(parent) = rec.path.parent() {
+                        rec.disk_free_bytes = disk_free_bytes(parent);
+                    }
+                    rec.disk_warning = match disk_space_verdict(
+                        rec.disk_free_bytes,
+                        rec.format,
+                        sample_rate,
+                        channels,
+                    ) {
+                        Ok(warning) => warning,
+                        Err(_) => Some("Ruang disk folder rekaman hampir habis.".to_string()),
+                    };
+                    if let Ok(mut s) = status.lock() {
+                        s.disk_free_bytes = rec.disk_free_bytes;
+                        s.disk_warning = rec.disk_warning.clone();
+                    }
+                    match rec.disk_free_bytes {
+                        Some(free) if free < CRITICAL_DISK_FREE_BYTES => Some(format!(
+                            "Ruang disk folder rekaman tinggal {:.0} MB; rekaman dihentikan sebelum disk benar-benar penuh",
+                            free as f64 / (1024.0 * 1024.0)
+                        )),
+                        _ => None,
+                    }
+                }
+                _ => None,
+            };
+            if let Some(cause) = disk_critical {
+                fail_active_recording(&mut recording, &status, capture.dropped_chunks(), cause);
+            }
+            // Penanda sesi diperbarui berkala secara atomik;
+            // gagal simpan menjadi peringatan status, bukan
+            // ditelan dan bukan menghentikan audio.
+            if let Some(rec) = recording.as_mut() {
+                if rec.last_meta_sync.elapsed() >= Duration::from_secs(30) {
+                    rec.last_meta_sync = Instant::now();
+                    rec.meta_warning = write_session_meta(rec)
+                        .err()
+                        .map(|e| format!("penanda sesi gagal disimpan berkala: {e}"));
+                }
+            }
             if let Ok(mut s) = status.lock() {
                 s.recording = recording
                     .as_ref()
@@ -715,8 +1162,11 @@ fn run_engine<F>(
     }
 
     // Penghentian normal: finalisasi rekaman yang masih jalan.
+    // Kegagalannya tetap masuk status, tidak ditelan.
     if let Some(rec) = recording.take() {
-        let _ = finalize_recording(rec, capture.dropped_chunks());
+        if let Err(e) = finalize_recording(rec, capture.dropped_chunks()) {
+            note_recording_failure(&status, &e);
+        }
     }
     if let Ok(mut s) = status.lock() {
         s.monitoring = false;
@@ -748,12 +1198,29 @@ fn start_recording_file(
     } else {
         fs::create_dir_all(dir).map_err(|e| format!("folder rekaman tidak bisa dibuat: {e}"))?;
     }
-    let stamp = chrono::Local::now().format("%Y-%m-%d_%H%M").to_string();
+    // Ruang disk diperiksa sebelum berkas dibuat: terlalu
+    // sempit ditolak jujur di sini, menipis menjadi peringatan
+    // di status rekaman.
+    let disk_free = disk_free_bytes(dir);
+    let disk_warning = disk_space_verdict(disk_free, format, sample_rate, channels)?;
+    let now_local = chrono::Local::now();
+    let stamp = now_local.format("%Y-%m-%d_%H%M").to_string();
+    let date = now_local.format("%Y-%m-%d").to_string();
     let base = format!("{stamp}_{}", slugify(title));
     let ext = format.extension();
+    // Nama unik juga terhadap penanda sesi pendampingnya, agar
+    // rekaman format lain pada menit dan judul yang sama tidak
+    // menimpa penanda rekaman sebelumnya.
     let mut path = dir.join(format!("{base}.{ext}"));
     let mut n = 2;
-    while path.exists() {
+    while path.exists()
+        || dir
+            .join(format!(
+                "{}.kalam.json",
+                path.file_stem().unwrap_or_default().to_string_lossy()
+            ))
+            .exists()
+    {
         path = dir.join(format!("{base}-{n}.{ext}"));
         n += 1;
     }
@@ -772,7 +1239,7 @@ fn start_recording_file(
             speaker,
         )?),
     };
-    Ok(ActiveRecording {
+    let mut rec = ActiveRecording {
         file_name: path
             .file_name()
             .map(|s| s.to_string_lossy().into_owned())
@@ -789,23 +1256,66 @@ fn start_recording_file(
         channels,
         sample_rate,
         format,
-        write_error_reported: false,
-    })
+        date,
+        dropped_at_start: 0,
+        disk_free_bytes: disk_free,
+        disk_warning,
+        meta_warning: None,
+        last_disk_check: Instant::now(),
+        last_meta_sync: Instant::now(),
+    };
+    // Penanda sesi ditulis sejak awal (atomik) dan diperbarui
+    // berkala selama rekaman, jadi crash meninggalkan judul,
+    // pemateri, tanggal lokal, dan durasi terakhir di samping
+    // berkas parsialnya. Gagal simpan tidak menghentikan audio,
+    // tetapi menjadi peringatan status, bukan ditelan.
+    rec.meta_warning = write_session_meta(&rec)
+        .err()
+        .map(|e| format!("penanda sesi gagal disimpan: {e}"));
+    Ok(rec)
+}
+
+/// Tulis/perbarui penanda sesi pendamping (`<nama>.kalam.json`)
+/// secara atomik lewat editor::write_meta. Penanda bab yang
+/// mungkin sudah disimpan operator selama rekaman berjalan
+/// dipertahankan; tanggal memakai tanggal lokal mulai rekaman.
+fn write_session_meta(rec: &ActiveRecording) -> Result<(), String> {
+    let mut meta = editor::read_meta(&rec.path);
+    meta.title = rec.title.clone();
+    meta.speaker = rec.speaker.clone();
+    meta.date = rec.date.clone();
+    meta.duration_seconds = rec.writer.duration_seconds(rec.sample_rate);
+    editor::write_meta(&rec.path, &meta)
 }
 
 fn finalize_recording(rec: ActiveRecording, dropped: u64) -> Result<RecordingSummary, String> {
     let path = rec.path.clone();
     let file_name = rec.file_name.clone();
     let duration = rec.writer.duration_seconds(rec.sample_rate);
-    rec.writer.finalize()?;
-    let size = fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
-    Ok(RecordingSummary {
-        path: path.to_string_lossy().into_owned(),
-        file_name,
-        duration_seconds: duration,
-        size_bytes: size,
-        dropped_chunks: dropped,
-    })
+    let dropped_here = dropped.saturating_sub(rec.dropped_at_start);
+    // Penanda sesi terakhir ditulis apa pun hasil finalisasi
+    // audionya, agar berkas sebagian tetap beridentitas.
+    let meta_result = write_session_meta(&rec);
+    let finalize_result = rec.writer.finalize();
+    match finalize_result {
+        Ok(()) => {
+            let size = fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+            Ok(RecordingSummary {
+                path: path.to_string_lossy().into_owned(),
+                file_name,
+                duration_seconds: duration,
+                size_bytes: size,
+                dropped_chunks: dropped_here,
+                warning: meta_result.err().map(|e| {
+                    format!("rekaman tersimpan, tetapi penanda sesi gagal diperbarui: {e}")
+                }),
+            })
+        }
+        Err(e) => Err(match meta_result {
+            Ok(()) => e,
+            Err(meta_e) => format!("{e} Penanda sesi juga gagal diperbarui: {meta_e}"),
+        }),
+    }
 }
 
 /// Judul kajian menjadi potongan nama berkas yang aman.
@@ -1011,44 +1521,72 @@ fn title_from_file_name(file_name: &str) -> String {
 }
 
 /// Durasi WAV PCM dari header (byte_rate + ukuran chunk data),
-/// tanpa membaca seluruh berkas.
+/// hanya membaca header chunk dan melompat (seek) melewati
+/// isinya; berkas rekaman berjam-jam tidak pernah dibaca utuh
+/// untuk daftar arsip. Jumlah chunk yang dijelajahi dibatasi
+/// agar berkas korup tidak membuat parser berputar lama.
 pub fn wav_duration_seconds(path: &Path) -> Option<f64> {
-    let bytes = fs::read(path).ok()?;
-    if bytes.len() < 44 || &bytes[0..4] != b"RIFF" || &bytes[8..12] != b"WAVE" {
+    use std::io::{Seek, SeekFrom};
+    const MAX_CHUNKS: usize = 1024;
+    let mut file = fs::File::open(path).ok()?;
+    let total = file.metadata().ok()?.len();
+    if total < 44 {
         return None;
     }
-    let mut pos = 12usize;
+    let mut head = [0u8; 12];
+    file.read_exact(&mut head).ok()?;
+    if &head[0..4] != b"RIFF" || &head[8..12] != b"WAVE" {
+        return None;
+    }
+    let mut pos = 12u64;
     let mut byte_rate: Option<u32> = None;
-    let mut data_bytes: Option<u64> = None;
-    while pos + 8 <= bytes.len() {
-        let id = &bytes[pos..pos + 4];
-        let size = u32::from_le_bytes(bytes[pos + 4..pos + 8].try_into().ok()?) as usize;
-        let body = pos + 8;
-        if id == b"fmt " && body + 16 <= bytes.len() {
-            byte_rate = Some(u32::from_le_bytes(
-                bytes[body + 8..body + 12].try_into().ok()?,
-            ));
-        } else if id == b"data" {
-            // Header belum difinalisasi menulis 0; pakai sisa berkas.
-            data_bytes = Some(if size == 0 {
-                (bytes.len() - body) as u64
-            } else {
-                size as u64
-            });
-            break;
+    for _ in 0..MAX_CHUNKS {
+        if pos + 8 > total {
+            return None;
         }
-        pos = body + size + (size % 2);
+        file.seek(SeekFrom::Start(pos)).ok()?;
+        let mut chunk_head = [0u8; 8];
+        file.read_exact(&mut chunk_head).ok()?;
+        let size = u32::from_le_bytes(chunk_head[4..8].try_into().ok()?) as u64;
+        let body = pos + 8;
+        if &chunk_head[0..4] == b"fmt " {
+            // Hanya 16 byte pertama fmt yang dibutuhkan.
+            if size < 16 || body + 16 > total {
+                return None;
+            }
+            let mut fmt = [0u8; 16];
+            file.read_exact(&mut fmt).ok()?;
+            byte_rate = Some(u32::from_le_bytes(fmt[8..12].try_into().ok()?));
+        } else if &chunk_head[0..4] == b"data" {
+            let available = total.saturating_sub(body);
+            // Header belum difinalisasi menulis 0 (atau ukuran
+            // basi lebih besar dari berkas); pakai sisa berkas.
+            let data_bytes = if size == 0 || size > available {
+                available
+            } else {
+                size
+            };
+            return match byte_rate {
+                Some(rate) if rate > 0 => Some(data_bytes as f64 / rate as f64),
+                _ => None,
+            };
+        }
+        // Chunk berikutnya; ukuran ganjil diberi satu byte pad.
+        // Posisi wajib maju agar berkas korup tidak berputar.
+        let next = body.saturating_add(size).saturating_add(size % 2);
+        if next <= pos {
+            return None;
+        }
+        pos = next;
     }
-    match (byte_rate, data_bytes) {
-        (Some(rate), Some(data)) if rate > 0 => Some(data as f64 / rate as f64),
-        _ => None,
-    }
+    None
 }
 
 /// Durasi rekaman dari header berkasnya, tanpa FFmpeg:
 /// WAV dari chunk data, FLAC dari STREAMINFO, MP3 dari frame
 /// pertama (CBR hasil Kalam akurat), M4A dari mvhd atau jumlah
-/// durasi sampel fragment-nya.
+/// durasi sampel fragment-nya. Semua parser hanya membaca
+/// header dan melompat (seek) melewati data audio.
 pub fn recording_duration_seconds(path: &Path, ext: &str) -> Option<f64> {
     match ext.to_ascii_lowercase().as_str() {
         "wav" => wav_duration_seconds(path),
@@ -1059,8 +1597,11 @@ pub fn recording_duration_seconds(path: &Path, ext: &str) -> Option<f64> {
     }
 }
 
-fn read_head(path: &Path, max: usize) -> Option<Vec<u8>> {
+/// Baca paling banyak `max` byte dari posisi `offset` berkas.
+fn read_at(path: &Path, offset: u64, max: usize) -> Option<Vec<u8>> {
+    use std::io::{Seek, SeekFrom};
     let mut file = fs::File::open(path).ok()?;
+    file.seek(SeekFrom::Start(offset)).ok()?;
     let mut buf = vec![0u8; max];
     let mut filled = 0;
     while filled < max {
@@ -1075,12 +1616,17 @@ fn read_head(path: &Path, max: usize) -> Option<Vec<u8>> {
 }
 
 fn flac_duration_seconds(path: &Path) -> Option<f64> {
-    let head = read_head(path, 42)?;
+    // Hanya 42 byte pertama: penanda fLaC + STREAMINFO.
+    let head = read_at(path, 0, 42)?;
     if head.len() < 42 || &head[0..4] != b"fLaC" {
         return None;
     }
     // Blok metadata pertama wajib STREAMINFO (tipe 0, 34 byte).
     if head[4] & 0x7f != 0 {
+        return None;
+    }
+    let block_len = ((head[5] as usize) << 16) | ((head[6] as usize) << 8) | head[7] as usize;
+    if block_len < 34 {
         return None;
     }
     let info = &head[8..42];
@@ -1098,23 +1644,34 @@ fn flac_duration_seconds(path: &Path) -> Option<f64> {
 }
 
 fn mp3_duration_seconds(path: &Path) -> Option<f64> {
+    // Batas pindai frame pertama sesudah tag ID3; tag ID3 yang
+    // besar dilompati dengan seek, tidak dibaca isinya.
+    const SCAN_LIMIT: usize = 64 * 1024;
     let total = fs::metadata(path).ok()?.len();
-    let head = read_head(path, 64 * 1024)?;
-    let mut pos = 0usize;
-    if head.len() > 10 && &head[0..3] == b"ID3" {
-        let size = ((head[6] as usize & 0x7f) << 21)
-            | ((head[7] as usize & 0x7f) << 14)
-            | ((head[8] as usize & 0x7f) << 7)
-            | (head[9] as usize & 0x7f);
-        pos = 10 + size;
+    let mut audio_start = 0u64;
+    let head10 = read_at(path, 0, 10)?;
+    if head10.len() == 10 && &head10[0..3] == b"ID3" {
+        let size = ((head10[6] as u64 & 0x7f) << 21)
+            | ((head10[7] as u64 & 0x7f) << 14)
+            | ((head10[8] as u64 & 0x7f) << 7)
+            | (head10[9] as u64 & 0x7f);
+        // Bit footer ID3v2.4 menambah 10 byte sesudah tag.
+        let footer = if head10[5] & 0x10 != 0 { 10 } else { 0 };
+        audio_start = 10 + size + footer;
+        if audio_start >= total {
+            return None;
+        }
     }
-    // Cari frame sync MPEG audio pertama.
+    let head = read_at(path, audio_start, SCAN_LIMIT)?;
+    let mut pos = 0usize;
+    // Cari frame sync MPEG audio pertama dalam batas pindai.
     while pos + 4 <= head.len() {
         if head[pos] == 0xff && head[pos + 1] & 0xe0 == 0xe0 {
             let version = (head[pos + 1] >> 3) & 0x03; // 3=MPEG1, 2=MPEG2, 0=MPEG2.5
             let layer = (head[pos + 1] >> 1) & 0x03; // 1=Layer III
             let bitrate_idx = (head[pos + 2] >> 4) & 0x0f;
-            if layer == 1 && bitrate_idx > 0 && bitrate_idx < 15 && version != 1 {
+            let rate_idx = (head[pos + 2] >> 2) & 0x03;
+            if layer == 1 && bitrate_idx > 0 && bitrate_idx < 15 && version != 1 && rate_idx != 3 {
                 const MPEG1_L3: [u32; 15] = [
                     0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320,
                 ];
@@ -1125,8 +1682,9 @@ fn mp3_duration_seconds(path: &Path) -> Option<f64> {
                 } else {
                     MPEG2_L3[bitrate_idx as usize]
                 };
-                if kbps > 0 && total > pos as u64 {
-                    return Some((total - pos as u64) as f64 * 8.0 / (kbps as f64 * 1000.0));
+                let frame_at = audio_start + pos as u64;
+                if kbps > 0 && total > frame_at {
+                    return Some((total - frame_at) as f64 * 8.0 / (kbps as f64 * 1000.0));
                 }
             }
         }
@@ -1135,91 +1693,205 @@ fn mp3_duration_seconds(path: &Path) -> Option<f64> {
     None
 }
 
+/// Satu box MP4/M4A: jenis, awal isi, akhir box (sudah dijepit
+/// ke akhir induk/berkas), dan akhir yang diklaim header.
+struct Mp4Box {
+    kind: [u8; 4],
+    body: u64,
+    end: u64,
+    claimed_end: u64,
+}
+
+/// Baca header box di `pos` saja (8 atau 16 byte), tanpa membaca
+/// isinya. None bila header tidak masuk akal/korup.
+fn read_mp4_box_header(file: &mut fs::File, pos: u64, parent_end: u64) -> Option<Mp4Box> {
+    use std::io::{Seek, SeekFrom};
+    if pos + 8 > parent_end {
+        return None;
+    }
+    file.seek(SeekFrom::Start(pos)).ok()?;
+    let mut head = [0u8; 16];
+    file.read_exact(&mut head[..8]).ok()?;
+    let size32 = u32::from_be_bytes(head[0..4].try_into().ok()?) as u64;
+    let kind: [u8; 4] = head[4..8].try_into().ok()?;
+    let (header_len, size) = if size32 == 1 {
+        // Ukuran 64-bit (largesize) sesudah jenis box.
+        file.read_exact(&mut head[8..16]).ok()?;
+        (16u64, u64::from_be_bytes(head[8..16].try_into().ok()?))
+    } else if size32 == 0 {
+        // Box membentang sampai akhir induk (hanya sah sebagai
+        // box terakhir, mis. mdat rekaman terpotong).
+        (8u64, parent_end - pos)
+    } else {
+        (8u64, size32)
+    };
+    if size < header_len {
+        return None;
+    }
+    let claimed_end = pos.checked_add(size)?;
+    Some(Mp4Box {
+        kind,
+        body: pos + header_len,
+        end: claimed_end.min(parent_end),
+        claimed_end,
+    })
+}
+
+/// Daftar box anak dalam rentang [start, end): hanya header
+/// yang dibaca, isi box dilompati dengan seek. Jumlah box
+/// dibatasi dan posisi wajib maju, jadi berkas korup dengan
+/// ukuran box nol/berputar tidak menggantung parser.
+fn list_mp4_boxes(file: &mut fs::File, start: u64, end: u64, max_boxes: usize) -> Vec<Mp4Box> {
+    let mut out = Vec::new();
+    let mut pos = start;
+    for _ in 0..max_boxes {
+        if pos + 8 > end {
+            break;
+        }
+        let Some(b) = read_mp4_box_header(file, pos, end) else {
+            break;
+        };
+        if b.claimed_end <= pos {
+            break;
+        }
+        let next = b.claimed_end;
+        out.push(b);
+        if next >= end {
+            break;
+        }
+        pos = next;
+    }
+    out
+}
+
+/// Baca isi box kecil (mvhd/mdhd) dengan batas keras; box yang
+/// mengklaim lebih besar dari batas dianggap korup.
+fn read_small_box(file: &mut fs::File, b: &Mp4Box, max: u64) -> Option<Vec<u8>> {
+    use std::io::{Seek, SeekFrom};
+    let len = b.end.checked_sub(b.body)?;
+    if len > max {
+        return None;
+    }
+    file.seek(SeekFrom::Start(b.body)).ok()?;
+    let mut buf = vec![0u8; len as usize];
+    file.read_exact(&mut buf).ok()?;
+    Some(buf)
+}
+
+/// Jumlah durasi sampel dari satu trun, dibaca mengalir per
+/// entri lewat buffer; jumlah entri dibatasi isi box yang
+/// sebenarnya dan batas total pemanggil, jadi sample_count
+/// korup yang raksasa tidak membuat parser berputar lama.
+fn trun_duration_sum(file: &mut fs::File, b: &Mp4Box, budget: &mut u64) -> u64 {
+    use std::io::{BufReader, Seek, SeekFrom};
+    let body_len = b.end.saturating_sub(b.body);
+    if body_len < 8 || *budget == 0 {
+        return 0;
+    }
+    if file.seek(SeekFrom::Start(b.body)).is_err() {
+        return 0;
+    }
+    let mut reader = BufReader::with_capacity(64 * 1024, file);
+    let mut head = [0u8; 8];
+    if reader.read_exact(&mut head).is_err() {
+        return 0;
+    }
+    let flags = ((head[1] as u32) << 16) | ((head[2] as u32) << 8) | head[3] as u32;
+    let sample_count = u32::from_be_bytes(head[4..8].try_into().unwrap()) as u64;
+    let mut skip = 0u64;
+    if flags & 0x000001 != 0 {
+        skip += 4; // data-offset
+    }
+    if flags & 0x000004 != 0 {
+        skip += 4; // first-sample-flags
+    }
+    let has_duration = flags & 0x000100 != 0;
+    let entry_len = (if has_duration { 4 } else { 0 })
+        + (if flags & 0x000200 != 0 { 4 } else { 0 })
+        + (if flags & 0x000400 != 0 { 4 } else { 0 })
+        + (if flags & 0x000800 != 0 { 4 } else { 0 });
+    if !has_duration || entry_len == 0 {
+        return 0;
+    }
+    let entries_fit = body_len.saturating_sub(8 + skip) / entry_len as u64;
+    let entries = sample_count.min(entries_fit).min(*budget);
+    if skip > 0 && reader.seek(SeekFrom::Current(skip as i64)).is_err() {
+        return 0;
+    }
+    let mut total: u64 = 0;
+    let mut entry = [0u8; 16];
+    for _ in 0..entries {
+        if reader.read_exact(&mut entry[..entry_len as usize]).is_err() {
+            break;
+        }
+        total = total.saturating_add(u32::from_be_bytes(entry[0..4].try_into().unwrap()) as u64);
+        *budget -= 1;
+    }
+    total
+}
+
 /// Durasi M4A/MP4: mvhd bila terisi (berkas biasa), selain itu
 /// jumlah durasi sampel di semua trun fragment dibagi timescale
-/// mdhd trek audio (berkas terfragmentasi hasil Kalam).
+/// mdhd trek audio (berkas terfragmentasi hasil Kalam). Hanya
+/// header box dan box kecil yang dibaca; mdat raksasa dilompati
+/// dengan seek, dan semua perulangan dibatasi agar berkas korup
+/// tidak menggantung daftar arsip.
 fn m4a_duration_seconds(path: &Path) -> Option<f64> {
-    let bytes = fs::read(path).ok()?;
-    fn boxes(bytes: &[u8], mut pos: usize, end: usize) -> Vec<(String, usize, usize)> {
-        let mut out = Vec::new();
-        while pos + 8 <= end && pos + 8 <= bytes.len() {
-            let size32 = u32::from_be_bytes(bytes[pos..pos + 4].try_into().unwrap()) as usize;
-            let kind = String::from_utf8_lossy(&bytes[pos + 4..pos + 8]).into_owned();
-            let (header, size) = if size32 == 1 && pos + 16 <= bytes.len() {
-                (
-                    16,
-                    u64::from_be_bytes(bytes[pos + 8..pos + 16].try_into().unwrap()) as usize,
-                )
-            } else if size32 == 0 {
-                (8, end - pos)
-            } else {
-                (8, size32)
-            };
-            if size < header || pos + size > end.max(pos + size) && pos + size > bytes.len() {
-                break;
-            }
-            let body = pos + header;
-            let box_end = (pos + size).min(bytes.len());
-            if body > box_end {
-                break;
-            }
-            out.push((kind, body, box_end));
-            if size == 0 {
-                break;
-            }
-            pos += size;
-        }
-        out
+    // Rekaman terfragmentasi berjam-jam: fragment sekitar satu
+    // detik, jadi box tingkat atasnya puluhan ribu; batas ini
+    // jauh di atasnya tetapi tetap menghentikan berkas korup.
+    const MAX_TOP_BOXES: usize = 200_000;
+    const MAX_CHILD_BOXES: usize = 10_000;
+    // Batas total entri trun yang dijumlahkan (AAC 48 kHz
+    // sekitar 47 frame/detik; 5 juta entri > 24 jam).
+    const MAX_TRUN_ENTRIES: u64 = 5_000_000;
+    let mut file = fs::File::open(path).ok()?;
+    let total = file.metadata().ok()?.len();
+    if total < 8 {
+        return None;
     }
-    fn find<'a>(
-        list: &'a [(String, usize, usize)],
-        kind: &str,
-    ) -> Option<&'a (String, usize, usize)> {
-        list.iter().find(|(k, _, _)| k == kind)
-    }
-    let top = boxes(&bytes, 0, bytes.len());
-    let moov = find(&top, "moov")?;
-    let moov_children = boxes(&bytes, moov.1, moov.2);
-    if let Some(mvhd) = find(&moov_children, "mvhd") {
-        let body = &bytes[mvhd.1..mvhd.2];
-        if !body.is_empty() {
-            let (timescale, duration) = if body[0] == 1 && body.len() >= 32 {
-                (
-                    u32::from_be_bytes(body[20..24].try_into().unwrap()) as u64,
-                    u64::from_be_bytes(body[24..32].try_into().unwrap()),
-                )
-            } else if body.len() >= 20 {
-                (
-                    u32::from_be_bytes(body[12..16].try_into().unwrap()) as u64,
-                    u32::from_be_bytes(body[16..20].try_into().unwrap()) as u64,
-                )
-            } else {
-                (0, 0)
-            };
-            if timescale > 0 && duration > 0 {
-                return Some(duration as f64 / timescale as f64);
+    let top = list_mp4_boxes(&mut file, 0, total, MAX_TOP_BOXES);
+    let moov = top.iter().find(|b| &b.kind == b"moov")?;
+    let moov_children = list_mp4_boxes(&mut file, moov.body, moov.end, MAX_CHILD_BOXES);
+    if let Some(mvhd) = moov_children.iter().find(|b| &b.kind == b"mvhd") {
+        if let Some(body) = read_small_box(&mut file, mvhd, 256) {
+            if !body.is_empty() {
+                let (timescale, duration) = if body[0] == 1 && body.len() >= 32 {
+                    (
+                        u32::from_be_bytes(body[20..24].try_into().ok()?) as u64,
+                        u64::from_be_bytes(body[24..32].try_into().ok()?),
+                    )
+                } else if body.len() >= 20 {
+                    (
+                        u32::from_be_bytes(body[12..16].try_into().ok()?) as u64,
+                        u32::from_be_bytes(body[16..20].try_into().ok()?) as u64,
+                    )
+                } else {
+                    (0, 0)
+                };
+                if timescale > 0 && duration > 0 {
+                    return Some(duration as f64 / timescale as f64);
+                }
             }
         }
     }
     // Terfragmentasi: timescale dari mdhd trek pertama.
     let mut timescale: Option<u64> = None;
-    for (kind, body, end) in &moov_children {
-        if kind != "trak" {
-            continue;
-        }
-        let trak_children = boxes(&bytes, *body, *end);
-        if let Some(mdia) = find(&trak_children, "mdia") {
-            let mdia_children = boxes(&bytes, mdia.1, mdia.2);
-            if let Some(mdhd) = find(&mdia_children, "mdhd") {
-                let b = &bytes[mdhd.1..mdhd.2];
-                if !b.is_empty() {
-                    timescale = if b[0] == 1 && b.len() >= 24 {
-                        Some(u32::from_be_bytes(b[20..24].try_into().unwrap()) as u64)
-                    } else if b.len() >= 16 {
-                        Some(u32::from_be_bytes(b[12..16].try_into().unwrap()) as u64)
-                    } else {
-                        None
-                    };
+    for trak in moov_children.iter().filter(|b| &b.kind == b"trak") {
+        let trak_children = list_mp4_boxes(&mut file, trak.body, trak.end, MAX_CHILD_BOXES);
+        if let Some(mdia) = trak_children.iter().find(|b| &b.kind == b"mdia") {
+            let mdia_children = list_mp4_boxes(&mut file, mdia.body, mdia.end, MAX_CHILD_BOXES);
+            if let Some(mdhd) = mdia_children.iter().find(|b| &b.kind == b"mdhd") {
+                if let Some(body) = read_small_box(&mut file, mdhd, 256) {
+                    if !body.is_empty() {
+                        timescale = if body[0] == 1 && body.len() >= 24 {
+                            Some(u32::from_be_bytes(body[20..24].try_into().ok()?) as u64)
+                        } else if body.len() >= 16 {
+                            Some(u32::from_be_bytes(body[12..16].try_into().ok()?) as u64)
+                        } else {
+                            None
+                        };
+                    }
                 }
             }
         }
@@ -1228,44 +1900,22 @@ fn m4a_duration_seconds(path: &Path) -> Option<f64> {
         }
     }
     let timescale = timescale.filter(|t| *t > 0)?;
+    let mut budget = MAX_TRUN_ENTRIES;
     let mut total_samples: u64 = 0;
-    for (kind, body, end) in &top {
-        if kind != "moof" {
-            continue;
+    for moof in top.iter().filter(|b| &b.kind == b"moof") {
+        if budget == 0 {
+            break;
         }
-        for (traf_kind, traf_body, traf_end) in boxes(&bytes, *body, *end) {
-            if traf_kind != "traf" {
-                continue;
-            }
-            for (trun_kind, trun_body, trun_end) in boxes(&bytes, traf_body, traf_end) {
-                if trun_kind != "trun" || trun_end - trun_body < 8 {
-                    continue;
-                }
-                let b = &bytes[trun_body..trun_end];
-                let flags = ((b[1] as u32) << 16) | ((b[2] as u32) << 8) | b[3] as u32;
-                let sample_count = u32::from_be_bytes(b[4..8].try_into().unwrap()) as usize;
-                let mut at = 8usize;
-                if flags & 0x000001 != 0 {
-                    at += 4; // data-offset
-                }
-                if flags & 0x000004 != 0 {
-                    at += 4; // first-sample-flags
-                }
-                let has_duration = flags & 0x000100 != 0;
-                let entry = (if has_duration { 4 } else { 0 })
-                    + (if flags & 0x000200 != 0 { 4 } else { 0 })
-                    + (if flags & 0x000400 != 0 { 4 } else { 0 })
-                    + (if flags & 0x000800 != 0 { 4 } else { 0 });
-                if !has_duration || entry == 0 {
-                    continue;
-                }
-                for i in 0..sample_count {
-                    let off = at + i * entry;
-                    if off + 4 <= b.len() {
-                        total_samples +=
-                            u32::from_be_bytes(b[off..off + 4].try_into().unwrap()) as u64;
-                    }
-                }
+        for traf in list_mp4_boxes(&mut file, moof.body, moof.end, MAX_CHILD_BOXES)
+            .iter()
+            .filter(|b| &b.kind == b"traf")
+        {
+            for trun in list_mp4_boxes(&mut file, traf.body, traf.end, MAX_CHILD_BOXES)
+                .iter()
+                .filter(|b| &b.kind == b"trun")
+            {
+                total_samples =
+                    total_samples.saturating_add(trun_duration_sum(&mut file, trun, &mut budget));
             }
         }
     }
@@ -1512,6 +2162,407 @@ mod tests {
         }
         let list = list_recordings(&dir);
         assert_eq!(list.len(), 4);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn keputusan_ruang_disk_jujur() {
+        // Terlalu sempit: ditolak sebelum mulai.
+        let err =
+            disk_space_verdict(Some(10 * 1024 * 1024), RecordingFormat::M4a, 48000, 2).unwrap_err();
+        assert!(err.contains("Ruang disk"), "{err}");
+        assert!(err.contains("tidak dimulai"), "{err}");
+        // Cukup memulai tetapi tidak sampai sejam WAV: peringatan.
+        let warning = disk_space_verdict(Some(100 * 1024 * 1024), RecordingFormat::Wav, 48000, 2)
+            .unwrap()
+            .expect("peringatan disk menipis");
+        assert!(warning.contains("menit"), "{warning}");
+        // Lega untuk M4A sejam: tanpa peringatan.
+        assert!(
+            disk_space_verdict(Some(500 * 1024 * 1024), RecordingFormat::M4a, 48000, 2)
+                .unwrap()
+                .is_none()
+        );
+        // Tidak diketahui: tidak mengarang, tidak memblokir.
+        assert!(disk_space_verdict(None, RecordingFormat::Wav, 48000, 2)
+            .unwrap()
+            .is_none());
+    }
+
+    #[test]
+    fn ruang_bebas_disk_terbaca() {
+        let dir = temp_dir("disk-bebas");
+        let free = disk_free_bytes(&dir).expect("ruang bebas folder uji terbaca");
+        assert!(free > 0);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn parse_df_kolom_tersedia() {
+        let text = "Filesystem     1024-blocks    Used Available Capacity Mounted on\n/dev/sda1        100000000 40000000  60000000      40% /home/user/My Disk\n";
+        assert_eq!(parse_df_available_bytes(text), Some(60_000_000 * 1024));
+        assert_eq!(parse_df_available_bytes("bukan df"), None);
+    }
+
+    #[test]
+    fn durasi_arsip_berkas_besar_sparse_header_saja() {
+        use std::io::{Seek, SeekFrom};
+        let dir = temp_dir("sparse");
+
+        // WAV sparse 200 MB: durasi dari header, isi tidak dibaca.
+        let wav = dir.join("besar.wav");
+        {
+            let mut w = WavWriter16::create(&wav, 48000, 2).unwrap();
+            w.write_f32(&vec![0.1f32; 48000 * 2]).unwrap();
+            w.finalize().unwrap();
+            let f = fs::OpenOptions::new().write(true).open(&wav).unwrap();
+            f.set_len(200 * 1024 * 1024).unwrap();
+        }
+        // Header menyebut 1 detik walau berkasnya 200 MB.
+        let d = wav_duration_seconds(&wav).unwrap();
+        assert!((d - 1.0).abs() < 0.01, "{d}");
+
+        // FLAC sparse: STREAMINFO saja yang dibaca.
+        let flac = dir.join("besar.flac");
+        {
+            let mut head = vec![0u8; 42];
+            head[0..4].copy_from_slice(b"fLaC");
+            head[4] = 0x80; // blok terakhir, tipe STREAMINFO
+            head[7] = 34;
+            let rate = 48000u32;
+            let total = 48000u64 * 3600;
+            head[18] = (rate >> 12) as u8;
+            head[19] = (rate >> 4) as u8;
+            head[20] = ((rate & 0xf) << 4) as u8;
+            head[21] = ((total >> 32) & 0xf) as u8;
+            head[22] = (total >> 24) as u8;
+            head[23] = (total >> 16) as u8;
+            head[24] = (total >> 8) as u8;
+            head[25] = total as u8;
+            fs::write(&flac, &head).unwrap();
+            let f = fs::OpenOptions::new().write(true).open(&flac).unwrap();
+            f.set_len(100 * 1024 * 1024).unwrap();
+        }
+        let d = recording_duration_seconds(&flac, "flac").unwrap();
+        assert!((d - 3600.0).abs() < 0.01, "{d}");
+
+        // MP3 dengan tag ID3 200 KB dilompati seek, frame sparse.
+        let mp3 = dir.join("tag-besar.mp3");
+        {
+            let tag_size = 200_000u64;
+            let mut f = fs::File::create(&mp3).unwrap();
+            let mut id3 = [0u8; 10];
+            id3[0..3].copy_from_slice(b"ID3");
+            id3[3] = 3;
+            id3[6] = ((tag_size >> 21) & 0x7f) as u8;
+            id3[7] = ((tag_size >> 14) & 0x7f) as u8;
+            id3[8] = ((tag_size >> 7) & 0x7f) as u8;
+            id3[9] = (tag_size & 0x7f) as u8;
+            f.write_all(&id3).unwrap();
+            f.seek(SeekFrom::Start(10 + tag_size)).unwrap();
+            // Frame MPEG1 Layer III 128 kbps.
+            f.write_all(&[0xff, 0xfb, 0x90, 0x00]).unwrap();
+            f.set_len(10 + tag_size + 128_000).unwrap();
+        }
+        let d = recording_duration_seconds(&mp3, "mp3").unwrap();
+        assert!((d - 8.0).abs() < 0.01, "{d}");
+
+        // M4A: mdat raksasa sparse dilompati seek ke moov/mvhd.
+        let m4a = dir.join("besar.m4a");
+        {
+            fn mp4_box(kind: &[u8; 4], body: &[u8]) -> Vec<u8> {
+                let mut out = Vec::new();
+                out.extend_from_slice(&((8 + body.len()) as u32).to_be_bytes());
+                out.extend_from_slice(kind);
+                out.extend_from_slice(body);
+                out
+            }
+            let mut mvhd = vec![0u8; 100];
+            mvhd[12..16].copy_from_slice(&1000u32.to_be_bytes()); // timescale
+            mvhd[16..20].copy_from_slice(&3_600_000u32.to_be_bytes()); // 1 jam
+            let moov = mp4_box(b"moov", &mp4_box(b"mvhd", &mvhd));
+            let ftyp = mp4_box(b"ftyp", b"M4A \0\0\0\0M4A ");
+            let mut f = fs::File::create(&m4a).unwrap();
+            f.write_all(&ftyp).unwrap();
+            // mdat largesize 100 MB, isinya sparse.
+            let mdat_size = 100u64 * 1024 * 1024;
+            f.write_all(&1u32.to_be_bytes()).unwrap();
+            f.write_all(b"mdat").unwrap();
+            f.write_all(&mdat_size.to_be_bytes()).unwrap();
+            f.seek(SeekFrom::Start(ftyp.len() as u64 + mdat_size))
+                .unwrap();
+            f.write_all(&moov).unwrap();
+        }
+        let d = recording_duration_seconds(&m4a, "m4a").unwrap();
+        assert!((d - 3600.0).abs() < 0.01, "{d}");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn parser_m4a_korup_tidak_menggantung() {
+        let dir = temp_dir("m4a-korup");
+        fn mp4_box(kind: &[u8; 4], body: &[u8]) -> Vec<u8> {
+            let mut out = Vec::new();
+            out.extend_from_slice(&((8 + body.len()) as u32).to_be_bytes());
+            out.extend_from_slice(kind);
+            out.extend_from_slice(body);
+            out
+        }
+        // Ukuran box lebih kecil dari headernya.
+        let p1 = dir.join("kecil.m4a");
+        fs::write(&p1, [0, 0, 0, 4, b'm', b'o', b'o', b'v']).unwrap();
+        assert_eq!(recording_duration_seconds(&p1, "m4a"), None);
+        // Ukuran box raksasa melampaui berkas.
+        let p2 = dir.join("raksasa.m4a");
+        let mut bytes = Vec::new();
+        bytes.extend_from_slice(&u32::MAX.to_be_bytes());
+        bytes.extend_from_slice(b"moov");
+        bytes.extend_from_slice(&[0u8; 32]);
+        fs::write(&p2, &bytes).unwrap();
+        assert_eq!(recording_duration_seconds(&p2, "m4a"), None);
+        // trun dengan sample_count raksasa tetapi box kecil:
+        // hanya entri yang muat dijumlahkan, parser berhenti.
+        let mut mdhd = vec![0u8; 32];
+        mdhd[12..16].copy_from_slice(&48000u32.to_be_bytes());
+        let moov = mp4_box(
+            b"moov",
+            &mp4_box(b"trak", &mp4_box(b"mdia", &mp4_box(b"mdhd", &mdhd))),
+        );
+        let mut trun = vec![0u8; 8 + 4 * 4];
+        trun[2] = 0x01; // flags: sample-duration-present (0x000100)
+        trun[4..8].copy_from_slice(&u32::MAX.to_be_bytes());
+        for i in 0..4 {
+            trun[8 + i * 4..12 + i * 4].copy_from_slice(&48000u32.to_be_bytes());
+        }
+        let moof = mp4_box(b"moof", &mp4_box(b"traf", &mp4_box(b"trun", &trun)));
+        let p3 = dir.join("trun-korup.m4a");
+        fs::write(&p3, [moov, moof].concat()).unwrap();
+        // 4 entri x 48000 / timescale 48000 = 4 detik.
+        let d = recording_duration_seconds(&p3, "m4a").unwrap();
+        assert!((d - 4.0).abs() < 0.01, "{d}");
+        // WAV dengan chunk berukuran nol berulang: dibatasi.
+        let p4 = dir.join("chunk-nol.wav");
+        let mut wav = Vec::new();
+        wav.extend_from_slice(b"RIFF");
+        wav.extend_from_slice(&0u32.to_le_bytes());
+        wav.extend_from_slice(b"WAVE");
+        for _ in 0..5000 {
+            wav.extend_from_slice(b"junk");
+            wav.extend_from_slice(&0u32.to_le_bytes());
+        }
+        fs::write(&p4, &wav).unwrap();
+        assert_eq!(wav_duration_seconds(&p4), None);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn penanda_sesi_tersimpan_sejak_mulai_dan_saat_berhenti() {
+        let dir = temp_dir("penanda-sesi");
+        let mut rec = start_recording_file(
+            &dir,
+            false,
+            RecordingFormat::Wav,
+            None,
+            "Kajian Penanda",
+            "Ust. Contoh",
+            48000,
+            1,
+        )
+        .unwrap();
+        // Penanda ada sejak awal dengan tanggal lokal hari ini.
+        let meta = editor::read_meta(&rec.path);
+        assert_eq!(meta.title, "Kajian Penanda");
+        assert_eq!(meta.speaker, "Ust. Contoh");
+        assert_eq!(
+            meta.date,
+            chrono::Local::now().format("%Y-%m-%d").to_string()
+        );
+        rec.writer.write_f32(&vec![0.1f32; 48000]).unwrap();
+        // Penanda bab operator selama rekaman tidak ditimpa
+        // pembaruan penanda sesi saat berhenti.
+        editor::save_meta(
+            &dir,
+            &rec.file_name.clone(),
+            &editor::RecordingMeta {
+                title: "Kajian Penanda".to_string(),
+                speaker: "Ust. Contoh".to_string(),
+                date: meta.date.clone(),
+                chapters: vec![editor::ChapterMark {
+                    seconds: 0.5,
+                    label: "Pembuka".to_string(),
+                }],
+                duration_seconds: 0.0,
+            },
+        )
+        .unwrap();
+        let summary = finalize_recording(rec, 0).unwrap();
+        assert!(summary.warning.is_none(), "{:?}", summary.warning);
+        let meta = editor::read_meta(&dir.join(&summary.file_name));
+        assert!((meta.duration_seconds - 1.0).abs() < 0.01);
+        assert_eq!(meta.chapters.len(), 1);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    fn fake_ffmpeg_script(dir: &Path, name: &str, body: &str) -> PathBuf {
+        use std::os::unix::fs::PermissionsExt;
+        let path = dir.join(name);
+        fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+        path
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn ffmpeg_mati_saat_mulai_ditolak_dan_tidak_meninggalkan_berkas() {
+        let dir = temp_dir("ffmpeg-mati-mulai");
+        let err = start_recording_file(
+            &dir,
+            false,
+            RecordingFormat::Mp3,
+            Some(Path::new("/bin/false")),
+            "Kajian",
+            "Ust. X",
+            48000,
+            2,
+        )
+        .err()
+        .unwrap();
+        assert!(err.contains("berhenti di tengah"), "{err}");
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 0);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn kegagalan_rekaman_membersihkan_keadaan_dan_bisa_mulai_lagi() {
+        let dir = temp_dir("gagal-bersih");
+        let status = Arc::new(Mutex::new(EngineStatus::default()));
+        // Rekaman yang encodernya mati di tengah jalan.
+        let mut rec = start_recording_file(
+            &dir,
+            false,
+            RecordingFormat::Wav,
+            None,
+            "Kajian Gagal",
+            "Ust. X",
+            48000,
+            1,
+        )
+        .unwrap();
+        let script = fake_ffmpeg_script(
+            &dir,
+            "ffmpeg-mati-tengah",
+            "sleep 0.3; echo 'disk penuh pura-pura' >&2; exit 3",
+        );
+        rec.writer = RecordingWriter::Ffmpeg(
+            FfmpegWriter::spawn(
+                &script,
+                RecordingFormat::Mp3,
+                &dir.join("parsial.mp3"),
+                48000,
+                1,
+                "Kajian Gagal",
+                "Ust. X",
+            )
+            .unwrap(),
+        );
+        let mut recording = Some(rec);
+        std::thread::sleep(Duration::from_millis(600));
+        let health = recording
+            .as_mut()
+            .unwrap()
+            .writer
+            .check_health()
+            .unwrap_err();
+        assert!(health.contains("berhenti di tengah"), "{health}");
+        // Penulisan berikutnya juga galat jujur, bukan Ok diam-diam.
+        assert!(recording
+            .as_mut()
+            .unwrap()
+            .writer
+            .write_f32(&[0.1, 0.2])
+            .is_err());
+        let message = fail_active_recording(&mut recording, &status, 0, health);
+        assert!(message.contains("berhenti di tengah"), "{message}");
+        assert!(recording.is_none(), "keadaan harus bersih");
+        {
+            let s = status.lock().unwrap();
+            assert!(s.recording.is_none(), "UI harus terbuka kuncinya");
+            assert!(s.recording_error.is_some());
+            assert!(s.error.is_some());
+        }
+        // Bisa mulai lagi sesudah kegagalan.
+        let rec2 = start_recording_file(
+            &dir,
+            false,
+            RecordingFormat::Wav,
+            None,
+            "Kajian Berikutnya",
+            "Ust. X",
+            48000,
+            1,
+        )
+        .unwrap();
+        recording = Some(rec2);
+        let summary = stop_active_recording(&mut recording, &status, 0).unwrap();
+        assert!(summary.file_name.ends_with(".wav"));
+        assert!(recording.is_none());
+        assert!(status.lock().unwrap().recording.is_none());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn stop_gagal_tetap_membersihkan_keadaan() {
+        let dir = temp_dir("stop-gagal");
+        let status = Arc::new(Mutex::new(EngineStatus::default()));
+        let mut rec = start_recording_file(
+            &dir,
+            false,
+            RecordingFormat::Wav,
+            None,
+            "Kajian Stop",
+            "Ust. X",
+            48000,
+            1,
+        )
+        .unwrap();
+        let script = fake_ffmpeg_script(&dir, "ffmpeg-stop-gagal", "sleep 0.3; exit 5");
+        rec.writer = RecordingWriter::Ffmpeg(
+            FfmpegWriter::spawn(
+                &script,
+                RecordingFormat::Mp3,
+                &dir.join("parsial2.mp3"),
+                48000,
+                1,
+                "Kajian Stop",
+                "Ust. X",
+            )
+            .unwrap(),
+        );
+        let mut recording = Some(rec);
+        std::thread::sleep(Duration::from_millis(600));
+        let err = stop_active_recording(&mut recording, &status, 0).unwrap_err();
+        assert!(!err.is_empty());
+        assert!(recording.is_none(), "stop gagal tetap membersihkan");
+        let s = status.lock().unwrap();
+        assert!(s.recording.is_none());
+        assert!(s.recording_error.is_some());
+        drop(s);
+        // Dan rekaman berikutnya bisa dimulai.
+        assert!(start_recording_file(
+            &dir,
+            false,
+            RecordingFormat::Wav,
+            None,
+            "Kajian Lagi",
+            "Ust. X",
+            48000,
+            1,
+        )
+        .is_ok());
         let _ = fs::remove_dir_all(&dir);
     }
 

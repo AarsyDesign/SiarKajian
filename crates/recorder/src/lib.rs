@@ -1,13 +1,17 @@
-//! recorder tahap 0: penulis WAV PCM 16-bit untuk rekaman lokal.
+//! recorder: penulis WAV PCM 16-bit untuk rekaman lokal.
 //!
-//! File ditulis bertahap selama capture berjalan; header RIFF
-//! ditulis di awal dengan ukuran sementara, lalu diperbaiki saat
-//! `finalize`. Sampel f32 dijepit ke rentang -1.0..=1.0 sebelum
-//! diubah ke i16, jadi suara yang clipping tidak meluap membalik
-//! tanda.
+//! File ditulis bertahap selama capture berjalan. Header RIFF
+//! ditulis di awal, lalu diperbarui berkala (sekitar tiap detik
+//! audio) dan saat `finalize`, jadi berkas tetap bisa diputar
+//! sampai titik sinkron terakhir walau aplikasi tertutup mendadak
+//! di tengah kajian. Sampel f32 dijepit ke rentang -1.0..=1.0
+//! sebelum diubah ke i16, jadi suara yang clipping tidak meluap
+//! membalik tanda.
 //!
-//! Belum ada di tahap ini: FLAC/MP3, nama file otomatis, metadata
-//! sesi, tahan sleep, peringatan disk. Itu tahap 1.
+//! Kegagalan tulis (mis. disk penuh) dilaporkan pada panggilan
+//! tulis itu juga: buffer di-flush tiap panggilan, bukan ditahan
+//! sampai finalisasi, dan header dicoba diperbaiki sebelum galat
+//! dikembalikan agar audio yang sudah tertulis tetap terbaca.
 
 use std::fs::File;
 use std::io::{self, BufWriter, Seek, SeekFrom, Write};
@@ -18,6 +22,8 @@ pub struct WavWriter16 {
     sample_rate: u32,
     channels: u16,
     frames_written: u64,
+    /// Frame sejak header terakhir disinkronkan ke berkas.
+    frames_since_header_sync: u64,
     finalized: bool,
 }
 
@@ -32,17 +38,26 @@ impl WavWriter16 {
         let file = File::create(path)?;
         let mut writer = BufWriter::new(file);
         writer.write_all(&wav_header(sample_rate, channels, 0))?;
+        // Flush sekarang agar folder/disk yang tidak bisa ditulis
+        // ketahuan saat mulai, bukan belakangan.
+        writer.flush()?;
         Ok(Self {
             writer,
             sample_rate,
             channels,
             frames_written: 0,
+            frames_since_header_sync: 0,
             finalized: false,
         })
     }
 
     /// Tulis sampel f32 interleaved. Panjang harus kelipatan kanal;
     /// sisa yang tidak genap diabaikan agar frame tidak pernah pecah.
+    ///
+    /// Buffer di-flush ke sistem operasi pada tiap panggilan dan
+    /// header disinkronkan sekitar tiap detik audio, jadi galat
+    /// disk penuh muncul di sini dan berkas di disk selalu valid
+    /// sampai sinkron terakhir.
     pub fn write_f32(&mut self, samples: &[f32]) -> io::Result<u64> {
         let channels = self.channels as usize;
         let frames = samples.len() / channels;
@@ -52,8 +67,22 @@ impl WavWriter16 {
             let v = (clamped * i16::MAX as f32).round() as i16;
             buf.extend_from_slice(&v.to_le_bytes());
         }
-        self.writer.write_all(&buf)?;
+        if let Err(e) = self
+            .writer
+            .write_all(&buf)
+            .and_then(|()| self.writer.flush())
+        {
+            // Coba perbaiki header untuk audio yang sudah sampai
+            // di disk sebelum melaporkan kegagalan; kegagalan
+            // perbaikan itu sendiri tidak menutupi galat aslinya.
+            let _ = self.sync_header();
+            return Err(e);
+        }
         self.frames_written += frames as u64;
+        self.frames_since_header_sync += frames as u64;
+        if self.frames_since_header_sync >= self.sample_rate as u64 {
+            self.sync_header()?;
+        }
         Ok(frames as u64)
     }
 
@@ -65,27 +94,48 @@ impl WavWriter16 {
         self.frames_written as f64 / self.sample_rate as f64
     }
 
-    /// Perbaiki ukuran di header dan flush. Setelah ini file WAV
-    /// valid dan bisa diputar utuh.
-    pub fn finalize(mut self) -> io::Result<u64> {
+    /// Tulis ulang header dengan ukuran data saat ini, flush, dan
+    /// minta sistem operasi menyimpannya ke disk (`sync_data`),
+    /// lalu kembali ke ujung berkas untuk penulisan berikutnya.
+    /// Sesudah ini berkas valid dan bisa diputar sampai frame
+    /// terakhir yang tertulis, walau proses mati sesudahnya.
+    pub fn sync_header(&mut self) -> io::Result<()> {
         let data_bytes = self.frames_written * self.channels as u64 * 2;
         self.writer.flush()?;
         let file = self.writer.get_mut();
         file.seek(SeekFrom::Start(0))?;
         file.write_all(&wav_header(self.sample_rate, self.channels, data_bytes))?;
         file.flush()?;
+        file.sync_data()?;
+        file.seek(SeekFrom::End(0))?;
+        self.frames_since_header_sync = 0;
+        Ok(())
+    }
+
+    /// Perbaiki ukuran di header dan flush. Setelah ini file WAV
+    /// valid dan bisa diputar utuh. Bila flush data gagal (mis.
+    /// disk penuh), header tetap dicoba diperbaiki untuk bagian
+    /// yang sudah tertulis, lalu galat aslinya dikembalikan.
+    pub fn finalize(mut self) -> io::Result<u64> {
+        let flush_result = self.writer.flush();
+        let header_result = self.sync_header();
         self.finalized = true;
+        flush_result?;
+        header_result?;
         Ok(self.frames_written)
     }
 }
 
 impl Drop for WavWriter16 {
     fn drop(&mut self) {
-        // Tanpa finalize ukuran header tetap 0 dan file terlihat
-        // kosong di pemutar. Itu disengaja terlihat gagal daripada
-        // terlihat berhasil padahal terpotong; pemanggil wajib
-        // finalize pada penghentian normal.
-        let _ = self.writer.flush();
+        // Penghentian tidak normal (galat di tengah, panic, lupa
+        // finalize): perbaiki header sebisa mungkin agar audio
+        // yang sudah tertulis tetap bisa diputar, bukan terlihat
+        // kosong. Kegagalan di sini tidak bisa dilaporkan lagi;
+        // jalur normal wajib finalize dan menerima galatnya.
+        if !self.finalized {
+            let _ = self.sync_header();
+        }
     }
 }
 
@@ -117,6 +167,12 @@ mod tests {
 
     fn temp_path(name: &str) -> std::path::PathBuf {
         std::env::temp_dir().join(format!("siarkajian-test-{}-{name}", std::process::id()))
+    }
+
+    fn data_size_of(path: &Path) -> u32 {
+        let mut head = [0u8; 44];
+        File::open(path).unwrap().read_exact(&mut head).unwrap();
+        u32::from_le_bytes(head[40..44].try_into().unwrap())
     }
 
     #[test]
@@ -157,5 +213,51 @@ mod tests {
         assert_eq!(frames, 1);
         w.finalize().unwrap();
         std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn header_disinkron_berkala_tanpa_finalize() {
+        let path = temp_path("berkala.wav");
+        let mut w = WavWriter16::create(&path, 48000, 1).unwrap();
+        // Di bawah satu detik: header belum wajib bergerak.
+        w.write_f32(&vec![0.1f32; 24000]).unwrap();
+        // Lewat satu detik audio: header di disk harus sudah
+        // menyebut data yang tertulis, tanpa finalize, agar
+        // crash sesudah ini tidak menghilangkan rekaman.
+        w.write_f32(&vec![0.1f32; 48000]).unwrap();
+        assert_eq!(data_size_of(&path), 72000 * 2);
+        // Penulisan sesudah sinkron header tetap menyambung di
+        // ujung berkas, bukan menimpa data.
+        w.write_f32(&vec![0.2f32; 48000]).unwrap();
+        assert_eq!(data_size_of(&path), 120000 * 2);
+        assert_eq!(std::fs::metadata(&path).unwrap().len(), 44 + 120000 * 2);
+        w.finalize().unwrap();
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn drop_tanpa_finalize_tetap_memperbaiki_header() {
+        let path = temp_path("drop.wav");
+        {
+            let mut w = WavWriter16::create(&path, 48000, 2).unwrap();
+            w.write_f32(&vec![0.1f32; 4800 * 2]).unwrap();
+            // Tanpa finalize: seolah aplikasi tertutup mendadak.
+        }
+        assert_eq!(data_size_of(&path), 4800 * 2 * 2);
+        std::fs::remove_file(path).ok();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn disk_penuh_ketahuan_saat_tulis_bukan_finalize() {
+        // /dev/full selalu gagal ENOSPC saat flush. Galat harus
+        // muncul di create/write, bukan ditelan sampai finalize.
+        let created = WavWriter16::create("/dev/full", 48000, 1);
+        match created {
+            Err(_) => {}
+            Ok(mut w) => {
+                assert!(w.write_f32(&vec![0.1f32; 48000]).is_err());
+            }
+        }
     }
 }

@@ -666,27 +666,41 @@ fn save_destination(
 /// supaya label Dilewati tidak tampil saat tujuan masih live.
 /// Menyalakan tidak memulai siaran sendiri; tujuan ikut menyala
 /// saat siaran dimulai, sama seperti pilihan di formulir.
+///
+/// Async + spawn_blocking: menghentikan cabang yang sedang
+/// connecting bisa menunggu worker selesai, dan itu tidak boleh
+/// membekukan UI.
 #[tauri::command]
-fn set_destination_enabled(
-    state: State<'_, AppState>,
+async fn set_destination_enabled(
+    app: AppHandle,
     id: String,
     enabled: bool,
 ) -> Result<SettingsView, String> {
-    state
-        .broadcast
-        .store
-        .set_destination_enabled(&id, enabled)?;
-    if !enabled {
-        state.broadcast.stop(&id);
-    }
-    Ok(settings_view(&state))
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        state
+            .broadcast
+            .store
+            .set_destination_enabled(&id, enabled)?;
+        if !enabled {
+            state.broadcast.stop(&id);
+        }
+        Ok(settings_view(&state))
+    })
+    .await
+    .map_err(|e| format!("saklar tujuan gagal dijalankan: {e}"))?
 }
 
 #[tauri::command]
-fn delete_destination(state: State<'_, AppState>, id: String) -> Result<SettingsView, String> {
-    state.broadcast.stop(&id);
-    state.broadcast.store.delete_destination(&id)?;
-    Ok(settings_view(&state))
+async fn delete_destination(app: AppHandle, id: String) -> Result<SettingsView, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        state.broadcast.stop(&id);
+        state.broadcast.store.delete_destination(&id)?;
+        Ok(settings_view(&state))
+    })
+    .await
+    .map_err(|e| format!("penghapusan tujuan gagal dijalankan: {e}"))?
 }
 
 fn capture_format(state: &AppState) -> Result<(u32, u16), String> {
@@ -717,10 +731,18 @@ fn start_destination(
     Ok(settings_view(&state))
 }
 
+/// Berhenti tujuan. Async + spawn_blocking supaya menunggu worker
+/// yang sedang connecting selesai tidak membekukan UI; invoke di
+/// UI tetap promise biasa.
 #[tauri::command]
-fn stop_destination(state: State<'_, AppState>, id: String) -> SettingsView {
-    state.broadcast.stop(&id);
-    settings_view(&state)
+async fn stop_destination(app: AppHandle, id: String) -> Result<SettingsView, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        state.broadcast.stop(&id);
+        settings_view(&state)
+    })
+    .await
+    .map_err(|e| format!("penghentian tujuan gagal dijalankan: {e}"))
 }
 
 #[tauri::command]
@@ -826,7 +848,7 @@ async fn transcript_download(
     })
     .await;
     state.transcript_busy.store(false, Ordering::SeqCst);
-    result.map_err(|e| format!("unduhan transkrip gagal dijalankan: {e}"))?
+    result.map_err(|e| format!("pemasangan model gagal dijalankan: {e}"))?
 }
 
 #[tauri::command]
@@ -913,6 +935,94 @@ async fn check_for_update() -> Result<UpdateCheck, String> {
         .map_err(|e| format!("pemeriksaan update gagal dijalankan: {e}"))
 }
 
+// ------------------------------------------------------------ tautan keluar
+//
+// window.open di dalam WebView Tauri tidak membuka browser sistem,
+// dan plugin opener tidak terpasang. Perintah ini membuka alamat
+// yang memang dipakai UI (repo/rilis/panduan kontribusi dan unduhan
+// update dari manifest GitHub) di browser bawaan operator. Daftar
+// host dibatasi supaya perintah ini tidak jadi pembuka alamat
+// sembarangan.
+
+fn validate_external_url(url: &str) -> Result<(), String> {
+    let rest = url
+        .strip_prefix("https://")
+        .ok_or_else(|| "tautan harus berawalan https://".to_string())?;
+    if url.chars().any(|c| {
+        c.is_whitespace() || c.is_control() || matches!(c, '"' | '\'' | '`' | '<' | '>' | '\\')
+    }) {
+        return Err("tautan mengandung karakter yang tidak diizinkan".to_string());
+    }
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    if authority.contains('@') {
+        return Err("tautan tidak boleh mengandung kredensial".to_string());
+    }
+    let host = authority.split(':').next().unwrap_or("");
+    match host {
+        "github.com" => {
+            let path = rest.strip_prefix(authority).unwrap_or("");
+            if path == "/AarsyDesign/kalam" || path.starts_with("/AarsyDesign/kalam/") {
+                Ok(())
+            } else {
+                Err("tautan GitHub di luar repo Kalam tidak dibuka".to_string())
+            }
+        }
+        // Alamat aset rilis hasil pengalihan unduhan GitHub.
+        "objects.githubusercontent.com" | "release-assets.githubusercontent.com" => Ok(()),
+        _ => Err(format!("host tautan tidak diizinkan: {host}")),
+    }
+}
+
+#[tauri::command]
+fn open_external_url(url: String) -> Result<(), String> {
+    validate_external_url(&url)?;
+    #[cfg(windows)]
+    let spawned = {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        std::process::Command::new("rundll32")
+            .args(["url.dll,FileProtocolHandler", &url])
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn()
+    };
+    #[cfg(target_os = "macos")]
+    let spawned = std::process::Command::new("open").arg(&url).spawn();
+    #[cfg(not(any(windows, target_os = "macos")))]
+    let spawned = std::process::Command::new("xdg-open").arg(&url).spawn();
+    spawned
+        .map(|_| ())
+        .map_err(|e| format!("browser gagal dibuka: {e}"))
+}
+
+#[cfg(test)]
+mod external_url_tests {
+    use super::validate_external_url;
+
+    #[test]
+    fn only_kalam_github_links_open() {
+        assert!(validate_external_url("https://github.com/AarsyDesign/kalam").is_ok());
+        assert!(
+            validate_external_url("https://github.com/AarsyDesign/kalam/releases/latest").is_ok()
+        );
+        assert!(validate_external_url(
+            "https://github.com/AarsyDesign/kalam/releases/download/v0.3.1/Kalam-setup.exe"
+        )
+        .is_ok());
+        assert!(validate_external_url(
+            "https://release-assets.githubusercontent.com/github-production-release-asset/1/2"
+        )
+        .is_ok());
+        assert!(validate_external_url("https://github.com/orang/lain").is_err());
+        assert!(
+            validate_external_url("https://github.com.evil.example/AarsyDesign/kalam").is_err()
+        );
+        assert!(validate_external_url("http://github.com/AarsyDesign/kalam").is_err());
+        assert!(validate_external_url("https://user@github.com/AarsyDesign/kalam").is_err());
+        assert!(validate_external_url("https://github.com/AarsyDesign/kalam \" & calc").is_err());
+        assert!(validate_external_url("file:///C:/Windows/System32/calc.exe").is_err());
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -963,7 +1073,8 @@ pub fn run() {
             transcript_save_note,
             transcript_export_txt,
             transcript_run,
-            check_for_update
+            check_for_update,
+            open_external_url
         ])
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { .. } = event {

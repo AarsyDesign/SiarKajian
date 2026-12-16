@@ -66,6 +66,12 @@ pub enum ShoutcastError {
     /// Sumber lain masih terhubung (mis. putaran harian) atau
     /// stream penuh. Bisa sembuh setelah sumber lama lepas.
     SourceBusy(String),
+    /// Server menutup koneksi / tidak menjawab sama sekali.
+    /// Ambigu: stream bisa sedang dipakai sumber lain, tetapi
+    /// bisa juga port salah (layanan lain) atau kata sandi
+    /// ditolak tanpa kata. BUKAN bukti stream sibuk, jadi
+    /// pemanggil wajib membatasi retry-nya, bukan selamanya.
+    EmptyResponse,
     /// Penolakan lain dari server; berisi baris respons saja,
     /// tidak pernah berisi kredensial.
     Rejected(String),
@@ -81,6 +87,12 @@ impl fmt::Display for ShoutcastError {
             }
             ShoutcastError::SourceBusy(detail) => {
                 write!(f, "stream sedang dipakai sumber lain: {detail}")
+            }
+            ShoutcastError::EmptyResponse => {
+                write!(
+                    f,
+                    "server menutup koneksi tanpa respons; stream mungkin sedang dipakai sumber lain, atau port/kata sandi sumber tidak cocok"
+                )
             }
             ShoutcastError::Rejected(status) => {
                 write!(f, "server menolak koneksi source: {status}")
@@ -184,12 +196,13 @@ pub fn classify_response(head: &str) -> Result<(), ShoutcastError> {
     }
     if head.trim().is_empty() {
         // DNAS yang stream-nya sudah dipakai sumber lain sering
-        // menutup koneksi tanpa kata. Itu bisa sembuh setelah
-        // sumber lama (mis. putaran harian) berhenti, jadi bukan
-        // penolakan permanen.
-        return Err(ShoutcastError::SourceBusy(
-            "server menutup koneksi tanpa respons; sumber lain mungkin masih terhubung".to_string(),
-        ));
+        // menutup koneksi tanpa kata, TETAPI respons kosong juga
+        // terjadi pada port yang salah (layanan lain yang langsung
+        // menutup) dan sebagian penolakan kata sandi. Karena
+        // ambigu, ini kelas tersendiri: pemanggil membatasi
+        // jumlah retry lalu berhenti dengan pesan jujur, bukan
+        // menganggapnya pasti sibuk dan retry selamanya.
+        return Err(ShoutcastError::EmptyResponse);
     }
     Err(ShoutcastError::Rejected(first.to_string()))
 }
@@ -392,9 +405,16 @@ mod tests {
             classify_response("invalid password\r\n"),
             Err(ShoutcastError::InvalidPassword)
         ));
+        // Respons kosong ambigu (sibuk / port salah / kata sandi
+        // ditolak diam-diam): kelas tersendiri agar retry dibatasi,
+        // bukan SourceBusy yang retry selamanya.
         assert!(matches!(
             classify_response(""),
-            Err(ShoutcastError::SourceBusy(_))
+            Err(ShoutcastError::EmptyResponse)
+        ));
+        assert!(matches!(
+            classify_response("  \r\n"),
+            Err(ShoutcastError::EmptyResponse)
         ));
         assert!(matches!(
             classify_response("stream already in use\r\n"),
