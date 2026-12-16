@@ -13,6 +13,8 @@ tanggalnya, dan catatan rilis GitHub diambil dari bagian tersebut.
 
 ## [Belum Dirilis]
 
+## [0.3.0] - 2026-12-16
+
 ### Ditambahkan
 
 - Panel **Transkrip Catatan Kajian** baru di dock: rekaman
@@ -213,7 +215,8 @@ Rilis publik pertama Kalam. **Rekaman aman, siaran tenang.**
 - Editor dan Terjadwal tampil sebagai pratinjau berlabel jelas belum
   berfungsi, tanpa data contoh palsu.
 
-[Belum Dirilis]: https://github.com/AarsyDesign/kalam/compare/v0.2.2...HEAD
+[Belum Dirilis]: https://github.com/AarsyDesign/kalam/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/AarsyDesign/kalam/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/AarsyDesign/kalam/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/AarsyDesign/kalam/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/AarsyDesign/kalam/releases/tag/v0.2.0
