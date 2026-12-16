@@ -62,6 +62,10 @@ ManifestDPIAwareness PerMonitorV2
 !include "StrFunc.nsh"
 ${StrCase}
 ${StrLoc}
+; Varian uninstall StrLoc: seksi Uninstall hanya boleh memanggil
+; fungsi berawalan un., jadi pencarian string saat menghapus
+; kredensial memakai ${UnStrLoc}, bukan ${StrLoc}.
+${UnStrLoc}
 
 ; The tauri directory, i.e. the one holding `tauri.conf.json`. Defined here
 ; rather than with the other defines below because the installer hooks are
@@ -809,7 +813,7 @@ Section Uninstall
       ${If} $2 > 200
         ${ExitDo}
       ${EndIf}
-      ${StrLoc} $3 $1 ".id.biz.kalam.app" ">"
+      ${UnStrLoc} $3 $1 ".id.biz.kalam.app" ">"
       ${If} $3 == ""
         ${ExitDo}
       ${EndIf}
@@ -819,9 +823,9 @@ Section Uninstall
       StrCpy $5 $1 $4
       ; target mulai sesudah ": " terakhir (label cmdkey);
       ; bila tidak ada, sesudah spasi terakhir
-      ${StrLoc} $6 $5 ": " "<"
+      ${UnStrLoc} $6 $5 ": " "<"
       ${If} $6 == ""
-        ${StrLoc} $6 $5 " " "<"
+        ${UnStrLoc} $6 $5 " " "<"
         ${If} $6 == ""
           StrCpy $7 $5
         ${Else}
@@ -834,7 +838,7 @@ Section Uninstall
       ${EndIf}
       ; hanya hapus target utuh tanpa spasi yang benar-benar
       ; berakhiran layanan Kalam
-      ${StrLoc} $8 $7 " " ">"
+      ${UnStrLoc} $8 $7 " " ">"
       ${If} $8 == ""
         ExecWait '"$SYSDIR\cmdkey.exe" /delete:$7' $0
       ${EndIf}
