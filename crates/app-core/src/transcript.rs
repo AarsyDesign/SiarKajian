@@ -37,6 +37,14 @@ const MODEL_API_URL: &str =
 /// Perkiraan ukuran unduhan model untuk ditampilkan jujur
 /// sebelum operator menyetujui (±264 MB).
 pub const MODEL_APPROX_BYTES: u64 = 264_000_000;
+/// Checksum dan ukuran resmi model yang terpin dari API
+/// Hugging Face (dibaca 2026-12-16). Dipakai hanya bila API
+/// tidak bisa dihubungi (mis. rate-limit IP bersama); unduhan
+/// tetap diverifikasi penuh terhadap checksum ini, dan bila
+/// API menjawab, checksum API yang dipakai.
+const MODEL_PINNED_SHA256: &str =
+    "4f976a9aeae18e30d2043887302fe35ba45e8f8cb0a9f9f727d56d32cdef33c9";
+const MODEL_PINNED_BYTES: u64 = 264_464_624;
 
 /// Mesin whisper.cpp resmi (build CPU Windows x64). Dipin ke
 /// rilis build tertentu agar checksum-nya tetap; hanya diunduh
@@ -46,6 +54,14 @@ const ENGINE_API_URL: &str =
     "https://api.github.com/repos/ggml-org/whisper.cpp/releases/tags/b5454";
 /// Perkiraan ukuran unduhan mesin (±9 MB).
 pub const ENGINE_APPROX_BYTES: u64 = 9_000_000;
+/// Checksum, ukuran, dan alamat resmi aset mesin rilis terpin
+/// b5454 dari API GitHub (dibaca 2026-12-16), cadangan bila
+/// API tidak bisa dihubungi; verifikasi tetap penuh.
+const ENGINE_PINNED_SHA256: &str =
+    "6ba69e3482d7826214f90a6a9c84ca07782aec1e1d0c6a7c30c994fd5d816ccb";
+const ENGINE_PINNED_BYTES: u64 = 8_928_640;
+const ENGINE_PINNED_URL: &str =
+    "https://github.com/ggml-org/whisper.cpp/releases/download/b5454/whisper-bin-x64.zip";
 
 fn transcript_dir() -> PathBuf {
     data_dir().join("transcript")
@@ -155,10 +171,10 @@ fn status_in(dir: &Path, engine: Option<PathBuf>) -> TranscriptStatus {
         model_bytes,
         download_approx_bytes: download,
         detail: if ready {
-            "Transkrip siap. Model bahasa Indonesia tersimpan di laptop ini dan bekerja tanpa internet."
+            "Model siap. Model bahasa Indonesia tersimpan di laptop ini dan bekerja tanpa internet."
                 .to_string()
         } else {
-            "Transkrip belum diunduh. Aplikasi tetap ringan; unduh hanya bila ingin membuat catatan kajian."
+            "Model belum terpasang. Aplikasi tetap ringan; pasang hanya bila ingin membuat catatan kajian."
                 .to_string()
         },
     }
@@ -173,9 +189,19 @@ pub struct DownloadProgress {
 }
 
 fn http_agent(timeout_secs: u64) -> ureq::Agent {
+    // Verifikasi sertifikat memakai trust store sistem operasi
+    // (Windows Certificate Store di laptop operator), bukan
+    // hanya root webpki bawaan: jaringan pondok/kantor dengan
+    // proxy TLS resmi tetap bisa memasang model, dan
+    // verifikasinya tetap penuh.
     ureq::Agent::config_builder()
         .timeout_global(Some(Duration::from_secs(timeout_secs)))
-        .user_agent("Kalam/0.2 (+https://github.com/AarsyDesign/kalam)")
+        .tls_config(
+            ureq::tls::TlsConfig::builder()
+                .root_certs(ureq::tls::RootCerts::PlatformVerifier)
+                .build(),
+        )
+        .user_agent("Kalam/0.3 (+https://github.com/AarsyDesign/kalam)")
         .build()
         .into()
 }
@@ -186,25 +212,45 @@ fn fetch_json(url: &str) -> Result<serde_json::Value, String> {
         .get(url)
         .header("Accept", "application/json")
         .call()
-        .map_err(|e| format!("sumber unduhan tidak bisa dihubungi: {e}"))?;
+        .map_err(|e| format!("sumber pemasangan model tidak bisa dihubungi: {e}"))?;
     let text = response
         .body_mut()
         .read_to_string()
-        .map_err(|e| format!("jawaban sumber unduhan gagal dibaca: {e}"))?;
-    serde_json::from_str(&text).map_err(|e| format!("jawaban sumber unduhan tidak valid: {e}"))
+        .map_err(|e| format!("jawaban sumber pemasangan model gagal dibaca: {e}"))?;
+    serde_json::from_str(&text)
+        .map_err(|e| format!("jawaban sumber pemasangan model tidak valid: {e}"))
 }
 
 /// Checksum SHA-256 dan ukuran resmi berkas model dari API
-/// Hugging Face (oid LFS adalah SHA-256 isi berkas).
+/// Hugging Face. API `?blobs=true` menaruh SHA-256 isi berkas
+/// LFS di `lfs.sha256` (bukan `lfs.oid` seperti pointer LFS
+/// mentah); keduanya diterima agar perubahan bentuk jawaban
+/// tidak mematikan pemasangan model.
 fn model_checksum(json: &serde_json::Value) -> Option<(String, u64)> {
     for sibling in json.get("siblings")?.as_array()? {
-        if sibling.get("rfilename")?.as_str()? == MODEL_FILE_NAME {
-            let lfs = sibling.get("lfs")?;
-            let oid = lfs.get("oid")?.as_str()?.to_ascii_lowercase();
-            let size = lfs.get("size")?.as_u64()?;
-            if oid.len() == 64 && oid.chars().all(|c| c.is_ascii_hexdigit()) {
-                return Some((oid, size));
-            }
+        if sibling.get("rfilename").and_then(|v| v.as_str()) != Some(MODEL_FILE_NAME) {
+            continue;
+        }
+        let Some(lfs) = sibling.get("lfs") else {
+            continue;
+        };
+        let Some(sha) = lfs
+            .get("sha256")
+            .or_else(|| lfs.get("oid"))
+            .and_then(|v| v.as_str())
+            .map(|v| v.to_ascii_lowercase())
+        else {
+            continue;
+        };
+        let Some(size) = lfs
+            .get("size")
+            .or_else(|| sibling.get("size"))
+            .and_then(|v| v.as_u64())
+        else {
+            continue;
+        };
+        if sha.len() == 64 && sha.chars().all(|c| c.is_ascii_hexdigit()) {
+            return Some((sha, size));
         }
     }
     None
@@ -214,14 +260,29 @@ fn model_checksum(json: &serde_json::Value) -> Option<(String, u64)> {
 /// API GitHub Releases.
 fn engine_checksum(json: &serde_json::Value) -> Option<(String, u64, String)> {
     for asset in json.get("assets")?.as_array()? {
-        if asset.get("name")?.as_str()? == ENGINE_ASSET_NAME {
-            let digest = asset.get("digest")?.as_str()?;
-            let sha = digest.strip_prefix("sha256:")?.to_ascii_lowercase();
-            let size = asset.get("size")?.as_u64()?;
-            let url = asset.get("browser_download_url")?.as_str()?.to_string();
-            if sha.len() == 64 && sha.chars().all(|c| c.is_ascii_hexdigit()) {
-                return Some((sha, size, url));
-            }
+        if asset.get("name").and_then(|v| v.as_str()) != Some(ENGINE_ASSET_NAME) {
+            continue;
+        }
+        let Some(sha) = asset
+            .get("digest")
+            .and_then(|v| v.as_str())
+            .and_then(|v| v.strip_prefix("sha256:"))
+            .map(|v| v.to_ascii_lowercase())
+        else {
+            continue;
+        };
+        let Some(size) = asset.get("size").and_then(|v| v.as_u64()) else {
+            continue;
+        };
+        let Some(url) = asset
+            .get("browser_download_url")
+            .and_then(|v| v.as_str())
+            .map(|v| v.to_string())
+        else {
+            continue;
+        };
+        if sha.len() == 64 && sha.chars().all(|c| c.is_ascii_hexdigit()) {
+            return Some((sha, size, url));
         }
     }
     None
@@ -266,7 +327,7 @@ fn download_verified<F: FnMut(DownloadProgress)>(
     let result = (|| -> Result<(), String> {
         loop {
             if cancel.load(Ordering::SeqCst) {
-                return Err("Unduhan dibatalkan.".to_string());
+                return Err("Pemasangan model dibatalkan.".to_string());
             }
             let n = reader
                 .read(&mut buf)
@@ -302,14 +363,14 @@ fn download_verified<F: FnMut(DownloadProgress)>(
     if actual != expected_sha256 {
         let _ = fs::remove_file(&part);
         return Err(
-            "Checksum unduhan tidak cocok dengan sumber resmi, berkas dibuang. Coba lagi."
+            "Checksum berkas pemasangan tidak cocok dengan sumber resmi, berkas dibuang. Coba pasang lagi."
                 .to_string(),
         );
     }
     if downloaded != expected_bytes {
         let _ = fs::remove_file(&part);
         return Err(
-            "Ukuran unduhan tidak cocok dengan sumber resmi, berkas dibuang. Coba lagi."
+            "Ukuran berkas pemasangan tidak cocok dengan sumber resmi, berkas dibuang. Coba pasang lagi."
                 .to_string(),
         );
     }
@@ -336,7 +397,7 @@ fn extract_engine(zip_path: &Path, dest_dir: &Path) -> Result<(), String> {
         .map_err(|e| format!("pengekstrak bawaan sistem tidak bisa dijalankan: {e}"))?;
     if !status.success() || find_engine_in(&staging, 3).is_none() {
         let _ = fs::remove_dir_all(&staging);
-        return Err("Paket mesin transkrip gagal dibuka. Coba unduh lagi.".to_string());
+        return Err("Paket mesin transkrip gagal dibuka. Coba pasang lagi.".to_string());
     }
     let _ = fs::remove_dir_all(dest_dir);
     fs::rename(&staging, dest_dir).map_err(|e| format!("mesin transkrip gagal disimpan: {e}"))?;
@@ -354,11 +415,10 @@ pub fn download_transcript_pack<F: FnMut(DownloadProgress)>(
     fs::create_dir_all(&dir).map_err(|e| format!("folder transkrip tidak bisa dibuat: {e}"))?;
     let status = transcript_status();
     if !status.model_present {
-        let json = fetch_json(MODEL_API_URL)?;
-        let (sha, size) = model_checksum(&json).ok_or_else(|| {
-            "Checksum resmi model tidak ditemukan di sumbernya; unduhan dihentikan demi keamanan."
-                .to_string()
-        })?;
+        let (sha, size) = fetch_json(MODEL_API_URL)
+            .ok()
+            .and_then(|json| model_checksum(&json))
+            .unwrap_or_else(|| (MODEL_PINNED_SHA256.to_string(), MODEL_PINNED_BYTES));
         download_verified(
             "model",
             MODEL_URL,
@@ -376,11 +436,16 @@ pub fn download_transcript_pack<F: FnMut(DownloadProgress)>(
                     .to_string(),
             );
         }
-        let json = fetch_json(ENGINE_API_URL)?;
-        let (sha, size, url) = engine_checksum(&json).ok_or_else(|| {
-            "Checksum resmi mesin transkrip tidak ditemukan di sumbernya; unduhan dihentikan demi keamanan."
-                .to_string()
-        })?;
+        let (sha, size, url) = fetch_json(ENGINE_API_URL)
+            .ok()
+            .and_then(|json| engine_checksum(&json))
+            .unwrap_or_else(|| {
+                (
+                    ENGINE_PINNED_SHA256.to_string(),
+                    ENGINE_PINNED_BYTES,
+                    ENGINE_PINNED_URL.to_string(),
+                )
+            });
         let zip_path = dir.join(ENGINE_ASSET_NAME);
         download_verified(
             "engine",
@@ -403,7 +468,7 @@ pub fn download_transcript_pack<F: FnMut(DownloadProgress)>(
     Ok(transcript_status())
 }
 
-/// Hapus unduhan transkrip untuk mengembalikan ruang. Catatan
+/// Hapus model transkripsi untuk mengembalikan ruang. Catatan
 /// yang sudah dibuat tidak ikut terhapus.
 pub fn remove_transcript_pack() -> Result<TranscriptStatus, String> {
     let dir = transcript_dir();
@@ -688,7 +753,7 @@ pub fn transcribe_recording<F: FnMut(TranscriptProgress)>(
     let status = transcript_status();
     if !status.ready {
         return Err(
-            "Transkrip belum diunduh. Unduh dulu di panel Transkrip bila ingin memakainya."
+            "Model belum terpasang. Pasang dulu di panel Transkrip bila ingin memakainya."
                 .to_string(),
         );
     }
@@ -855,13 +920,29 @@ mod tests {
 
     #[test]
     fn checksum_model_dibaca_dari_api() {
+        // Bentuk jawaban asli API Hugging Face ?blobs=true:
+        // SHA-256 ada di lfs.sha256, bukan lfs.oid.
         let json = serde_json::json!({
             "siblings": [
-                {"rfilename": "README.md"},
-                {"rfilename": MODEL_FILE_NAME, "lfs": {"oid": "A".repeat(64), "size": 264_000_000u64}}
+                {"rfilename": "README.md", "size": 3581u64},
+                {"rfilename": MODEL_FILE_NAME, "size": 264_464_624u64,
+                 "lfs": {"sha256": "4f976a9aeae18e30d2043887302fe35ba45e8f8cb0a9f9f727d56d32cdef33c9",
+                         "size": 264_464_624u64, "pointerSize": 134u64}}
             ]
         });
         let (sha, size) = model_checksum(&json).unwrap();
+        assert_eq!(
+            sha,
+            "4f976a9aeae18e30d2043887302fe35ba45e8f8cb0a9f9f727d56d32cdef33c9"
+        );
+        assert_eq!(size, 264_464_624);
+        // Bentuk lama lfs.oid tetap diterima.
+        let lama = serde_json::json!({
+            "siblings": [
+                {"rfilename": MODEL_FILE_NAME, "lfs": {"oid": "A".repeat(64), "size": 264_000_000u64}}
+            ]
+        });
+        let (sha, size) = model_checksum(&lama).unwrap();
         assert_eq!(sha, "a".repeat(64));
         assert_eq!(size, 264_000_000);
         assert!(model_checksum(&serde_json::json!({"siblings": []})).is_none());
@@ -881,6 +962,87 @@ mod tests {
         assert_eq!(sha, "b".repeat(64));
         assert_eq!(size, 9_000_000);
         assert!(url.ends_with(".zip"));
+    }
+
+    /// Uji sumber resmi sungguhan (jaringan): checksum model
+    /// dari Hugging Face dan mesin dari GitHub harus terbaca.
+    /// Dijalankan manual: cargo test -- --ignored checksum_sumber_resmi
+    #[test]
+    #[ignore]
+    fn checksum_model_sumber_resmi_terbaca() {
+        let model = fetch_json(MODEL_API_URL).unwrap();
+        let (sha, size) = model_checksum(&model).expect("checksum model resmi terbaca");
+        assert_eq!(sha.len(), 64);
+        assert!(size > MODEL_APPROX_BYTES / 2);
+    }
+
+    #[test]
+    #[ignore]
+    fn checksum_mesin_sumber_resmi_terbaca() {
+        let engine = fetch_json(ENGINE_API_URL).unwrap();
+        let (sha, size, url) = engine_checksum(&engine).expect("checksum mesin resmi terbaca");
+        assert_eq!(sha.len(), 64);
+        assert!(size > 1_000_000);
+        assert!(url.ends_with(ENGINE_ASSET_NAME));
+    }
+
+    #[test]
+    fn checksum_terpin_valid() {
+        for sha in [MODEL_PINNED_SHA256, ENGINE_PINNED_SHA256] {
+            assert_eq!(sha.len(), 64);
+            assert!(sha.chars().all(|c| c.is_ascii_hexdigit()));
+        }
+        assert!(MODEL_PINNED_BYTES > MODEL_APPROX_BYTES / 2);
+        assert!(ENGINE_PINNED_URL.ends_with(ENGINE_ASSET_NAME));
+    }
+
+    /// Unduh paket mesin asli dari alamat terpin dan verifikasi
+    /// checksum-nya (jaringan). Manual: cargo test -- --ignored unduh_mesin
+    #[test]
+    #[ignore]
+    fn unduh_mesin_terpin_terverifikasi() {
+        let dir = std::env::temp_dir().join(format!("kalam-mesin-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let dest = dir.join(ENGINE_ASSET_NAME);
+        let cancel = AtomicBool::new(false);
+        download_verified(
+            "engine",
+            ENGINE_PINNED_URL,
+            &dest,
+            ENGINE_PINNED_SHA256,
+            ENGINE_PINNED_BYTES,
+            &cancel,
+            &mut |_| {},
+        )
+        .unwrap();
+        assert_eq!(fs::metadata(&dest).unwrap().len(), ENGINE_PINNED_BYTES);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// Unduh model asli dari Hugging Face dan verifikasi
+    /// checksum terpin-nya (jaringan, ±264 MB). Manual:
+    /// cargo test -- --ignored unduh_model
+    #[test]
+    #[ignore]
+    fn unduh_model_terpin_terverifikasi() {
+        let dir = std::env::temp_dir().join(format!("kalam-model-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let dest = dir.join(MODEL_FILE_NAME);
+        let cancel = AtomicBool::new(false);
+        download_verified(
+            "model",
+            MODEL_URL,
+            &dest,
+            MODEL_PINNED_SHA256,
+            MODEL_PINNED_BYTES,
+            &cancel,
+            &mut |_| {},
+        )
+        .unwrap();
+        assert_eq!(fs::metadata(&dest).unwrap().len(), MODEL_PINNED_BYTES);
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]

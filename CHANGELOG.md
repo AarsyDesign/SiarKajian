@@ -15,6 +15,15 @@ tanggalnya, dan catatan rilis GitHub diambil dari bagian tersebut.
 
 ### Diperbaiki
 
+- **Pasang Model** transkrip tidak lagi gagal dengan pesan
+  checksum resmi tidak ditemukan: checksum model kini dibaca
+  dari field yang benar pada API Hugging Face (`lfs.sha256`).
+  Bila API sumber resmi tidak bisa dihubungi (mis. rate-limit
+  IP bersama), pemasangan memakai checksum resmi yang terpin
+  di aplikasi dan unduhan tetap diverifikasi penuh terhadap
+  checksum itu. Verifikasi sertifikat sumber unduhan memakai
+  trust store sistem operasi, jadi jaringan dengan proxy TLS
+  resmi tetap bisa memasang model.
 - Istilah panel Transkrip dibetulkan: yang dipasang adalah
   **model transkripsi**, bukan transkrip. Tombol kini
   **Pasang Model** (sebelumnya "Unduh Transkrip"), status
