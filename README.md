@@ -58,6 +58,25 @@ Tidak ada yang diunduh atau dipasang tanpa klik operator.
 > mencatat perubahan tiap versi, termasuk yang belum dirilis, dan
 > catatan tiap rilis diambil dari sana.
 
+## Status terkini
+
+Rilis terbaru **v0.3.0** (16 Desember 2026). Sesudah rilis itu,
+cabang `main` berisi perbaikan yang belum dirilis: cacat jalur gagal
+diperbaiki (tujuan gagal fatal bisa dimulai lagi, rekaman gagal
+membuka kunci tampilan dengan pesan jujur, status live hanya tampil
+setelah aliran terbukti terkirim, judul Shoutcast tengah siaran
+terkirim, arsip membaca header saja, FFmpeg rusak tidak dinyatakan
+siap), **Pasang Model** transkrip diperbaiki, dan tampilan
+diringankan untuk GPU terintegrasi. Rinciannya di bagian **Belum
+Dirilis** pada [CHANGELOG.md](CHANGELOG.md).
+
+Batas jujurnya: Kalam terbukti jalan di Windows pemelihara dan
+teruji lokal ke server tiruan, tetapi **belum teruji siaran ke
+server sungguhan** (AzuraCast, Shoutcast DNAS, Telegram RTMP) dan
+**belum teruji penuh di laptop pondok**. Sampai uji lapangan itu
+selesai, Kalam layak uji terbatas dengan operator teknis
+mendampingi, belum untuk diandalkan live kajian tanpa pendamping.
+
 ## Fitur
 
 | Fitur | Status |
@@ -74,7 +93,9 @@ Tidak ada yang diunduh atau dipasang tanpa klik operator.
 | Tujuan siaran **Shoutcast DNAS 1 dan 2**: host, port pendengar (sumber otomatis ke port di atasnya), Stream ID, login DJ opsional atau kata sandi sumber saja, bitrate MP3 32–192 kbps, metadata judul kajian terkirim dan diperbarui saat judul berubah, menunggu dengan status jelas bila stream masih dipakai putaran harian | ✅ Teruji lokal ke DNAS tiruan, belum teruji live ke server sungguhan |
 | SRT | 🛠 Struktur siap, mesin belum aktif, tombol menolak dengan jujur |
 | Editor rekaman M4A/MP3/FLAC/WAV: waveform asli, potong awal/akhir, fade, normalisasi, penanda bab tersimpan bersama rekaman, ekspor WAV baru dan MP3 bertag judul/pemateri/tanggal (FFmpeg pendamping) | ✅ Berfungsi, berkas asli tidak ditimpa |
-| Transkrip **catatan kajian** bahasa Indonesia lokal (whisper.cpp + model whisper-small-id): panel Transkrip di dock, catatan bisa diedit, bab mengikuti penanda sesi, tersimpan di samping rekaman, ekspor dokumen teks; model ±264 MB dan mesin ±9 MB **tidak ikut installer**, hanya diunduh atas persetujuan operator dengan verifikasi checksum, bisa dibatalkan dan dihapus lagi | ✅ Teruji lokal, unduhan model asli menunggu uji Windows |
+| Transkrip **catatan kajian** bahasa Indonesia lokal sesudah rekaman selesai (whisper.cpp + model whisper-small-id): panel Transkrip di dock, catatan bisa diedit, bab mengikuti penanda sesi, tersimpan di samping rekaman, ekspor dokumen teks; model ±264 MB dan mesin ±9 MB **tidak ikut installer**, hanya dipasang lewat tombol **Pasang Model** atas persetujuan operator dengan verifikasi checksum SHA-256 terhadap sumber resmi, bisa dibatalkan dan dihapus lagi; potongan bahasa Arab tertulis Latin sebisanya dan wajib diperiksa sebelum dibagikan | ✅ Teruji lokal, model dan mesin asli terbukti terunduh dan lolos verifikasi checksum; pemasangan di Windows operator menunggu bukti akhir |
+| Jalur gagal jujur: tujuan gagal fatal bisa dimulai lagi tanpa restart, status live hanya setelah aliran terbukti terkirim (watchdog menurunkan cabang yang diam), rekaman gagal di tengah berhenti dengan pesan jelas dan membuka kunci tampilan, cek ruang disk sebelum dan selama rekaman | ✅ Teruji lokal, belum teruji live ke server sungguhan |
+| Tampilan kaca ringan di GPU terintegrasi: latar foto statis, blur kaca diperkecil, animasi berhenti saat jendela tidak aktif | ✅ Diperbaiki di `main`, bukti akhir Task Manager di Windows operator |
 | Terjadwal | 🛠 Pratinjau belum berfungsi, berlabel jelas |
 
 Nama tujuan siaran ditentukan operator mengikuti server yang dicolok —
@@ -136,21 +157,27 @@ Mic wireless -> receiver -> laptop
 Capture audio (cpal + WASAPI) -> hub audio -> level meter
         |-- Rekaman lokal: M4A/MP3/FLAC/WAV di folder pilihan operator
         |-- Editor: waveform, potong, fade, normalisasi, ekspor WAV/MP3
+        |-- Transkrip catatan sesudah selesai: whisper.cpp lokal,
+        |   model dipasang hanya bila operator ingin memakai
         |-- Tujuan Icecast bernama bebas: MP3 32-192 kbps, reconnect
+        |-- Tujuan Shoutcast DNAS 1/2: MP3 + metadata judul live
         `-- Tujuan RTMP bernama bebas (banyak sekaligus): AAC + poster
 ```
 
 Kenapa Rust: capture audio native lewat cpal + WASAPI cukup untuk rekaman
-berjam-jam di laptop pondok biasa, paket kecil (exe sekitar 16 MB), tanpa
+berjam-jam di laptop pondok biasa, paket kecil (exe sekitar 18 MB), tanpa
 runtime tambahan. Bukan web app — browser tidak bisa koneksi Icecast/RTMP
 mentah dan rapuh untuk rekaman panjang.
 
 ## Bangun dari sumber
 
 Butuh Rust stable dan dependensi Tauri 2 untuk Windows (WebView2,
-Build Tools). Bangun installer NSIS + exe portabel:
+Build Tools). Installer membundel FFmpeg essentials, jadi unduh dulu
+FFmpeg-nya (versi dipin, checksum diverifikasi skrip) — tanpa langkah
+ini bundel NSIS dari clone segar gagal karena berkas FFmpeg belum ada:
 
 ```powershell
+powershell -ExecutionPolicy Bypass -File scripts/unduh-ffmpeg.ps1
 cd src-tauri
 npx -y @tauri-apps/cli@2 build --bundles nsis
 ```

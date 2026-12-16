@@ -53,14 +53,20 @@ Di **Pengaturan → Tujuan Siaran → Tambah Tujuan**:
 
 ## Cabang independen
 
-Satu mic bercabang ke rekaman WAV lokal dan semua tujuan lewat
-hub audio. Tiap tujuan punya thread, antrean, encoder, dan
-reconnect sendiri (backoff 2/5/10/30 detik; RTMP maksimal 5 kali
-coba ulang). Internet putus atau satu tujuan gagal tidak
-menghentikan rekaman lokal dan tujuan lain. Penolakan
-kredensial Icecast (401/403/404) dan kata sandi sumber Shoutcast
-yang ditolak berhenti dengan pesan perbaikan, tidak retry membabi
-buta. Bila stream Shoutcast masih dipakai putaran harian
+Satu mic bercabang ke rekaman lokal (M4A/MP3/FLAC/WAV) dan semua
+tujuan lewat hub audio. Tiap tujuan punya thread, antrean, encoder,
+dan reconnect sendiri (backoff 2/5/10/30 detik; RTMP maksimal 5 kali
+coba ulang, penghitungnya disetel ulang sesudah live terbukti lama).
+Internet putus atau satu tujuan gagal tidak menghentikan rekaman
+lokal dan tujuan lain. Tujuan yang gagal fatal bisa dimulai lagi
+tanpa restart aplikasi, dan status live hanya tampil setelah aliran
+audio terbukti terkirim ke server — cabang yang diam (mikrofon
+dicabut, encoder mati) turun ke menyambung ulang, tidak tetap live
+tanpa audio. Penolakan kredensial Icecast 401/404 dan kata sandi
+sumber Shoutcast yang ditolak berhenti dengan pesan perbaikan,
+tidak retry membabi buta; Icecast 403 dicoba ulang karena mount
+mungkin masih dipakai AutoDJ, dan pesannya menyebut kemungkinan
+itu. Bila stream Shoutcast masih dipakai putaran harian
 (Liquidsoap/AutoDJ), Kalam menunggu dengan status jelas dan
 menyambung ulang sendiri begitu stream bebas.
 
@@ -112,16 +118,20 @@ membuka ulang aplikasi. Jalan manualnya tetap tersedia:
 winget install --id Gyan.FFmpeg -e
 ```
 
-atau letakkan `ffmpeg.exe` di samping `kalam.exe`. Tanpa FFmpeg,
-rekaman lokal tetap jalan dan tujuan siaran menolak mulai dengan
-alasan yang jelas.
+atau letakkan `ffmpeg.exe` di samping `kalam.exe`. Kandidat FFmpeg
+divalidasi dulu (versi dan encoder yang dibutuhkan); berkas rusak
+tidak dinyatakan siap dan tidak menutupi FFmpeg sehat lain. Tanpa
+FFmpeg, rekaman WAV tetap jalan, sedangkan format M4A/MP3/FLAC dan
+tujuan siaran menolak mulai dengan alasan yang jelas.
 
 ## Batas yang belum teruji live
 
-- Belum diuji ke server AzuraCast/Telegram sungguhan dan belum
-  di laptop pondok. Yang terbukti lokal: handshake Icecast +
-  aliran MP3 ke server tiruan, RTMP poster+AAC ke server RTMP
-  lokal, hub multi-tujuan, penyimpanan tanpa rahasia di berkas.
-- Uji pertama disarankan 10 menit sebelum kajian: satu tujuan
-  Icecast, satu RTMP, putus-sambung internet, pastikan rekaman
-  lokal utuh.
+- Belum diuji ke server AzuraCast, Shoutcast DNAS, dan Telegram
+  sungguhan, dan belum teruji penuh di laptop pondok. Yang terbukti
+  lokal: handshake Icecast + aliran MP3 ke server tiruan, sesi
+  Shoutcast ke DNAS tiruan termasuk metadata judul pertama dan
+  judul berubah, RTMP poster+AAC ke server RTMP lokal, hub
+  multi-tujuan, penyimpanan tanpa rahasia di berkas.
+- Uji pertama disarankan di luar kajian: satu tujuan Icecast, satu
+  Shoutcast, satu RTMP, putus-sambung internet, mikrofon dicabut di
+  tengah siaran, pastikan rekaman lokal utuh dan status kartu jujur.
