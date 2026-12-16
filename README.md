@@ -74,6 +74,7 @@ Tidak ada yang diunduh atau dipasang tanpa klik operator.
 | Tujuan siaran **Shoutcast DNAS 1 dan 2**: host, port pendengar (sumber otomatis ke port di atasnya), Stream ID, login DJ opsional atau kata sandi sumber saja, bitrate MP3 32–192 kbps, metadata judul kajian terkirim dan diperbarui saat judul berubah, menunggu dengan status jelas bila stream masih dipakai putaran harian | ✅ Teruji lokal ke DNAS tiruan, belum teruji live ke server sungguhan |
 | SRT | 🛠 Struktur siap, mesin belum aktif, tombol menolak dengan jujur |
 | Editor rekaman M4A/MP3/FLAC/WAV: waveform asli, potong awal/akhir, fade, normalisasi, penanda bab tersimpan bersama rekaman, ekspor WAV baru dan MP3 bertag judul/pemateri/tanggal (FFmpeg pendamping) | ✅ Berfungsi, berkas asli tidak ditimpa |
+| Transkrip **catatan kajian** bahasa Indonesia lokal (whisper.cpp + model whisper-small-id): panel Transkrip di dock, catatan bisa diedit, bab mengikuti penanda sesi, tersimpan di samping rekaman, ekspor dokumen teks; model ±264 MB dan mesin ±9 MB **tidak ikut installer**, hanya diunduh atas persetujuan operator dengan verifikasi checksum, bisa dibatalkan dan dihapus lagi | ✅ Teruji lokal, unduhan model asli menunggu uji Windows |
 | Terjadwal | 🛠 Pratinjau belum berfungsi, berlabel jelas |
 
 Nama tujuan siaran ditentukan operator mengikuti server yang dicolok —

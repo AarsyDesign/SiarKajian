@@ -14,11 +14,14 @@ use std::sync::Mutex;
 
 use app_core::broadcast::{
     check_update, ffmpeg_status, find_ffmpeg, install_ffmpeg, poster_preview, save_poster,
-    AudioHub,
-    BranchRuntime, BroadcastManager, Destination, FfmpegInstallResult, FfmpegStatus, Protocol,
-    UpdateCheck,
+    AudioHub, BranchRuntime, BroadcastManager, Destination, FfmpegInstallResult, FfmpegStatus,
+    Protocol, UpdateCheck,
 };
 use app_core::editor::{EditRequest, EditResult, EditorInfo, RecordingMeta};
+use app_core::transcript::{
+    download_transcript_pack, export_note_txt, load_note, remove_transcript_pack, save_note,
+    transcribe_recording, transcript_status, NoteView, TranscriptResult, TranscriptStatus,
+};
 use app_core::{
     default_recordings_dir, effective_recordings_dir, list_input_devices, list_recordings,
     recordings_dir_problem, validate_recordings_dir, Engine, EngineStatus, LevelEvent,
@@ -33,6 +36,8 @@ struct AppState {
     hub: AudioHub,
     broadcast: BroadcastManager,
     ffmpeg_installing: std::sync::atomic::AtomicBool,
+    transcript_cancel: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    transcript_busy: std::sync::atomic::AtomicBool,
 }
 
 impl Default for AppState {
@@ -43,6 +48,8 @@ impl Default for AppState {
             broadcast: BroadcastManager::open_default(hub.clone()),
             hub,
             ffmpeg_installing: std::sync::atomic::AtomicBool::new(false),
+            transcript_cancel: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            transcript_busy: std::sync::atomic::AtomicBool::new(false),
         }
     }
 }
@@ -235,9 +242,7 @@ fn set_recording_format(
         .map_err(|_| "state terkunci".to_string())?;
     if let Some(engine) = guard.as_ref() {
         if engine.status().recording.is_some() {
-            return Err(
-                "Berhenti merekam dulu sebelum mengganti format rekaman.".to_string(),
-            );
+            return Err("Berhenti merekam dulu sebelum mengganti format rekaman.".to_string());
         }
     }
     drop(guard);
@@ -667,7 +672,10 @@ fn set_destination_enabled(
     id: String,
     enabled: bool,
 ) -> Result<SettingsView, String> {
-    state.broadcast.store.set_destination_enabled(&id, enabled)?;
+    state
+        .broadcast
+        .store
+        .set_destination_enabled(&id, enabled)?;
     if !enabled {
         state.broadcast.stop(&id);
     }
@@ -784,6 +792,115 @@ async fn install_ffmpeg_one_click(
     result.map_err(|e| format!("pemasangan FFmpeg gagal dijalankan: {e}"))
 }
 
+// ------------------------------------------------------------ transkrip catatan
+//
+// Model dan mesin hanya diunduh atas klik operator; proses
+// transkrip berjalan di latar dan bisa dibatalkan tanpa
+// mengganggu rekaman/siaran.
+
+#[tauri::command]
+fn transcript_pack_status() -> TranscriptStatus {
+    transcript_status()
+}
+
+#[tauri::command]
+async fn transcript_download(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<TranscriptStatus, String> {
+    use std::sync::atomic::Ordering;
+    if state
+        .transcript_busy
+        .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+        .is_err()
+    {
+        return Err("Transkrip atau unduhannya sedang berjalan.".to_string());
+    }
+    state.transcript_cancel.store(false, Ordering::SeqCst);
+    let cancel = state.transcript_cancel.clone();
+    let emit_handle = app.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        download_transcript_pack(&cancel, |progress| {
+            let _ = emit_handle.emit("kalam://transcript-download", progress);
+        })
+    })
+    .await;
+    state.transcript_busy.store(false, Ordering::SeqCst);
+    result.map_err(|e| format!("unduhan transkrip gagal dijalankan: {e}"))?
+}
+
+#[tauri::command]
+fn transcript_cancel(state: State<'_, AppState>) {
+    state
+        .transcript_cancel
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+}
+
+#[tauri::command]
+fn transcript_remove(state: State<'_, AppState>) -> Result<TranscriptStatus, String> {
+    if state
+        .transcript_busy
+        .load(std::sync::atomic::Ordering::SeqCst)
+    {
+        return Err("Tunggu proses transkrip selesai dulu.".to_string());
+    }
+    remove_transcript_pack()
+}
+
+#[tauri::command]
+fn transcript_load_note(state: State<'_, AppState>, file_name: String) -> Result<NoteView, String> {
+    let (dir, _) = recordings_choice(&state);
+    load_note(&dir, &file_name)
+}
+
+#[tauri::command]
+fn transcript_save_note(
+    state: State<'_, AppState>,
+    file_name: String,
+    text: String,
+) -> Result<NoteView, String> {
+    let (dir, _) = recordings_choice(&state);
+    save_note(&dir, &file_name, &text)
+}
+
+#[tauri::command]
+fn transcript_export_txt(
+    state: State<'_, AppState>,
+    file_name: String,
+    text: String,
+) -> Result<NoteView, String> {
+    let (dir, _) = recordings_choice(&state);
+    export_note_txt(&dir, &file_name, &text)
+}
+
+#[tauri::command]
+async fn transcript_run(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    file_name: String,
+) -> Result<TranscriptResult, String> {
+    use std::sync::atomic::Ordering;
+    if state
+        .transcript_busy
+        .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+        .is_err()
+    {
+        return Err("Transkrip atau unduhannya sedang berjalan.".to_string());
+    }
+    state.transcript_cancel.store(false, Ordering::SeqCst);
+    let cancel = state.transcript_cancel.clone();
+    let (dir, _) = recordings_choice(&state);
+    let emit_handle = app.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        transcribe_recording(&dir, &file_name, &cancel, |progress| {
+            let _ = emit_handle.emit("kalam://transcript-progress", progress);
+        })
+    })
+    .await;
+    state.transcript_busy.store(false, Ordering::SeqCst);
+    result.map_err(|e| format!("transkrip gagal dijalankan: {e}"))?
+}
+
 // ------------------------------------------------------------ update
 
 #[tauri::command]
@@ -838,6 +955,14 @@ pub fn run() {
             save_poster_image,
             poster_preview_image,
             install_ffmpeg_one_click,
+            transcript_pack_status,
+            transcript_download,
+            transcript_cancel,
+            transcript_remove,
+            transcript_load_note,
+            transcript_save_note,
+            transcript_export_txt,
+            transcript_run,
             check_for_update
         ])
         .on_window_event(|window, event| {

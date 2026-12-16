@@ -44,6 +44,7 @@
   .bg-live{background-image:url("backgrounds/live-forest-mist.jpg")}
   .bg-editor{background-image:url("backgrounds/editor-mountain-lake.jpg")}
   .bg-rekaman{background-image:url("backgrounds/rekaman-foggy-hills.jpg")}
+  .bg-transkrip{background-image:url("backgrounds/rekaman-foggy-hills.jpg")}
   .bg-terjadwal{background-image:url("backgrounds/terjadwal-tropical-valley.jpg")}
   .bg-pengaturan{background-image:url("backgrounds/pengaturan-mist-forest.jpg")}
 
@@ -1137,12 +1138,23 @@
     align-items:center;align-content:center}
   .session-marks-block #session-marks>span{display:flex;align-items:center;
     line-height:1.5}
+  .tr-card{padding:20px;display:flex;flex-direction:column;gap:14px;flex:1;min-height:0}
+  .tr-status{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .tr-status h3{font-size:17px}
+  .tr-note{width:100%;flex:1;min-height:180px;resize:none;border-radius:13px;padding:16px;
+    background:rgba(8,13,10,.38);border:1px solid rgba(238,246,238,.12);color:var(--ink);
+    font:500 15.5px/1.75 var(--sans);outline:none}
+  .tr-note:focus{border-color:rgba(181,217,126,.45);box-shadow:0 0 0 3px rgba(181,217,126,.12)}
+  .tr-bar{height:9px;border-radius:99px;background:rgba(238,246,238,.10);overflow:hidden}
+  .tr-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#9dbf6e,var(--lime));border-radius:99px;transition:width .25s}
+  .tr-actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
 </style>
 </head>
 <body>
 <div class="bg bg-live on" data-bg="live"></div>
 <div class="bg bg-editor" data-bg="editor"></div>
 <div class="bg bg-rekaman" data-bg="rekaman"></div>
+<div class="bg bg-transkrip" data-bg="transkrip"></div>
 <div class="bg bg-terjadwal" data-bg="terjadwal"></div>
 <div class="bg bg-pengaturan" data-bg="pengaturan"></div>
 
@@ -1169,6 +1181,10 @@
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></svg>
         
         Rekaman <span class="nav-badge" id="badge-rekaman">0</span>
+      </button>
+      <button class="nav-item" data-page="transkrip" data-tip="Transkrip" aria-label="Transkrip">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /> <path d="M14 2v4a2 2 0 0 0 2 2h4" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /></svg>
+        Transkrip
       </button>
       <button class="nav-item" data-page="terjadwal" data-tip="Terjadwal" aria-label="Terjadwal">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3" /> <path d="M16 2v3" /> <rect x="3" y="3" width="18" height="18" rx="2" /> <path d="M3 9h18" /> <path d="M8 13h.01" /> <path d="M12 13h.01" /> <path d="M16 13h.01" /> <path d="M8 17h.01" /> <path d="M12 17h.01" /> <path d="M16 17h.01" /></svg>
@@ -1412,6 +1428,44 @@
         <span style="margin-left:auto;font-size:14px;color:var(--muted)" id="rec-count"></span>
       </div>
       <div class="glass" style="padding:10px;flex:1;overflow:hidden" id="rec-list"></div>
+    </section>
+
+    <!-- TRANSKRIP -->
+    <section class="page" id="page-transkrip">
+      <div class="page-head">
+        <div>
+          <div class="tag">[ <b>Catatan</b> ]</div>
+          <h2 style="margin-top:8px">Transkrip Catatan Kajian</h2>
+          <p>Rekaman diubah jadi catatan teks bahasa Indonesia di laptop ini. Audio tidak dikirim ke mana pun.</p>
+        </div>
+        <div class="head-actions">
+          <button class="btn lime" id="btn-tr-run">Buat Catatan</button>
+          <button class="btn" id="btn-tr-cancel" hidden>Batalkan</button>
+        </div>
+      </div>
+      <div class="glass tr-card">
+        <div class="tr-status">
+          <span class="dot" id="tr-dot"></span>
+          <h3 id="tr-title">Memeriksa transkrip…</h3>
+          <span class="spacer"></span>
+          <button class="btn lime" id="btn-tr-download" hidden>Unduh Transkrip</button>
+          <button class="btn" id="btn-tr-remove" hidden>Hapus Unduhan</button>
+        </div>
+        <p class="wave-hint" id="tr-detail">Model bahasa Indonesia hanya diunduh bila kamu ingin memakai transkrip. Tanpa unduhan, aplikasi tetap ringan.</p>
+        <div class="tr-bar" id="tr-bar-wrap" hidden><i id="tr-bar"></i></div>
+        <p class="wave-hint" id="tr-progress" hidden></p>
+        <div class="form-field">
+          <label for="tr-select">Rekaman</label>
+          <select id="tr-select" data-no-translate></select>
+        </div>
+        <textarea class="tr-note" id="tr-note" dir="auto" placeholder="Catatan kajian akan tampil di sini dan bisa diedit."></textarea>
+        <div class="tr-actions">
+          <button class="btn" id="btn-tr-save">Simpan Catatan</button>
+          <button class="btn" id="btn-tr-export">Ekspor Dokumen Teks</button>
+          <span class="wave-hint" id="tr-note-file"></span>
+        </div>
+        <p class="editor-status" id="tr-status">Pilih rekaman, lalu tekan Buat Catatan. Bab catatan mengikuti penanda sesi.</p>
+      </div>
     </section>
 
     <!-- TERJADWAL -->
@@ -1689,6 +1743,28 @@
         <h3>Edit rekaman</h3>
         <p>Tekan Edit pada baris rekaman untuk memotong dan ekspor MP3. Semua format bisa diedit, berkas asli tetap utuh.</p>
         <button class="btn" style="margin-top:14px;width:100%" data-goto="editor">Buka Editor</button>
+      </div>
+    </div>
+
+    <div class="rail-page" id="rail-transkrip">
+      <div class="rail-card glass">
+        <div class="tag">[ <b>Cara Memakai</b> ]</div>
+        <ul>
+          <li>Unduh transkrip sekali, hanya bila ingin memakai</li>
+          <li>Pilih rekaman M4A, MP3, FLAC, atau WAV</li>
+          <li>Tekan <b>Buat Catatan</b>, proses berjalan di latar</li>
+          <li>Edit catatan, simpan, atau ekspor dokumen teks</li>
+        </ul>
+      </div>
+      <div class="rail-card glass">
+        <div class="tag">[ <b>Privasi</b> ]</div>
+        <h3>Semua di laptop ini</h3>
+        <p>Transkrip bekerja lokal tanpa internet sesudah unduhan. Rekaman dan catatan tidak dikirim ke server mana pun.</p>
+      </div>
+      <div class="rail-card glass">
+        <div class="tag">[ <b>Ukuran</b> ]</div>
+        <h3>±273 MB, hanya bila dipakai</h3>
+        <p>Model bahasa Indonesia ±264 MB dan mesin transkrip ±9 MB. Installer Kalam tidak bertambah besar, dan unduhan bisa dihapus lagi.</p>
       </div>
     </div>
 
@@ -2212,7 +2288,7 @@
 
   /* ---------- keadaan awal dari hash / demo ---------- */
   var initial = new URLSearchParams(location.search).get("page") || (location.hash || "#live").slice(1);
-  if(["live","editor","rekaman","terjadwal","pengaturan"].indexOf(initial) >= 0) goto(initial);
+  if(["live","editor","rekaman","transkrip","terjadwal","pengaturan"].indexOf(initial) >= 0) goto(initial);
 })();
 </script>
 
@@ -2595,6 +2671,7 @@
       recordings = list || [];
       renderRecordings();
       editorRefreshSelect();
+      transcriptRefreshSelect();
     }).catch(function(e){ toast("Daftar rekaman gagal dimuat: " + e); });
   }
 
@@ -2940,7 +3017,7 @@
   })();
 
   /* mulai / berhenti rekam nyata */
-  var recording = null, statusTimer = null, markCount = 0, lastError = "";
+  var recording = null, statusTimer = null, markCount = 0, lastError = "", sessionMarks = [];
   var recElapsedBase = 0, recElapsedAt = 0, recTickTimer = null;
   function recordingElapsed(){
     if(!recording) return 0;
@@ -3002,7 +3079,7 @@
       title: titleEl.value || "Kajian",
       speaker: speakerEl.value || ""
     }).then(function(info){
-      recording = info; markCount = 0; peakHold = -Infinity;
+      recording = info; markCount = 0; sessionMarks = []; peakHold = -Infinity;
       recElapsedBase = info.elapsed_seconds || 0; recElapsedAt = Date.now();
       $("#timer").textContent = "00:00"; $("#timer-sec").textContent = ":00";
       $("#bottom-progress-fill").style.width = "0%";
@@ -3054,6 +3131,15 @@
         $("#bottom-size").textContent = fmtMB(sum.size_bytes);
         addLog("<b>Rekaman selesai:</b> " + esc(sum.file_name) + " · " + fmtDur(sum.duration_seconds) +
           (sum.dropped_chunks ? " · " + sum.dropped_chunks + " potongan hilang" : ""));
+        invoke("editor_save_meta", {
+          fileName: sum.file_name,
+          meta: {
+            title: titleEl.value || "Kajian",
+            speaker: speakerEl.value || "",
+            date: new Date().toISOString().slice(0, 10),
+            chapters: sessionMarks
+          }
+        }).catch(function(){});
         refreshRecordings().then(function(){
           var fresh = recordings.filter(function(r){ return r.file_name === sum.file_name; })[0];
           if(fresh) loadRecording(fresh, false);
@@ -3069,6 +3155,9 @@
       closeModal();
       var nav = document.querySelector('.nav-item[data-page="rekaman"]');
       if(nav) nav.click();
+    } else if(modalMode === "transcript-download"){
+      closeModal();
+      startTranscriptDownload();
     } else if(modalMode === "ffmpeg-install"){
       closeModal();
       startFfmpegInstall();
@@ -3082,6 +3171,7 @@
   function mark(){
     if(!recording){ toast("Tandai hanya saat rekaman berjalan."); return; }
     markCount++;
+    sessionMarks.push({ seconds: Math.round(recordingElapsed() * 10) / 10, label: "Bab " + markCount });
     var f = fmtClock(recordingElapsed());
     var wrap = $("#session-marks");
     if(markCount === 1) wrap.innerHTML = "";
@@ -3882,6 +3972,169 @@
     refreshRecordings();
     addLog("Aplikasi dibuka. Rekaman lokal siap; tujuan siaran mengikuti pengaturanmu.");
   }
+
+  /* ---------- transkrip catatan kajian ----------
+     Model + mesin hanya diunduh atas persetujuan operator;
+     proses berjalan di latar dan bisa dibatalkan. */
+  var trBusy = false, trReady = false;
+  function trEl(id){ return document.getElementById(id); }
+  function transcriptRefreshSelect(){
+    var sel = trEl("tr-select"); if(!sel) return;
+    var current = sel.value;
+    sel.innerHTML = "";
+    if(!recordings.length){
+      var opt = document.createElement("option");
+      opt.value = ""; opt.textContent = "Belum ada rekaman";
+      sel.appendChild(opt);
+      return;
+    }
+    recordings.forEach(function(r){
+      var o = document.createElement("option");
+      o.value = r.file_name;
+      o.textContent = r.title + " · " + r.file_name;
+      sel.appendChild(o);
+    });
+    if(current && recordings.some(function(r){ return r.file_name === current; })) sel.value = current;
+  }
+  function trStatusText(msg){ var el = trEl("tr-status"); if(el) el.textContent = msg; }
+  function trPaintStatus(st){
+    trReady = !!(st && st.ready);
+    var dot = trEl("tr-dot"), title = trEl("tr-title"), detail = trEl("tr-detail");
+    if(dot) dot.className = "dot" + (trReady ? " on" : "");
+    if(title) title.textContent = trReady ? "Transkrip siap" : "Transkrip belum diunduh";
+    if(detail) detail.textContent = trReady
+      ? "Model bahasa Indonesia tersimpan di laptop ini dan bekerja tanpa internet."
+      : "Model bahasa Indonesia hanya diunduh bila kamu ingin memakai transkrip. Tanpa unduhan, aplikasi tetap ringan.";
+    var dl = trEl("btn-tr-download"), rm = trEl("btn-tr-remove");
+    if(dl) dl.hidden = trReady || trBusy;
+    if(rm) rm.hidden = !trReady || trBusy;
+    var run = trEl("btn-tr-run");
+    if(run) run.disabled = trBusy;
+  }
+  function refreshTranscriptStatus(){
+    if(!invoke){ trPaintStatus(null); return Promise.resolve(); }
+    return invoke("transcript_pack_status").then(trPaintStatus).catch(function(){});
+  }
+  function trSetBusy(on){
+    trBusy = on;
+    var cancel = trEl("btn-tr-cancel");
+    if(cancel) cancel.hidden = !on;
+    var bar = trEl("tr-bar-wrap"), prog = trEl("tr-progress");
+    if(bar) bar.hidden = !on;
+    if(prog) prog.hidden = !on;
+    if(!on && trEl("tr-bar")) trEl("tr-bar").style.width = "0%";
+    refreshTranscriptStatus();
+  }
+  function startTranscriptDownload(){
+    if(!invoke || trBusy) return;
+    trSetBusy(true);
+    trStatusText("Mengunduh transkrip…");
+    invoke("transcript_download").then(function(st){
+      trSetBusy(false);
+      trPaintStatus(st);
+      trStatusText("Transkrip siap. Pilih rekaman, lalu tekan Buat Catatan.");
+      toast("Transkrip siap dipakai.");
+    }).catch(function(e){
+      trSetBusy(false);
+      trStatusText("Unduhan transkrip gagal: " + e);
+      toast("Unduhan transkrip gagal: " + e);
+    });
+  }
+  function confirmTranscriptDownload(){
+    if(!invoke){ toast("Buka lewat aplikasi Kalam untuk mengunduh transkrip."); return; }
+    modalMode = "transcript-download";
+    openModal("Transkrip", "Unduh transkrip sekarang?",
+      "Kalam akan mengunduh model bahasa Indonesia <b style='color:var(--ink)'>±264 MB</b> dan mesin transkrip <b style='color:var(--ink)'>±9 MB</b> dari sumber resminya, lalu memeriksa checksum-nya. Perlu internet sekali ini; sesudah itu transkrip bekerja lokal tanpa internet. Tidak ada yang diunduh sebelum kamu menyetujui, dan unduhan bisa dibatalkan serta dihapus lagi.",
+      "Ya, unduh transkrip", "Batal");
+  }
+  function trLoadNote(){
+    var sel = trEl("tr-select");
+    if(!invoke || !sel || !sel.value) return;
+    invoke("transcript_load_note", { fileName: sel.value }).then(function(note){
+      trEl("tr-note").value = note.text || "";
+      trEl("tr-note-file").textContent = note.note_file_name || "";
+      if(note.text) trStatusText("Catatan tersimpan dimuat. Bisa diedit lalu disimpan lagi.");
+    }).catch(function(){});
+  }
+  function trRun(){
+    var sel = trEl("tr-select");
+    if(!invoke){ toast("Buka lewat aplikasi Kalam untuk membuat catatan."); return; }
+    if(!trReady){ confirmTranscriptDownload(); return; }
+    if(!sel || !sel.value){ toast("Belum ada rekaman untuk ditranskrip."); return; }
+    trSetBusy(true);
+    trStatusText("Membuat catatan di latar… Rekaman dan siaran tidak terganggu.");
+    invoke("transcript_run", { fileName: sel.value }).then(function(done){
+      trSetBusy(false);
+      trEl("tr-note").value = done.text || "";
+      trEl("tr-note-file").textContent = done.note_file_name || "";
+      trStatusText("Catatan selesai dan tersimpan di samping rekaman. Periksa istilah dan kutipan sebelum dibagikan.");
+      toast("Catatan kajian selesai.");
+    }).catch(function(e){
+      trSetBusy(false);
+      trStatusText("Transkrip gagal: " + e);
+      toast("Transkrip gagal: " + e);
+    });
+  }
+  (function bindTranscript(){
+    var dl = trEl("btn-tr-download");
+    if(dl) dl.addEventListener("click", confirmTranscriptDownload);
+    var rm = trEl("btn-tr-remove");
+    if(rm) rm.addEventListener("click", function(){
+      if(!invoke) return;
+      invoke("transcript_remove").then(function(st){
+        trPaintStatus(st);
+        trStatusText("Unduhan transkrip dihapus. Catatan yang sudah dibuat tetap ada.");
+      }).catch(function(e){ toast("Gagal menghapus unduhan: " + e); });
+    });
+    var run = trEl("btn-tr-run");
+    if(run) run.addEventListener("click", trRun);
+    var cancel = trEl("btn-tr-cancel");
+    if(cancel) cancel.addEventListener("click", function(){
+      if(invoke) invoke("transcript_cancel").catch(function(){});
+      trStatusText("Membatalkan…");
+    });
+    var sel = trEl("tr-select");
+    if(sel) sel.addEventListener("change", trLoadNote);
+    var save = trEl("btn-tr-save");
+    if(save) save.addEventListener("click", function(){
+      if(!invoke || !sel || !sel.value) return;
+      invoke("transcript_save_note", { fileName: sel.value, text: trEl("tr-note").value })
+        .then(function(note){
+          trEl("tr-note-file").textContent = note.note_file_name || "";
+          trStatusText("Catatan tersimpan di samping rekaman.");
+        }).catch(function(e){ toast("Catatan gagal disimpan: " + e); });
+    });
+    var exp = trEl("btn-tr-export");
+    if(exp) exp.addEventListener("click", function(){
+      if(!invoke || !sel || !sel.value) return;
+      invoke("transcript_export_txt", { fileName: sel.value, text: trEl("tr-note").value })
+        .then(function(note){
+          trEl("tr-note-file").textContent = note.note_file_name || "";
+          trStatusText("Dokumen teks tersimpan di samping rekaman.");
+          toast("Dokumen teks catatan tersimpan.");
+        }).catch(function(e){ toast("Ekspor gagal: " + e); });
+    });
+    if(listen){
+      listen("kalam://transcript-download", function(ev){
+        var p = ev.payload || {};
+        var bar = trEl("tr-bar"), prog = trEl("tr-progress");
+        var pct = p.total_bytes ? Math.min(100, Math.round(p.downloaded_bytes / p.total_bytes * 100)) : 0;
+        if(bar) bar.style.width = pct + "%";
+        if(prog) prog.textContent = (p.stage === "engine" ? "Mengunduh mesin transkrip" : p.stage === "verify" ? "Memeriksa checksum" : "Mengunduh model bahasa Indonesia") +
+          " · " + fmtMB(p.downloaded_bytes || 0) + (p.total_bytes ? " dari " + fmtMB(p.total_bytes) : "") + " · " + pct + "%";
+      }).catch(function(){});
+      listen("kalam://transcript-progress", function(ev){
+        var p = ev.payload || {};
+        var bar = trEl("tr-bar"), prog = trEl("tr-progress");
+        if(bar && p.percent != null) bar.style.width = p.percent + "%";
+        if(prog) prog.textContent = p.stage === "convert"
+          ? "Membaca rekaman…"
+          : "Mentranskrip bahasa Indonesia" + (p.percent != null ? " · " + p.percent + "%" : "…");
+      }).catch(function(){});
+    }
+    refreshTranscriptStatus();
+  })();
+
   init();
 })();
 </script>
@@ -4303,7 +4556,64 @@
     "Putar dari baris rekaman, atau dari bar bawah untuk rekaman terpilih.":"شغِّل من صفّ التسجيل، أو من الشريط السفلي للتسجيل المحدد.",
     "Tekan Edit pada baris rekaman WAV untuk memotong dan ekspor MP3. Berkas asli tetap utuh.":"اضغط «تحرير» على صفّ تسجيل WAV للقصّ وتصدير MP3. يبقى الملف الأصلي كاملًا.",
     "Colok mikrofon, cek meter, isi judul, lalu tekan Mulai Rekam Lokal.":"صِل الميكروفون، وتحقّق من العدّاد، واكتب العنوان، ثم اضغط «بدء التسجيل المحلي».",
-    "Rekaman lokal tetap jalan meski internet putus atau satu tujuan siaran terputus.":"يبقى التسجيل المحلي جاريًا حتى لو انقطع الإنترنت أو انقطعت وجهة بثّ."
+    "Rekaman lokal tetap jalan meski internet putus atau satu tujuan siaran terputus.":"يبقى التسجيل المحلي جاريًا حتى لو انقطع الإنترنت أو انقطعت وجهة بثّ.",
+"Transkrip":"التفريغ النصي",
+"Catatan":"الملاحظات",
+"Transkrip Catatan Kajian":"تفريغ ملاحظات الدرس",
+"Rekaman diubah jadi catatan teks bahasa Indonesia di laptop ini. Audio tidak dikirim ke mana pun.":"يُحوَّل التسجيل إلى ملاحظات نصية باللغة الإندونيسية على هذا الحاسوب. لا يُرسَل الصوت إلى أي مكان.",
+"Buat Catatan":"إنشاء الملاحظات",
+"Batalkan":"إلغاء",
+"Memeriksa transkrip…":"جارٍ فحص التفريغ…",
+"Unduh Transkrip":"تنزيل التفريغ",
+"Hapus Unduhan":"حذف التنزيل",
+"Model bahasa Indonesia hanya diunduh bila kamu ingin memakai transkrip. Tanpa unduhan, aplikasi tetap ringan.":"لا يُنزَّل نموذج اللغة الإندونيسية إلا إذا أردت استخدام التفريغ. دون التنزيل يبقى التطبيق خفيفًا.",
+"Simpan Catatan":"حفظ الملاحظات",
+"Ekspor Dokumen Teks":"تصدير مستند نصي",
+"Pilih rekaman, lalu tekan Buat Catatan. Bab catatan mengikuti penanda sesi.":"اختر تسجيلًا ثم اضغط «إنشاء الملاحظات». تتبع فصول الملاحظات علامات الجلسة.",
+"Cara Memakai":"طريقة الاستخدام",
+"Unduh transkrip sekali, hanya bila ingin memakai":"نزِّل التفريغ مرة واحدة، فقط إذا أردت استخدامه",
+"Pilih rekaman M4A, MP3, FLAC, atau WAV":"اختر تسجيل M4A أو MP3 أو FLAC أو WAV",
+"Tekan":"اضغط",
+"proses berjalan di latar":"يعمل في الخلفية",
+"Edit catatan, simpan, atau ekspor dokumen teks":"حرِّر الملاحظات واحفظها أو صدِّرها مستندًا نصيًا",
+"Privasi":"الخصوصية",
+"Semua di laptop ini":"كل شيء على هذا الحاسوب",
+"Transkrip bekerja lokal tanpa internet sesudah unduhan. Rekaman dan catatan tidak dikirim ke server mana pun.":"يعمل التفريغ محليًا دون إنترنت بعد التنزيل. لا تُرسَل التسجيلات والملاحظات إلى أي خادم.",
+"Ukuran":"الحجم",
+"±273 MB, hanya bila dipakai":"±273 ميغابايت، فقط عند الاستخدام",
+"Model bahasa Indonesia ±264 MB dan mesin transkrip ±9 MB. Installer Kalam tidak bertambah besar, dan unduhan bisa dihapus lagi.":"نموذج اللغة الإندونيسية ±264 ميغابايت ومحرِّك التفريغ ±9 ميغابايت. لا يكبر مثبِّت كلام، ويمكن حذف التنزيل لاحقًا.",
+"Transkrip siap":"التفريغ جاهز",
+"Transkrip belum diunduh":"لم يُنزَّل التفريغ بعد",
+"Model bahasa Indonesia tersimpan di laptop ini dan bekerja tanpa internet.":"نموذج اللغة الإندونيسية محفوظ على هذا الحاسوب ويعمل دون إنترنت.",
+"Mengunduh transkrip…":"جارٍ تنزيل التفريغ…",
+"Transkrip siap. Pilih rekaman, lalu tekan Buat Catatan.":"التفريغ جاهز. اختر تسجيلًا ثم اضغط «إنشاء الملاحظات».",
+"Transkrip siap dipakai.":"التفريغ جاهز للاستخدام.",
+"Unduhan transkrip gagal:":"فشل تنزيل التفريغ:",
+"Buka lewat aplikasi Kalam untuk mengunduh transkrip.":"افتح عبر تطبيق كلام لتنزيل التفريغ.",
+"Unduh transkrip sekarang?":"تنزيل التفريغ الآن؟",
+"Ya, unduh transkrip":"نعم، نزِّل التفريغ",
+"Catatan tersimpan dimuat. Bisa diedit lalu disimpan lagi.":"حُمِّلت الملاحظات المحفوظة. يمكن تحريرها وحفظها مجددًا.",
+"Buka lewat aplikasi Kalam untuk membuat catatan.":"افتح عبر تطبيق كلام لإنشاء الملاحظات.",
+"Belum ada rekaman untuk ditranskrip.":"لا تسجيل بعد لتفريغه.",
+"Membuat catatan di latar… Rekaman dan siaran tidak terganggu.":"جارٍ إنشاء الملاحظات في الخلفية… لا يتأثر التسجيل والبثّ.",
+"Catatan selesai dan tersimpan di samping rekaman. Periksa istilah dan kutipan sebelum dibagikan.":"اكتملت الملاحظات وحُفظت بجانب التسجيل. تحقّق من المصطلحات والاقتباسات قبل مشاركتها.",
+"Catatan kajian selesai.":"اكتملت ملاحظات الدرس.",
+"Transkrip gagal:":"فشل التفريغ:",
+"Unduhan transkrip dihapus. Catatan yang sudah dibuat tetap ada.":"حُذف تنزيل التفريغ. تبقى الملاحظات المنشأة.",
+"Gagal menghapus unduhan:":"فشل حذف التنزيل:",
+"Membatalkan…":"جارٍ الإلغاء…",
+"Catatan tersimpan di samping rekaman.":"حُفظت الملاحظات بجانب التسجيل.",
+"Catatan gagal disimpan:":"فشل حفظ الملاحظات:",
+"Dokumen teks tersimpan di samping rekaman.":"حُفظ المستند النصي بجانب التسجيل.",
+"Dokumen teks catatan tersimpan.":"حُفظ مستند الملاحظات النصي.",
+"Ekspor gagal:":"فشل التصدير:",
+"Mengunduh mesin transkrip":"جارٍ تنزيل محرِّك التفريغ",
+"Memeriksa checksum":"جارٍ فحص المجموع الاختباري",
+"Mengunduh model bahasa Indonesia":"جارٍ تنزيل نموذج اللغة الإندونيسية",
+"dari":"من",
+"Membaca rekaman…":"جارٍ قراءة التسجيل…",
+"Mentranskrip bahasa Indonesia":"جارٍ تفريغ اللغة الإندونيسية",
+"Catatan kajian akan tampil di sini dan bisa diedit.":"ستظهر ملاحظات الدرس هنا ويمكن تحريرها."
 
   };
   var lang = "id";

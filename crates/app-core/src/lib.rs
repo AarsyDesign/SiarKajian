@@ -27,6 +27,7 @@ use broadcast::hidden_command;
 
 pub mod broadcast;
 pub mod editor;
+pub mod transcript;
 use broadcast::{AudioChunk, AudioHub};
 
 pub use audio_core::{list_input_devices, InputDeviceInfo};

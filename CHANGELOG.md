@@ -15,6 +15,20 @@ tanggalnya, dan catatan rilis GitHub diambil dari bagian tersebut.
 
 ### Ditambahkan
 
+- Panel **Transkrip Catatan Kajian** baru di dock: rekaman
+  M4A, MP3, FLAC, atau WAV diubah jadi catatan teks bahasa
+  Indonesia yang bisa diedit, babnya mengikuti penanda sesi,
+  tersimpan di samping rekaman sebagai `<nama>-catatan.md`,
+  dan bisa diekspor sebagai dokumen teks. Transkrip berjalan
+  lokal dengan whisper.cpp dan model whisper-small-id;
+  model (±264 MB) dan mesin (±9 MB) **tidak ikut installer**
+  dan hanya diunduh atas klik serta persetujuan operator saat
+  pertama ingin memakai, dengan kemajuan, tombol batal, dan
+  verifikasi checksum SHA-256 terhadap sumber resminya.
+  Tanpa unduhan aplikasi tetap ringan, unduhan bisa dihapus
+  lagi, dan proses transkrip berjalan di latar bisa
+  dibatalkan tanpa mengganggu rekaman dan siaran. Penanda
+  sesi sekarang tersimpan permanen bersama rekaman.
 - Pilihan **format rekaman lokal** di Pengaturan: **M4A (AAC
   128 kbps, bawaan, ±58 MB/jam)** yang ramping, jernih untuk
   kajian, dan langsung cocok dibagikan termasuk ke Telegram;

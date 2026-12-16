@@ -124,3 +124,17 @@ tersedia di https://github.com/GyanD/codexffmpeg dan
 https://www.gyan.dev/ffmpeg/builds/. Kalam sendiri tetap berlisensi
 MIT dan menjalankan FFmpeg sebagai proses terpisah, tanpa menautkan
 pustakanya.
+
+## 5. Transkrip — whisper.cpp (MIT) dan model whisper-small-id (Apache-2.0)
+
+Fitur transkrip catatan kajian memakai **whisper.cpp**
+(https://github.com/ggml-org/whisper.cpp, lisensi MIT) dan model
+**whisper-small-id** (https://huggingface.co/maleo-ai/whisper-small-id,
+fine-tune bahasa Indonesia dari OpenAI Whisper small, lisensi
+Apache-2.0). Keduanya **tidak dibundel** bersama Kalam dan tidak
+ikut installer: mesin (±9 MB, build CPU Windows resmi whisper.cpp)
+dan model `ggml-small-id-q8_0.bin` (±264 MB) hanya diunduh dari
+sumber resminya atas klik serta persetujuan operator saat fitur
+pertama ingin dipakai, dengan verifikasi checksum SHA-256 terhadap
+sumber resmi, dan bisa dihapus lagi dari panel Transkrip.
+Transkrip berjalan lokal; audio tidak dikirim ke mana pun.

@@ -454,7 +454,7 @@ fn stream_source<F: FnMut(u64, &[f32]) -> Result<(), String>>(
 /// Hanya nama berkas rekaman polos (M4A/MP3/FLAC/WAV) di
 /// folder rekaman yang boleh diedit; jalur dan nama
 /// tersembunyi ditolak.
-fn safe_recording_path(dir: &Path, file_name: &str) -> Result<PathBuf, String> {
+pub(crate) fn safe_recording_path(dir: &Path, file_name: &str) -> Result<PathBuf, String> {
     let name = file_name.trim();
     if name.is_empty()
         || name.contains(['/', '\\'])
