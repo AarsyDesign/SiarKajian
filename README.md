@@ -60,15 +60,13 @@ Tidak ada yang diunduh atau dipasang tanpa klik operator.
 
 ## Status terkini
 
-Rilis terbaru **v0.3.0** (16 Desember 2026). Sesudah rilis itu,
-cabang `main` berisi perbaikan yang belum dirilis: cacat jalur gagal
-diperbaiki (tujuan gagal fatal bisa dimulai lagi, rekaman gagal
-membuka kunci tampilan dengan pesan jujur, status live hanya tampil
-setelah aliran terbukti terkirim, judul Shoutcast tengah siaran
-terkirim, arsip membaca header saja, FFmpeg rusak tidak dinyatakan
-siap), **Pasang Model** transkrip diperbaiki, dan tampilan
-diringankan untuk GPU terintegrasi. Rinciannya di bagian **Belum
-Dirilis** pada [CHANGELOG.md](CHANGELOG.md).
+Rilis terbaru **v0.3.1** (16 Desember 2026), update patch dari
+v0.3.0: perbaikan jalur gagal siaran dan rekaman, **Pasang
+Model** transkrip diperbaiki, tampilan diringankan untuk GPU
+terintegrasi, RTMP Telegram beberapa channel teruji operator,
+dan penghitung data terkirim selama sesi live. Update bisa
+dipasang dari pemeriksa update di dalam aplikasi. Rinciannya
+di bagian **0.3.1** pada [CHANGELOG.md](CHANGELOG.md).
 
 Batas jujurnya: Kalam terbukti jalan di Windows pemelihara,
 teruji lokal ke server tiruan, dan RTMP Telegram sudah diuji

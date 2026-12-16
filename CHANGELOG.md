@@ -13,6 +13,15 @@ tanggalnya, dan catatan rilis GitHub diambil dari bagian tersebut.
 
 ## [Belum Dirilis]
 
+## [0.3.1] - 2026-12-16
+
+Update patch ini memperbaiki jalur gagal siaran dan rekaman,
+memperbaiki **Pasang Model** transkrip, meringankan tampilan di
+GPU terintegrasi, mencatat hasil uji RTMP Telegram beberapa
+channel oleh operator, dan menambah penghitung data terkirim
+selama sesi live. Update bisa dipasang dari pemeriksa update
+di dalam aplikasi sesudah rilis ini terbit.
+
 ### Ditambahkan
 
 - Penghitung data keluar sesi siaran: kartu tujuan di halaman
@@ -28,6 +37,12 @@ tanggalnya, dan catatan rilis GitHub diambil dari bagian tersebut.
   lagi dan tetap terbaca sesudah berhenti sampai sesi
   berikutnya, jadi pemakaian kuota dua channel RTMP terlihat
   apa adanya. Bahasa Indonesia dan Arab.
+
+- RTMP Telegram beberapa channel teruji operator: membuka
+  channel lain mengeluarkan akun dari tampilan live pertama,
+  tetapi live channel tetap berjalan selama sesi RTMP menyala
+  dan Kalam terkoneksi sebagai pendengar; keluar dari panggilan
+  RTMP di akun utama tidak menutup live channel itu sendiri.
 
 ### Diperbaiki
 
@@ -296,7 +311,8 @@ Rilis publik pertama Kalam. **Rekaman aman, siaran tenang.**
 - Editor dan Terjadwal tampil sebagai pratinjau berlabel jelas belum
   berfungsi, tanpa data contoh palsu.
 
-[Belum Dirilis]: https://github.com/AarsyDesign/kalam/compare/v0.3.0...HEAD
+[Belum Dirilis]: https://github.com/AarsyDesign/kalam/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/AarsyDesign/kalam/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/AarsyDesign/kalam/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/AarsyDesign/kalam/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/AarsyDesign/kalam/compare/v0.2.0...v0.2.1
