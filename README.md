@@ -70,10 +70,13 @@ siap), **Pasang Model** transkrip diperbaiki, dan tampilan
 diringankan untuk GPU terintegrasi. Rinciannya di bagian **Belum
 Dirilis** pada [CHANGELOG.md](CHANGELOG.md).
 
-Batas jujurnya: Kalam terbukti jalan di Windows pemelihara dan
-teruji lokal ke server tiruan, tetapi **belum teruji siaran ke
-server sungguhan** (AzuraCast, Shoutcast DNAS, Telegram RTMP) dan
-**belum teruji penuh di laptop pondok**. Sampai uji lapangan itu
+Batas jujurnya: Kalam terbukti jalan di Windows pemelihara,
+teruji lokal ke server tiruan, dan RTMP Telegram sudah diuji
+operator ke berbagai output channel — keluar dari tampilan live
+di akun utama tidak menutup live channel, karena Kalam tetap
+terkoneksi sebagai pendengar selama sesi RTMP menyala. Tetapi
+**belum teruji siaran ke AzuraCast dan Shoutcast DNAS
+sungguhan** dan **belum teruji penuh di laptop pondok**. Sampai uji lapangan itu
 selesai, Kalam layak uji terbatas dengan operator teknis
 mendampingi, belum untuk diandalkan live kajian tanpa pendamping.
 
@@ -84,7 +87,7 @@ mendampingi, belum untuk diandalkan live kajian tanpa pendamping.
 | Rekam lokal ke folder pilihan operator (bawaan `Documents/Kalam/rekaman`, bisa diganti lewat Pengaturan; rekaman lama tidak dipindah otomatis) dengan pilihan format **M4A AAC 128 kbps (bawaan, ±58 MB/jam)**, MP3 128 kbps (±58 MB/jam), FLAC tanpa hilang kualitas (±310 MB/jam), atau WAV penuh (±690 MB/jam, jalan tanpa FFmpeg), pilihan perangkat input (mic bawaan laptop atau receiver wireless yang terbaca Windows), level meter langsung, penanda bab saat merekam | ✅ Berfungsi, terbukti di Windows |
 | Pemutaran rekaman di aplikasi: putar, jeda, lompat posisi, dari daftar arsip maupun bar pemutar bawah | ✅ Berfungsi |
 | Tujuan siaran **Icecast** bernama bebas (misalnya AzuraCast): host, port, mount, username source/DJ, kata sandi, bitrate MP3 32–192 kbps, reconnect otomatis bertahap | ✅ Teruji lokal, belum teruji live ke server sungguhan |
-| Tujuan siaran **RTMP multi-stream** bernama bebas (misalnya Telegram): banyak tujuan sekaligus dari suara yang sama, alamat server, Stream Key, bitrate audio mulai 32 kbps, poster JPG/PNG atau poster bawaan dengan **pratinjau gambar** setelah dipilih | ✅ Teruji lokal, belum teruji live ke server sungguhan |
+| Tujuan siaran **RTMP multi-stream** bernama bebas (misalnya Telegram): banyak tujuan sekaligus dari suara yang sama, alamat server, Stream Key, bitrate audio mulai 32 kbps, poster JPG/PNG atau poster bawaan dengan **pratinjau gambar** setelah dipilih | ✅ Teruji lokal dan diuji operator ke berbagai output Telegram; keluar dari tampilan live akun tidak menutup live channel selama Kalam terkoneksi sebagai pendengar |
 | Cabang independen per tujuan: satu tujuan mati tidak menjatuhkan rekaman maupun tujuan lain | ✅ Berfungsi |
 | Dua bahasa: Indonesia dan Arab (RTL penuh), diganti dari Pengaturan, pilihan tersimpan | ✅ Berfungsi |
 | FFmpeg essentials **dibundel** bersama Kalam: installer punya halaman pilihan komponen (Kalam wajib, FFmpeg tercentang bawaan dan bisa dimatikan, pilihan tersimpan untuk update berikutnya), exe portabel didampingi `ffmpeg.exe`; tombol pasang winget tetap jadi cadangan | ✅ Berfungsi |

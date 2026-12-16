@@ -89,6 +89,25 @@ sumber. Urutan live yang benar:
 Kalam tidak menendang sumber lain dan tidak meminta kata sandi
 admin server.
 
+## RTMP Telegram beberapa channel
+
+Hasil uji operator 16 Desember 2026 ke berbagai output
+Telegram: membuka RTMP satu channel langsung terbuka. Membuka
+channel lain lalu connect RTMP lagi membuat akun keluar dari
+live yang sedang tampil di Telegram — tetapi itu hanya keluar
+dari tampilan/panggilan live di akun tersebut. Bila sesi RTMP
+pertama sudah menyala di Telegram lalu Kalam masuk, Kalam
+masuk sebagai pendengar dan tetap terkoneksi walau tampilan
+ditutup atau akun utama keluar dari live itu. Keluar dari
+panggilan RTMP di akun utama tidak menutup live channel
+Telegram itu sendiri, jadi aman: live channel tetap berjalan
+karena Kalam terkoneksi sebagai pendengar.
+
+Urutan per channel tetap: nyalakan tujuan RTMP di Kalam,
+tunggu tersambung, lalu ketuk **Start Streaming** di Telegram.
+Selesai kajian, akhiri live di Telegram dulu (**End Live
+Stream**), baru matikan tujuan RTMP di Kalam.
+
 ## FFmpeg pendamping
 
 Encoder MP3 (Icecast/Shoutcast) dan poster+AAC RTMP memakai **FFmpeg** sebagai
@@ -126,8 +145,10 @@ tujuan siaran menolak mulai dengan alasan yang jelas.
 
 ## Batas yang belum teruji live
 
-- Belum diuji ke server AzuraCast, Shoutcast DNAS, dan Telegram
-  sungguhan, dan belum teruji penuh di laptop pondok. Yang terbukti
+- RTMP Telegram sudah diuji operator ke berbagai output
+  channel (lihat bagian di atas); belum diuji ke server
+  AzuraCast dan Shoutcast DNAS sungguhan, dan belum teruji
+  penuh di laptop pondok. Yang terbukti
   lokal: handshake Icecast + aliran MP3 ke server tiruan, sesi
   Shoutcast ke DNAS tiruan termasuk metadata judul pertama dan
   judul berubah, RTMP poster+AAC ke server RTMP lokal, hub
