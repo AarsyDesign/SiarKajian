@@ -37,9 +37,8 @@
   }
   .bg::after{ /* grid titik sangat samar */
     content:"";position:absolute;inset:0;
-    background-image:radial-gradient(rgba(238,246,238,.045) 1px,transparent 1.4px);
+    background-image:radial-gradient(rgba(238,246,238,.03) 1px,transparent 1.4px);
     background-size:26px 26px;
-    mask-image:radial-gradient(ellipse 90% 80% at 60% 40%,#000 30%,transparent 100%);
   }
   .bg-live{background-image:url("backgrounds/live-forest-mist.webp")}
   .bg-editor{background-image:url("backgrounds/editor-mountain-lake.webp")}
@@ -49,20 +48,22 @@
   .bg-pengaturan{background-image:url("backgrounds/pengaturan-mist-forest.webp")}
 
   /* ---------- panel kaca ---------- */
+  /* Tanpa backdrop-filter: blur latar panel seluas hampir seluruh
+     layar dihitung ulang WebView2 tiap ada repaint di dalamnya
+     (meter, jam, animasi titik) dan membebani GPU terintegrasi
+     nyaris penuh walau aplikasi diam. Kesan kaca dipertahankan
+     lewat gradien tembus pandang yang sedikit lebih pekat, tepi
+     terang, bayangan, dan kilau mengikuti mouse. */
   .glass{
-    background:linear-gradient(165deg,rgba(18,30,22,.66),rgba(18,30,22,.52) 55%,rgba(18,30,22,.58));
+    background:linear-gradient(165deg,rgba(16,27,20,.84),rgba(16,27,20,.76) 55%,rgba(16,27,20,.80));
     border:1px solid var(--edge);
     border-radius:var(--radius);
     box-shadow:0 14px 34px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.09);
-    backdrop-filter:blur(12px) saturate(125%);
-    -webkit-backdrop-filter:blur(12px) saturate(125%);
   }
   .glass-soft{
-    background:rgba(18,30,22,.46);
+    background:rgba(16,27,20,.70);
     border:1px solid rgba(238,246,238,.08);
     border-radius:12px;
-    backdrop-filter:blur(10px) saturate(118%);
-    -webkit-backdrop-filter:blur(10px) saturate(118%);
   }
 
   /* label teknis gaya Cyberpunk, diambil sedikit */
@@ -98,9 +99,8 @@
   .brand h1{font-family:"Plus Jakarta Sans",sans-serif;font-size:19px;font-weight:700;letter-spacing:.06em;line-height:1.1}
   .brand small{display:block;font-size:12.5px;color:var(--muted);font-weight:500;margin-top:2px}
   .nav-capsule{
-    background:rgba(10,16,12,.34);border:1px solid rgba(238,246,238,.07);
+    background:rgba(10,16,12,.55);border:1px solid rgba(238,246,238,.07);
     border-radius:20px;padding:8px;display:flex;flex-direction:column;gap:4px;
-    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   }
   .nav-item{
     display:flex;align-items:center;gap:11px;width:100%;text-align:left;cursor:pointer;
@@ -141,12 +141,11 @@
 
   .btn{
     cursor:pointer;border:1px solid var(--edge);color:var(--ink);
-    background:rgba(238,246,238,.06);border-radius:11px;
+    background:rgba(238,246,238,.09);border-radius:11px;
     font:650 14.5px var(--sans);padding:10px 16px;
-    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
     transition:background .18s,border-color .18s;
   }
-  .btn:hover{background:rgba(238,246,238,.11)}
+  .btn:hover{background:rgba(238,246,238,.14)}
   .btn.lime{background:linear-gradient(160deg,rgba(181,217,126,.32),rgba(181,217,126,.16));border-color:rgba(181,217,126,.42)}
   .btn.lime:hover{background:linear-gradient(160deg,rgba(181,217,126,.40),rgba(181,217,126,.20))}
 
@@ -209,7 +208,9 @@
     border:1px solid rgba(238,246,238,.14);border-radius:6px;padding:3px 8px;
   }
   .clip.hot{color:#fff;background:var(--red);border-color:var(--red)}
-  .segments{display:flex;gap:2.5px;margin-top:14px}
+  .segments{display:flex;gap:2.5px;margin-top:14px;contain:layout paint style}
+  #live-wave{contain:layout paint style}
+  #live-wave i{transform-origin:center}
   .segments i{flex:1;height:34px;border-radius:2.5px;background:rgba(238,246,238,.09)}
   .segments i.lit{background:linear-gradient(180deg,#cfe6a4,#9cc46c)}
   .segments i.lit.warn{background:linear-gradient(180deg,#f0c98c,#dd9c4e)}
@@ -238,10 +239,9 @@
   .btn-start.stop .rec-dot{background:#fff;border-radius:3px}
   .btn-mark{
     cursor:pointer;border:1px solid var(--edge);color:var(--ink);border-radius:12px;
-    background:rgba(238,246,238,.06);font:700 15.5px var(--sans);padding:0 22px;
-    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    background:rgba(238,246,238,.09);font:700 15.5px var(--sans);padding:0 22px;
   }
-  .btn-mark:hover{background:rgba(238,246,238,.11)}
+  .btn-mark:hover{background:rgba(238,246,238,.14)}
 
   /* kolom kanan */
   .rail-page{display:none;height:100%;flex-direction:column;gap:14px}
@@ -275,17 +275,16 @@
   .t-btn.main{width:54px;height:54px;background:linear-gradient(160deg,rgba(181,217,126,.34),rgba(181,217,126,.16));border-color:rgba(181,217,126,.45);color:#eef7dd}
 
   /* ---------- lapisan hidup: background, kaca, gerak ---------- */
-  /* Latar statis: animasi zoom terus-menerus memaksa panel kaca
-     backdrop-filter dihitung ulang tiap frame dan membuat GPU
-     terintegrasi bekerja penuh walau aplikasi diam. Parallax
-     mouse tetap ada, hanya saat mouse bergerak. */
-  .bg{inset:-3%;visibility:hidden;
-    transition:opacity 1.1s ease,visibility 0s linear 1.1s;
-    transform:translate3d(var(--px,0px),var(--py,0px),0) scale(1.04)}
+  /* Latar statis seukuran layar: tanpa animasi zoom dan tanpa
+     parallax mouse. Menggerakkan foto layar penuh memaksa GPU
+     terintegrasi mengomposit ulang seluruh jendela tiap gerakan
+     mouse; foto diam cukup digambar sekali. */
+  .bg{inset:0;visibility:hidden;
+    transition:opacity 1.1s ease,visibility 0s linear 1.1s}
   .bg.on{visibility:visible;transition:opacity 1.1s ease}
   /* Kabut statis: gradien radial sudah lembut, filter blur layar
      penuh yang beranimasi tidak diperlukan dan mahal di GPU. */
-  .fog{position:fixed;inset:-20% -10%;z-index:0;pointer-events:none;opacity:.5;
+  .fog{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;
     background:
       radial-gradient(ellipse 55% 32% at 22% 78%,rgba(220,235,220,.10),transparent 70%),
       radial-gradient(ellipse 48% 28% at 82% 22%,rgba(210,228,205,.08),transparent 70%)}
@@ -309,9 +308,10 @@
   .nav-item.active{background:transparent;border-color:transparent;box-shadow:none}
   .nav-badge{transition:transform .3s ease,background .3s ease}
   .nav-badge.bump{transform:scale(1.3)}
-  .dot.rec,.dot.on{animation:dotpulse 1.8s ease-in-out infinite}
+  /* Hanya titik rekaman yang berdenyut; titik terhubung diam agar
+     tidak ada animasi tak berujung saat aplikasi menunggu. */
+  .dot.rec{animation:dotpulse 1.8s ease-in-out infinite}
   @keyframes dotpulse{0%,100%{opacity:1}50%{opacity:.45}}
-  .dot.rec{animation-name:dotpulse}
   .flow .wire{overflow:visible}
   .flow .wire i{position:absolute;top:50%;left:0;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;
     background:var(--lime);opacity:0;box-shadow:0 0 10px rgba(181,217,126,.7)}
@@ -361,15 +361,14 @@
   /* toast + modal + tooltip */
   .toast-wrap{position:fixed;right:22px;bottom:122px;z-index:60;display:flex;flex-direction:column;gap:10px;align-items:flex-end}
   .toast{padding:13px 17px;border-radius:14px;font-size:15px;font-weight:650;max-width:340px;
-    background:linear-gradient(165deg,rgba(40,58,44,.72),rgba(22,34,26,.66));
+    background:linear-gradient(165deg,rgba(40,58,44,.92),rgba(22,34,26,.90));
     border:1px solid rgba(181,217,126,.35);color:var(--ink);
     box-shadow:0 16px 38px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.12);
-    backdrop-filter:blur(12px) saturate(130%);-webkit-backdrop-filter:blur(12px) saturate(130%);
     animation:toastin .4s cubic-bezier(.25,1.2,.4,1)}
   .toast.out{opacity:0;transform:translateY(8px);transition:opacity .35s,transform .35s}
   @keyframes toastin{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
   .modal-back{position:fixed;inset:0;z-index:70;display:none;place-items:center;
-    background:rgba(5,9,7,.45);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+    background:rgba(5,9,7,.64)}
   .modal-back.on{display:grid}
   .modal-card{width:min(440px,92vw);padding:26px 28px;border-radius:20px;animation:modalin .4s cubic-bezier(.25,1.15,.4,1)}
   @keyframes modalin{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
@@ -382,8 +381,7 @@
   [data-tip]::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 9px);left:50%;
     transform:translate(-50%,4px);white-space:nowrap;font:600 13px var(--sans);color:var(--ink);
     background:rgba(18,28,21,.88);border:1px solid rgba(238,246,238,.16);border-radius:9px;padding:6px 10px;
-    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;
-    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50}
   [data-tip]:hover::after{opacity:1;transform:translate(-50%,0)}
 
   /* dock ikon melayang tengah kiri */
@@ -1682,7 +1680,7 @@
             <div style="margin-top:12px">
               <div class="kv"><span>Versi Kalam</span><b id="app-version">—</b></div>
             </div>
-            <p style="font-size:14px;color:var(--muted);line-height:1.6;margin-top:10px" id="update-detail">Tekan Periksa Update untuk melihat apakah ada versi yang lebih baru. Tidak ada yang diunduh sebelum kamu menekan Unduh.</p>
+            <p style="font-size:14px;color:var(--muted);line-height:1.6;margin-top:10px" id="update-detail">Kalam memeriksa versi baru otomatis saat dibuka. Tidak ada yang diunduh sebelum kamu menekan Unduh.</p>
             <div class="form-actions">
               <button class="btn lime" id="btn-check-update">Periksa Update</button>
               <button class="btn" id="btn-download-update" style="display:none">Unduh Versi Baru</button>
@@ -1966,12 +1964,12 @@
     else if(i >= SEG - 10) s.dataset.zone = "warn";
     segWrap.appendChild(s); segEls.push(s);
   }
-  var gain = 0.62, level = 0, peak = -Infinity, running = false;
+  var gain = 0.62, level = 0, peak = -Infinity, running = false, demoLastLit = -1;
   var waveHist = []; for(var wh=0;wh<72;wh++) waveHist.push(5);
   var liveBars = [], liveWave = $("#live-wave");
   for(var w=0;w<72;w++){
     var wb = document.createElement("i");
-    wb.style.cssText = "flex:1;border-radius:2px;background:linear-gradient(180deg,rgba(207,230,164,.9),rgba(140,180,100,.55));height:5px;opacity:.4;transition:none";
+    wb.style.cssText = "flex:1;border-radius:2px;background:linear-gradient(180deg,rgba(207,230,164,.9),rgba(140,180,100,.55));height:54px;transform:scaleY(.093);opacity:.4;transition:none";
     liveWave.appendChild(wb); liveBars.push(wb);
   }
   $("#gain").addEventListener("input", function(e){
@@ -1983,10 +1981,13 @@
     level += (target - level) * 0.35;
     var db = level <= 0.001 ? -60 : Math.max(-60, 20 * Math.log10(level));
     var lit = Math.round(((db + 60) / 60) * SEG);
-    segEls.forEach(function(el, idx){
-      var on = idx < lit;
-      el.className = on ? ("lit" + (el.dataset.zone ? " " + el.dataset.zone : "")) : "";
-    });
+    if(lit !== demoLastLit){
+      var lo = Math.min(demoLastLit, lit), hi = Math.max(demoLastLit, lit);
+      for(var si = Math.max(0, lo); si < hi; si++){
+        segEls[si].className = si < lit ? ("lit" + (segEls[si].dataset.zone ? " " + segEls[si].dataset.zone : "")) : "";
+      }
+      demoLastLit = lit;
+    }
     $("#db-val").textContent = db <= -59.5 ? "−60" : "−" + Math.abs(db).toFixed(0);
     if(running && db > peak){
       peak = db;
@@ -1996,7 +1997,7 @@
     waveHist.push(running ? Math.min(54, 10 + level * 95 + Math.random() * 10) : 5);
     waveHist.shift();
     liveBars.forEach(function(bar, idx){
-      bar.style.height = waveHist[idx].toFixed(0) + "px";
+      bar.style.transform = "scaleY(" + (waveHist[idx] / 54).toFixed(3) + ")";
       bar.style.opacity = running ? 0.95 : 0.4;
     });
     requestAnimationFrame(function(){ setTimeout(function again(){
@@ -2152,30 +2153,26 @@
     setTimeout(function(){ b.classList.remove("bump"); }, 340);
   }
 
-  /* background parallax + kilau kaca mengikuti mouse */
+  /* Kilau kaca mengikuti mouse, dibatasi satu pembaruan per frame
+     dan dikuantisasi 2% agar gradien panel tidak dicat ulang pada
+     setiap gerakan kecil. Latar tidak lagi parallax: menggerakkan
+     foto layar penuh membebani GPU terintegrasi. */
   if(!reducedMotion){
-    var rafPending = false, lastX = 0, lastY = 0;
-    document.addEventListener("pointermove", function(e){
-      if(document.hidden) return;
-      lastX = e.clientX; lastY = e.clientY;
-      if(rafPending) return;
-      rafPending = true;
-      requestAnimationFrame(function(){
-        rafPending = false;
-        var nx = lastX / window.innerWidth - 0.5;
-        var ny = lastY / window.innerHeight - 0.5;
-        var bg = document.querySelector(".bg.on");
-        if(bg){
-          bg.style.setProperty("--px", (-nx * 16).toFixed(1) + "px");
-          bg.style.setProperty("--py", (-ny * 11).toFixed(1) + "px");
-        }
-      });
-    });
     $$(".glass").forEach(function(card){
+      var rafPending = false, lastX = 0, lastY = 0, lastMx = "", lastMy = "";
       card.addEventListener("pointermove", function(e){
-        var r = card.getBoundingClientRect();
-        card.style.setProperty("--mx", ((e.clientX - r.left) / r.width * 100).toFixed(1) + "%");
-        card.style.setProperty("--my", ((e.clientY - r.top) / r.height * 100).toFixed(1) + "%");
+        if(document.hidden) return;
+        lastX = e.clientX; lastY = e.clientY;
+        if(rafPending) return;
+        rafPending = true;
+        requestAnimationFrame(function(){
+          rafPending = false;
+          var r = card.getBoundingClientRect();
+          var mx = Math.round((lastX - r.left) / r.width * 50) * 2 + "%";
+          var my = Math.round((lastY - r.top) / r.height * 50) * 2 + "%";
+          if(mx !== lastMx){ lastMx = mx; card.style.setProperty("--mx", mx); }
+          if(my !== lastMy){ lastMy = my; card.style.setProperty("--my", my); }
+        });
       });
     });
   }
@@ -2408,7 +2405,7 @@
   for(var w=0;w<72;w++){
     waveHist.push(5);
     var wb = document.createElement("i");
-    wb.style.cssText = "flex:1;border-radius:2px;background:linear-gradient(180deg,rgba(207,230,164,.9),rgba(140,180,100,.55));height:5px;opacity:.4";
+    wb.style.cssText = "flex:1;border-radius:2px;background:linear-gradient(180deg,rgba(207,230,164,.9),rgba(140,180,100,.55));height:54px;transform:scaleY(.093);opacity:.4";
     liveWave.appendChild(wb); liveBars.push(wb);
   }
   var peakHold = -Infinity;
@@ -2420,10 +2417,12 @@
     var db = isFinite(p.peak_dbfs) ? Math.max(-60, p.peak_dbfs) : -60;
     var lit = Math.round(((db + 60) / 60) * SEG);
     if(lit !== lastLit){
+      /* hanya segmen yang berubah keadaan yang disentuh */
+      var lo = Math.min(lastLit, lit), hi = Math.max(lastLit, lit);
+      for(var si = Math.max(0, lo); si < hi; si++){
+        segEls[si].className = si < lit ? ("lit" + (segEls[si].dataset.zone ? " " + segEls[si].dataset.zone : "")) : "";
+      }
       lastLit = lit;
-      segEls.forEach(function(el, idx){
-        el.className = idx < lit ? ("lit" + (el.dataset.zone ? " " + el.dataset.zone : "")) : "";
-      });
     }
     var dbText = db <= -59.5 ? "−60" : "−" + Math.abs(db).toFixed(0);
     if(dbText !== lastDbText){ lastDbText = dbText; $("#db-val-real").textContent = dbText; }
@@ -2437,8 +2436,9 @@
     waveHist.shift();
     var barOpacity = recording ? "0.95" : "0.65";
     liveBars.forEach(function(bar, idx){
+      /* scaleY, bukan height: tanpa layout ulang 15x per detik */
       var h = Math.round(waveHist[idx]);
-      if(lastBarH[idx] !== h){ lastBarH[idx] = h; bar.style.height = h + "px"; }
+      if(lastBarH[idx] !== h){ lastBarH[idx] = h; bar.style.transform = "scaleY(" + (h / 54).toFixed(3) + ")"; }
       if(bar.style.opacity !== barOpacity) bar.style.opacity = barOpacity;
     });
   }
@@ -3217,8 +3217,19 @@
     $("#modal-back").classList.add("on");
   }
   function closeModal(){ $("#modal-back").classList.remove("on"); modalMode = null; }
-  modalCancel.addEventListener("click", closeModal);
-  $("#modal-back").addEventListener("click", function(e){ if(e.target === this) closeModal(); });
+  modalCancel.addEventListener("click", function(){
+    if(modalMode === "update-available") snoozeUpdate();
+    closeModal();
+  });
+  $("#modal-back").addEventListener("click", function(e){
+    if(e.target === this){
+      if(modalMode === "update-available") snoozeUpdate();
+      closeModal();
+    }
+  });
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Escape" && modalMode === "update-available"){ snoozeUpdate(); closeModal(); }
+  });
   function confirmStop(){
     if(!recording) return;
     modalMode = "stop";
@@ -3277,6 +3288,11 @@
     } else if(modalMode === "ffmpeg-install"){
       closeModal();
       startFfmpegInstall();
+    } else if(modalMode === "update-available"){
+      var url = updateDownloadUrl;
+      snoozeUpdate();
+      closeModal();
+      if(url) openExternal(url);
     }
   });
   var btnStart = clone($("#btn-start"));
@@ -4188,23 +4204,49 @@
 
   /* ---------- pemeriksa update ---------- */
   var updateDownloadUrl = null;
+  var pendingUpdateVersion = null;
+  function snoozeUpdate(){
+    if(!pendingUpdateVersion) return;
+    try{ localStorage.setItem("kalam-update-snooze", pendingUpdateVersion); }catch(e){}
+  }
+  function cleanUpdateNotes(notes){
+    return String(notes || "").replace(/^Kalam\s+v?[0-9]+(\.[0-9]+)*\s*(\([^)]*\))?\s*:\s*/i, "");
+  }
+  function renderUpdateCheck(check){
+    var notes = "";
+    if(check.state === "available" && check.notes){
+      notes = " Yang baru di versi ini: " + cleanUpdateNotes(check.notes);
+    }
+    $("#update-detail").textContent = check.detail + notes +
+      (check.state === "available"
+        ? " Unduhan dibuka di browser, lalu pasang seperti biasa."
+        : "");
+    updateDownloadUrl = check.download_url;
+    $("#btn-download-update").style.display =
+      check.state === "available" && check.download_url ? "" : "none";
+  }
+  function showUpdateModal(check){
+    /* jangan menimpa modal lain yang sedang dibuka operator */
+    if($("#modal-back").classList.contains("on")){
+      setTimeout(function(){ showUpdateModal(check); }, 15000);
+      return;
+    }
+    pendingUpdateVersion = check.latest_version;
+    modalMode = "update-available";
+    var notes = cleanUpdateNotes(check.notes);
+    openModal("Update Aplikasi", "Versi baru tersedia",
+      "Kalam versi <b style='color:var(--ink)' dir='ltr'>" + esc(check.latest_version) + "</b> sudah tersedia." +
+      (notes ? "<br><br>Yang baru di versi ini: " + esc(notes) : "") +
+      "<br><br>Unduhan dibuka di browser, lalu pasang seperti biasa. Tidak ada yang diunduh sebelum kamu menekan Unduh Versi Baru.",
+      "Unduh Versi Baru", "Nanti");
+  }
   $("#btn-check-update").addEventListener("click", function(){
     if(!invoke){ toast("Buka lewat aplikasi Kalam untuk memeriksa update."); return; }
     $("#update-detail").textContent = "Memeriksa versi terbaru…";
     $("#btn-download-update").style.display = "none";
     invoke("check_for_update")
       .then(function(check){
-        var notes = "";
-        if(check.state === "available" && check.notes){
-          notes = " Yang baru di versi ini: " + check.notes.replace(/^Kalam\s+v?[0-9]+(\.[0-9]+)*\s*:\s*/i, "");
-        }
-        $("#update-detail").textContent = check.detail + notes +
-          (check.state === "available"
-            ? " Unduhan dibuka di browser, lalu pasang seperti biasa."
-            : "");
-        updateDownloadUrl = check.download_url;
-        $("#btn-download-update").style.display =
-          check.state === "available" && check.download_url ? "" : "none";
+        renderUpdateCheck(check);
         if(check.state === "available") toast("Versi baru " + check.latest_version + " tersedia.");
       })
       .catch(function(e){ $("#update-detail").textContent = String(e); });
@@ -4212,6 +4254,24 @@
   $("#btn-download-update").addEventListener("click", function(){
     if(updateDownloadUrl) openExternal(updateDownloadUrl);
   });
+  /* Pemberitahuan update otomatis: sekali saat aplikasi dibuka,
+     ditunda agar jendela tampil dulu. Gagal/offline diam saja,
+     tidak mengunduh apa pun, tanpa telemetri — satu-satunya
+     jaringan membaca latest.json, sama seperti tombol manual.
+     Versi yang ditunda lewat tombol Nanti tidak dimunculkan
+     lagi; versi lebih baru berikutnya tetap muncul. */
+  if(invoke){
+    setTimeout(function(){
+      invoke("check_for_update").then(function(check){
+        if(check.state !== "available" || !check.download_url) return;
+        renderUpdateCheck(check);
+        var snoozed = null;
+        try{ snoozed = localStorage.getItem("kalam-update-snooze"); }catch(e){}
+        if(snoozed === check.latest_version) return;
+        showUpdateModal(check);
+      }).catch(function(){});
+    }, 3000);
+  }
 
   /* panel Tentang: tautan repo publik dan rilis */
   $("#btn-about-repo").addEventListener("click", function(){
@@ -4753,7 +4813,7 @@
     "Kalam terbuka untuk kontribusi. Operator kajian, pengembang, penerjemah, dan penguji dipersilakan ikut — laporan bug, usulan, dan perbaikan kecil pun sangat berarti. Mulai dari panduan kontribusi, kami senang menyambutmu.":"كلام مفتوح للمساهمة. نرحّب بمشغِّلي الدروس والمطوِّرين والمترجمين والمختبِرين — تقارير الأخطاء والاقتراحات والإصلاحات الصغيرة تعني الكثير. ابدأ من دليل المساهمة، ويسعدنا استقبالك.",
     "Panduan Kontribusi":"دليل المساهمة",
     "Font OFL 1.1 · Ikon Lucide · Foto Unsplash. Atribusi lengkap di docs/ATRIBUSI.md.":"خطوط OFL 1.1 · أيقونات Lucide · صور Unsplash. الإسناد الكامل في docs/ATRIBUSI.md.",
-    "Tekan Periksa Update untuk melihat apakah ada versi yang lebih baru. Tidak ada yang diunduh sebelum kamu menekan Unduh.":"اضغط «فحص التحديث» لمعرفة إن كان هناك إصدار أحدث. لا يُنزَّل شيء قبل أن تضغط «تنزيل».",
+    "Kalam memeriksa versi baru otomatis saat dibuka. Tidak ada yang diunduh sebelum kamu menekan Unduh.":"يفحص كلام الإصدار الجديد تلقائيًا عند الفتح. لا يُنزَّل شيء قبل أن تضغط «تنزيل».",
     "Periksa Update":"فحص التحديث","Unduh Versi Baru":"تنزيل الإصدار الجديد",
     "Memeriksa versi terbaru…":"جارٍ فحص أحدث إصدار…",
     "+ Tambah Tujuan":"+ إضافة وجهة",
@@ -4884,6 +4944,13 @@
     "Unduhan dibuka di browser, lalu pasang seperti biasa.":"يُفتح التنزيل في المتصفح، ثم ثبِّته كالمعتاد.",
     "Tekan Unduh Versi Baru untuk mengunduhnya.":"اضغط «تنزيل الإصدار الجديد» لتنزيله.",
     "Versi baru":"إصدار جديد",
+    "Update Aplikasi":"تحديث التطبيق",
+    "Versi baru tersedia":"يتوفر إصدار جديد",
+    "Nanti":"لاحقًا",
+    "Kalam versi":"إصدار كلام",
+    "sudah tersedia.":"متوفر الآن.",
+    "Tidak ada yang diunduh sebelum kamu menekan Unduh Versi Baru.":"لا يُنزَّل شيء قبل أن تضغط «تنزيل الإصدار الجديد».",
+    "Tidak ada yang diunduh sebelum kamu menekan":"لا يُنزَّل شيء قبل أن تضغط",
     "Perangkat terpilih":"الجهاز المحدد",
     "Tersimpan di folder rekaman laptop ini, tanpa internet.":"يُحفَظ في مجلد تسجيلات هذا الحاسوب، دون إنترنت.",
     "Pilih rekaman WAV, seret waveform untuk memilih potongan, lalu simpan hasilnya sebagai berkas baru.":"اختر تسجيل WAV، واسحب الموجة الصوتية لاختيار المقطع، ثم احفظ النتيجة ملفًا جديدًا.",

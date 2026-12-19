@@ -13,8 +13,32 @@ tanggalnya, dan catatan rilis GitHub diambil dari bagian tersebut.
 
 ## [Belum Dirilis]
 
+### Ditambahkan
+
+- Pemberitahuan update otomatis saat aplikasi dibuka: Kalam
+  memeriksa versi baru sekali di latar belakang (ditunda
+  sesaat agar jendela tampil dulu) dan, bila ada, menampilkan
+  modal berisi versi baru beserta keterangan ringkasnya,
+  dengan tombol **Unduh Versi Baru** dan **Nanti**. Versi
+  yang ditunda tidak dimunculkan lagi; versi lebih baru
+  berikutnya tetap muncul. Gagal atau offline diam saja,
+  tidak ada yang diunduh atau dipasang diam-diam, dan tidak
+  ada telemetri — satu-satunya jaringan adalah membaca
+  `latest.json` GitHub Releases, sama seperti tombol
+  Periksa Update manual di Pengaturan yang tetap bekerja.
+  Bahasa Indonesia dan Arab.
+
 ### Diperbaiki
 
+- Tampilan jauh lebih ringan lagi di GPU terintegrasi. Panel kaca
+  tidak lagi memakai blur latar (`backdrop-filter`) yang menutupi
+  sekitar 83% luas jendela dan dihitung ulang WebView2 tiap meter
+  bergerak; kesan kaca dipertahankan lewat gradien tembus pandang
+  yang sedikit lebih pekat, tepi terang, bayangan, dan kilau mouse.
+  Latar foto tidak lagi parallax mengikuti mouse, lapisan kabut
+  seukuran layar, titik status terhubung tidak berdenyut terus,
+  dan meter menggambar bar dengan `scaleY` serta hanya menyentuh
+  segmen yang berubah, bukan layout ulang 15 kali per detik.
 - Gambar latar pemandangan per halaman dikompresi dari JPEG ke
   WebP kualitas tinggi pada resolusi HD yang sama (1920 piksel),
   total 2,87 MB menjadi 1,81 MB. Arah desain dan atribusi
